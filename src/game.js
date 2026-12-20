@@ -405,7 +405,8 @@ function steal(k) {
   } else if (seen.length && G.backupT < 0 && G.cops.filter(c => c.type === 'police').length < G.cop.maxPolice) {
     G.backupT = G.mods.backup; HUD.banner('YOU WERE SEEN! BACKUP CALLED', 2.2); shout(seen[0], '!', 2);
   }
-  G.alertT = 5; for (const c of G.cops) if (c.stun <= 0) { goChase(c, p.x, p.y); c.decoy = null; }
+  const quiet = G.tut && p.disg && !seen.length; // tutorial: a disguised snatch nobody saw stays quiet
+  if (!quiet) { G.alertT = 5; for (const c of G.cops) if (c.stun <= 0) { goChase(c, p.x, p.y); c.decoy = null; } }
   k.tattle = null;
   if (seen.length && p.disg) { p.disg = null; G.floats.push({ x: p.x, y: p.y - 60, txt: 'DISGUISE BLOWN!', col: '#ff6060', life: 1.4, big: 1 }); }
   if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)) { o.tattle = { t: 0 }; o.say = { txt: pick(['THIEF!!', 'I SAW THAT!', "I'm telling!!"]), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} KIDS ARE TATTLING!` : 'A KID IS TATTLING! STOP THEM!', 2.2); }
@@ -472,7 +473,7 @@ function update(dt) {
   // ----- vents: crawl through to the other end -----
   p.ventCd = Math.max(0, (p.ventCd || 0) - dt); for (const v of G.vents) if (v.sealed) v.sealT = (v.sealT || 0) + dt;
   if (p.crawl && p.crawl.phase === 'in') { const C = p.crawl; C.t += dt; p.moving = false;
-    if (!C.seen && (G.policeIn || G.exposed)) { const wit = G.cops.find(c => c.stun <= 0 && !(c.enterDelay > 0) && !c.decoy && canSee(c, p.x, p.y, true)); if (wit) { C.seen = wit; ventSeen(wit, C.v, C.to); } }
+    if (!C.seen && !G.tut && (G.policeIn || G.exposed)) { const wit = G.cops.find(c => c.stun <= 0 && !(c.enterDelay > 0) && !c.decoy && canSee(c, p.x, p.y, true)); if (wit) { C.seen = wit; ventSeen(wit, C.v, C.to); } }
     if (Math.random() < dt * 5) SFX.tone(rnd(180, 260), .04, 'square', .02);
     if (C.t >= VENT_CLIMB) { C.phase = 'tunnel'; C.t = 0; G.stat.vent++; SFX.noise(.2, .1); burst(C.from[0], C.from[1], '#9aa3b0', 8); }
   } else if (p.crawl) { const C = p.crawl; C.t += dt; if (Math.random() < dt * 14) for (const e of [C.from, C.to]) G.parts.push({ x: e[0] + rnd(-8, 8), y: e[1] + rnd(-6, 6), vx: rnd(-20, 20), vy: rnd(-40, -10), life: .4, max: .4, col: '#9aa3b0', s: 2, k: 'dot' });
@@ -496,7 +497,7 @@ function update(dt) {
       S.t += dt; mx = my = 0; k.moving = false; k.face = Math.atan2(p.y - k.y, p.x - k.x);
       const witness = G.cops.find(c => c.stun <= 0 && !(c.enterDelay > 0) && canSee(c, p.x, p.y, true));
       if (witness) { // seen mid-swap: everyone knows who you are now
-        G.swap = null; G.exposed = true; goChase(witness, p.x, p.y); shout(witness, '!', 1.6); witness.say = { txt: pick(["HEY! That's the thief!", 'Why are you taking that kid\'s clothes?!', 'Suspicious much?!']), t: 2.4 }; radio(witness, p.x, p.y);
+        G.swap = null; if (G.tut) { G.tut.msg = '<em>A cop SAW you swapping!</em> Get away from him, then try again where no cop is looking.'; HUD.coach(); } else G.exposed = true; goChase(witness, p.x, p.y); shout(witness, '!', 1.6); witness.say = { txt: pick(["HEY! That's the thief!", 'Why are you taking that kid\'s clothes?!', 'Suspicious much?!']), t: 2.4 }; radio(witness, p.x, p.y);
         HUD.banner('SPOTTED SWAPPING OUTFITS!', 2.2); SFX.alert();
       } else if (S.t >= 5) {
         p.disg = Object.assign({}, k.look, { cry: false, sack: false }); k.noOutfit = true; k.look = Object.assign({}, k.look, { shirt: '#f6f1e7', stripe: null, pants: '#f6f1e7', hat: null, vest: null });
@@ -549,7 +550,7 @@ function update(dt) {
     if (p.moving && Math.random() < dt * 12) G.parts.push({ x: p.x + rnd(-12, 12), y: p.y + rnd(-14, 4), vx: rnd(-30, 30), vy: rnd(-50, -15), g: 120, life: .5, max: .5, col: G.th.H === 'bush' ? '#4caf50' : '#bbb', s: 2.5, k: 'dot' });
   } else {
     const reach = 30 * G.mods.reach * (p.swim || p.crawl || G.swap ? 0 : 1);
-    for (const k of G.kids) if (!k.stolen && dist(k.x, k.y - 6, p.x, p.y) < reach) steal(k);
+    for (const k of G.kids) if (!k.stolen && dist(k.x, k.y - 6, p.x, p.y) < reach && !(G.tut && G.tut.step < 6 && G.stolen >= 1)) steal(k);
     const atExit = (G.exit2 && dist(p.x, p.y, G.exit2.x, G.exit2.y) < 24); G.viaExit = atExit && dist(p.x, p.y, G.van.x, G.van.y) >= 26;
     if (G.vanT > 0 && G.vanArr >= 1 && (dist(p.x, p.y, G.van.x, G.van.y) < 26 || atExit)) { if (!G.hot) escaped(); else if (G.t - (G.vanNag || -9) > 1.5) { G.vanNag = G.t; G.floats.push({ x: p.x, y: p.y - 46, txt: 'LOSE THE COPS FIRST!', col: '#ff4040', life: 1.3, big: 1 }); SFX.horn(); } }
   }
@@ -982,19 +983,29 @@ const TUT_STEPS = [
   { say: 'Walk into the kid to <em>snatch their candy!</em>', tag: 'SNATCH!' },
   { say: 'A cop is coming! Run into the <em>BUSH</em> to hide.', tag: 'HIDE HERE', danger: true },
   { say: '<em>Keep still</em> inside the bush. Moving makes it rustle. Wait for the cop to give up.', tag: 'STAY STILL' },
-  { say: 'He lost you! Sneak out and <em>snatch the last candy.</em>', tag: 'SNATCH!' },
+  { say: 'He lost you! Vents are <em>secret tunnels</em>. Step on the <em>VENT GRATE</em> to crawl across the map.', tag: 'VENT' },
+  { say: 'Now steal an outfit! Stand <em>next to the kid</em> and tap <em>SWAP</em>. Hold still 5 seconds where no cop can see.', tag: 'SWAP HERE' },
+  { say: "You're in disguise! Cops <em>barely notice you</em> now. Snatch the candy!", tag: 'SNATCH!' },
   { say: 'Coast is clear! <em>Run to the VAN</em> to escape.', tag: 'GET IN!' },
 ];
+const TUT_VENT = 4, TUT_SWAP = 5, TUT_VAN = 7;
 const TUT_VAN_HOT = '<em>VAN LOCKED!</em> You can NOT escape while a cop is chasing you. Break line of sight or hide in a bush until he gives up.';
 function tutTarget() {
   const T = G.tut, b = G.hides[0], k = G.kids.find(k => !k.stolen);
   const p = G.p, free = G.hides.filter(h => h.cd <= 0 || (p.hidden && p.hidden.h === h)).sort((a, c) => dist(a.x, a.y, p.x, p.y) - dist(c.x, c.y, p.x, p.y))[0] || b;
-  switch (T.step) { case 0: return [9 * TILE + 16, 5 * TILE + 16]; case 1: case 4: return k ? [k.x, k.y - 10] : null; case 2: case 3: return [free.x, free.y]; case 5: return [G.van.x, G.van.y]; }
+  switch (T.step) {
+    case 0: return [9 * TILE + 16, 5 * TILE + 16];
+    case 1: case 6: return k ? [k.x, k.y - 10] : null;
+    case 2: case 3: return [free.x, free.y];
+    case TUT_VENT: { if (p.crawl) return null; const v = G.vents[0]; return v ? v.a : null; }
+    case TUT_SWAP: return k ? [k.x, k.y - 10] : null;
+    case TUT_VAN: return [G.van.x, G.van.y];
+  }
 }
 function tutUpdate(dt) {
   const T = G.tut, p = G.p; T.t += dt;
   if (!T.safe) T.safe = [p.x, p.y];
-  const next = () => { T.step++; T.t = 0; T.msg = null; SFX.buy(); HUD.coach(); G.floats.push({ x: p.x, y: p.y - 50, txt: 'NICE!', col: '#7dff8a', life: 1, big: 1 }); };
+  const next = (txt = 'NICE!') => { T.step++; T.t = 0; T.msg = null; SFX.buy(); HUD.coach(); G.floats.push({ x: p.x, y: p.y - 50, txt, col: '#7dff8a', life: 1.2, big: 1 }); };
   if (T.step === 0) { const [x, y] = tutTarget(); if (dist(p.x, p.y, x, y) < 34) next(); }
   else if (T.step === 1) { if (G.stolen >= 1) { next(); T.safe = [G.hides[0].x - 40, G.hides[0].y]; } }
   else if (T.step === 2) { if (p.hidden) next(); }
@@ -1004,12 +1015,14 @@ function tutUpdate(dt) {
     T.calm = busy ? 0 : (T.calm || 0) + dt;
     if (T.calm > .8 && T.t > 2) { next(); T.safe = [p.x, p.y + 40]; }
   }
-  else if (T.step === 4) { if (G.stolen >= 2) next(); }
-  else if (T.step === 5) { const hot = !!G.hot; if (hot !== T.wasHot) { T.wasHot = hot; T.msg = hot ? TUT_VAN_HOT : null; HUD.coach(); if (!hot) G.floats.push({ x: p.x, y: p.y - 50, txt: 'COAST IS CLEAR!', col: '#7dff8a', life: 1.4, big: 1 }); } }
+  else if (T.step === TUT_VENT) { if (G.stat.vent > 0 && !p.crawl) { next('POP! OUT THE OTHER SIDE'); T.safe = [p.x + (p.x < MW * TILE / 2 ? 40 : -40), p.y]; } }
+  else if (T.step === TUT_SWAP) { if (G.swap && T.msg) { T.msg = null; HUD.coach(); } if (p.disg) next('DISGUISED!'); }
+  else if (T.step === 6) { if (G.stolen >= 2) next(); }
+  else if (T.step === TUT_VAN) { const hot = !!G.hot; if (hot !== T.wasHot) { T.wasHot = hot; T.msg = hot ? TUT_VAN_HOT : null; HUD.coach(); if (!hot) G.floats.push({ x: p.x, y: p.y - 50, txt: 'COAST IS CLEAR!', col: '#7dff8a', life: 1.4, big: 1 }); } }
 }
 function tutDraw(cx, cy, t) {
   const tg = tutTarget(); if (!tg) return;
-  const st = G.tut.step, locked = st === 5 && G.hot;
+  const st = G.tut.step, locked = st === TUT_VAN && G.hot;
   const tag = locked ? 'LOCKED' : (st === 3 && G.p.hidden ? 'STAY STILL' : TUT_STEPS[st].tag), col = locked ? '#ff3b3b' : '#ffd21f';
   const sx = (tg[0] - cx) * ZOOM + VW / 2, sy = (tg[1] - cy) * ZOOM + VH / 2, m = 50, b = Math.abs(Math.sin(t * 5)) * 12;
   const label = (x, y) => { ctx.font = '24px Bangers'; const w = ctx.measureText(tag).width + 22; ctx.save(); ctx.translate(x, y); ctx.rotate(-.04); ctx.fillStyle = '#000'; ctx.fillRect(-w / 2 + 4, -17, w, 32); ctx.fillStyle = col; ctx.fillRect(-w / 2, -21, w, 32); ctx.fillStyle = locked ? '#fff' : '#000'; ctx.textAlign = 'center'; ctx.fillText(tag, 0, 4); ctx.restore(); };

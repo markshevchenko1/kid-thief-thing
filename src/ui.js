@@ -82,7 +82,7 @@ const HUD = {
     const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); $('abCd').style.setProperty('--p', (cd * 100) + '%'); $('abT').textContent = G.abCd > 0 ? Math.ceil(G.abCd) : '';
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
     if (G.p.hidden) { hb.textContent = 'EXIT'; hb.classList.add('on'); } else if (nh) { hb.textContent = 'HIDE'; hb.classList.add('on'); } else hb.classList.remove('on');
-    const sb = $('bSwap'); if (G.swap) { sb.innerHTML = 'STOP<small>swapping</small>'; sb.className = 'on busy'; } else if (!G.tut && swapKid()) { sb.innerHTML = 'SWAP<small>outfit 5s</small>'; sb.className = 'on'; } else sb.className = '';
+    const sb = $('bSwap'); if (G.swap) { sb.innerHTML = 'STOP<small>swapping</small>'; sb.className = 'on busy'; } else if ((!G.tut || G.tut.step >= TUT_SWAP) && swapKid()) { sb.innerHTML = 'SWAP<small>outfit 5s</small>'; sb.className = 'on'; } else sb.className = '';
     const b = $('banner');
     if (this.bT > 0) { this.bT -= dt; if (this.bT <= 0) b.className = ''; }
     else if (G.vanT > 0 && G.hot) { b.className = 'on'; b.style.animation = 'none'; b.textContent = G.tut ? 'LOSE THE COP! VAN LOCKED' : `LOSE THE COPS! VAN WAITING (${Math.ceil(G.vanT)})`; }
@@ -421,13 +421,43 @@ const Scenes = {
   raf: 0,
   tutDone() {
     const first = !SAVE.tutDone, give = first ? 100 : 0; SAVE.tutDone = true; SAVE.candy += give; persist();
-    const ch = G.ch;
+    const ch = G.ch, me = ch.look, cheer = Object.assign({}, me, { cheer: true, sack: false }), bossCheer = Object.assign({}, BOSS, { cheer: true });
+    const skills = ['SNATCH CANDY', 'HIDE IN BUSHES', 'CRAWL THROUGH VENTS', 'STEAL OUTFITS', 'ESCAPE IN THE VAN'];
+    const T_CARD = 1.0, T_SK = 1.5, T_STAMP = T_SK + skills.length * .28 + .25;
+    const fired = {}, once = (k, f) => { if (!fired[k]) { fired[k] = 1; if (!Scenes.quiet) f(); } };
     this.run((c, W, H, t) => {
-      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a0b3d'); g.addColorStop(1, '#e3001b'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-      const S = Math.min(W / 500, H / 520); drawPerson(c, ch.look, W / 2, H * .55 + Math.abs(Math.sin(t * 5)) * -12 * S, t, Math.PI / 2, 5 * S, false);
-      for (let i = 0; i < 8; i++) drawCandy(c, CANDY_TYPES[i % 4], W / 2 + Math.cos(t + i * .8) * 140 * S, H * .4 + Math.sin(t * 1.3 + i) * 60 * S, 34 * S, t + i);
-      const k = clamp(t / .4, 0, 1); c.save(); c.translate(W / 2, H * .14 + 10); c.rotate(-.06); c.scale(2 - easeOut(k), 2 - easeOut(k)); c.globalAlpha = k; ransom(c, 'YOU GOT THIS!', Math.min(52, W / 11)); c.restore();
-    }, `<div id="res"><div><span>Tutorial complete</span><span>${give ? '+' + give : 'done'}</span></div><div class="tot"><img src="${ICON}" alt="">${give ? '+' + give : 'Ready to heist'}</div></div><div class="btns"><button class="btn yel" id="sGo">${ICO.play}START HEIST</button><button class="btn" id="sAgain">${ICO.retry}REPLAY TUTORIAL</button><button class="btn red" id="sMenu">${ICO.home}MENU</button></div>`, 1);
+      const S = Math.min(W / 700, H / 500), cx = W / 2, fy = H * .56, K = 2.6 * S;
+      hideoutBG(c, W, H, t, S, fy);
+      drawPile(c, cx + 300 * S, fy, 90 * S, 60 * S, 26, t, S);
+      const stamped = t > T_STAMP, shake = stamped && t < T_STAMP + .3 ? Math.sin(t * 90) * 8 * (T_STAMP + .3 - t) : 0;
+      c.save(); c.translate(shake, 0);
+      // you walk in, Sprinkles waits
+      const px = t < .8 ? -60 * S + (cx - 230 * S + 60 * S) * (t / .8) : cx - 230 * S, jump = stamped ? Math.abs(Math.sin(t * 6)) * 14 * S : 0;
+      drawPerson(c, stamped ? cheer : me, px, fy - jump, t, t < .8 ? 0 : Math.PI / 2, K, t < .8);
+      drawPerson(c, stamped ? bossCheer : BOSS, cx + 230 * S, fy - (stamped ? Math.abs(Math.sin(t * 6 + 1)) * 10 * S : 0), t, Math.PI, K * 1.05, false);
+      if (t > .7 && t < T_STAMP) sceneBubble(c, cx + 230 * S, fy - 125 * S, 'Not bad, rookie! Let me see...', S);
+      else if (stamped && t < T_STAMP + 4) sceneBubble(c, cx + 230 * S, fy - 125 * S, "You're one of us now, kid!", S, '#fff6c8');
+      // thief license card
+      if (t > T_CARD) {
+        const k = easeOut(clamp((t - T_CARD) / .4, 0, 1)), cw = Math.min(Math.max(330 * S, W * .5), W * .82, 420), chh = cw * .72, x0 = cx - cw / 2, y0 = Math.max(H * .17, fy - chh - 105 * S) - (1 - k) * 60 * S;
+        c.save(); c.globalAlpha = k; c.translate(cx, y0 + chh / 2); c.rotate(-.03 + (1 - k) * .2); c.translate(-cx, -(y0 + chh / 2));
+        c.fillStyle = '#0008'; rr(c, x0 + 6, y0 + 8, cw, chh, 10); c.fill(); rr(c, x0, y0, cw, chh, 10); fs(c, '#f3efe4', '#000', 3);
+        c.fillStyle = '#c8102e'; rr(c, x0, y0, cw, chh * .2, [10, 10, 0, 0]); c.fill();
+        const f1 = Math.round(Math.min(chh * .13, cw / 13)); c.font = `${f1}px Bangers`; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('OFFICIAL THIEF LICENSE', cx, y0 + chh * .1);
+        const ph = chh * .5, pxx = x0 + cw * .06, pyy = y0 + chh * .27; c.fillStyle = '#cbb98f'; c.fillRect(pxx, pyy, ph * .85, ph); c.save(); c.beginPath(); c.rect(pxx, pyy, ph * .85, ph); c.clip(); drawPerson(c, me, pxx + ph * .42, pyy + ph * 1.5, 0, Math.PI / 2, ph / 30, false); c.restore(); c.strokeStyle = '#000'; c.lineWidth = 2; c.strokeRect(pxx, pyy, ph * .85, ph);
+        c.font = `${Math.round(chh * .075)}px Bangers`; c.fillStyle = '#111'; c.fillText(ch.name.toUpperCase(), pxx + ph * .42, pyy + ph + chh * .08);
+        const lx = pxx + ph * .85 + cw * .05; c.textAlign = 'left'; let f2 = Math.round(clamp(chh * .075, 9, 17)); c.font = `700 ${f2}px Rubik`; const room = x0 + cw - lx - f2 * 1.4 - 8, wid = Math.max(...skills.map(sk => c.measureText(sk).width)); if (wid > room) { f2 = Math.max(8, Math.floor(f2 * room / wid)); c.font = `700 ${f2}px Rubik`; }
+        skills.forEach((sk, i) => { const ts = T_SK + i * .28; if (t < ts) return; once('sk' + i, () => SFX.tone(700 + i * 120, .08, 'square', .05)); const y = pyy + f2 * .6 + i * f2 * 1.45, q = clamp((t - ts) / .15, 0, 1);
+          c.globalAlpha = k * q; c.fillStyle = '#1f7a3a'; c.font = `${Math.round(f2 * 1.3)}px Bangers`; c.fillText('✓', lx, y); c.font = `700 ${f2}px Rubik`; c.fillStyle = '#111'; c.fillText(sk, lx + f2 * 1.2, y); c.globalAlpha = k; });
+        if (stamped) { once('stamp', () => { SFX.noise(.2, .16); SFX.tone(140, .3, 'square', .07, -40); SFX.win(); }); const q = clamp((t - T_STAMP) / .18, 0, 1), sc = 2.4 - 1.4 * easeOut(q);
+          c.save(); c.translate(x0 + cw * .7, y0 + chh * .78); c.rotate(-.22); c.scale(sc, sc); c.globalAlpha = q * .9; c.strokeStyle = '#c8102e'; c.lineWidth = 4; const sw = cw * .42, sh = chh * .2; c.strokeRect(-sw / 2, -sh / 2, sw, sh); c.fillStyle = '#c8102e'; c.font = `${Math.round(sh * .75)}px Bangers`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('APPROVED', 0, 2); c.restore(); }
+        c.restore();
+      }
+      c.restore();
+      if (stamped) { const e = t - T_STAMP, cols = ['#ffd21f', '#ff4f8b', '#29b6f6', '#7dff8a', '#b388ff', '#fff']; for (let i = 0; i < 60; i++) { const x = (hsh(i, 21) * W + Math.sin(e * 2 + i) * 30) % W, y = -20 + ((e * (90 + hsh(i, 22) * 120) + hsh(i, 23) * H * .3) % (H * .75)); c.save(); c.translate(x, y); c.rotate(e * 4 + i); c.fillStyle = cols[i % 6]; c.fillRect(-4 * S, -2 * S, 8 * S, 4 * S); c.restore(); }
+        const k = clamp(e / .3, 0, 1); c.save(); c.translate(cx, H * .08 + 12); c.rotate(-.05); c.scale(2.4 - 1.4 * easeOut(k), 2.4 - 1.4 * easeOut(k)); c.globalAlpha = k; ransom(c, 'TRAINING COMPLETE!', fitTitle('TRAINING COMPLETE!', W, 48)); c.restore(); }
+      const g = c.createRadialGradient(cx, H / 2, Math.min(W, H) * .35, cx, H / 2, Math.max(W, H) * .8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }, `<div id="res"><div><span>Tutorial complete</span><span>${give ? '+' + give : 'done'}</span></div><div class="tot"><img src="${ICON}" alt="">${give ? `<span data-n="${give}">+${give}</span>` : 'Ready to heist'}</div></div><div class="btns"><button class="btn yel" id="sGo">${ICO.play}START HEIST</button><button class="btn" id="sAgain">${ICO.retry}REPLAY TUTORIAL</button><button class="btn red" id="sMenu">${ICO.home}MENU</button></div>`, T_STAMP + .9);
     $('sGo').onclick = () => UI.go('sel'); $('sMenu').onclick = () => UI.go('menu'); $('sAgain').onclick = () => startTutorial();
   },
   ending() {
@@ -502,7 +532,7 @@ const Scenes = {
       const wx = cx + 175 * S, wy = top + 40 * S; c.fillStyle = '#26345e'; c.fillRect(wx - 26 * S, wy, 52 * S, 40 * S); c.fillStyle = '#e8eefc'; circ(c, wx + 10 * S, wy + 14 * S, 7 * S); c.fill(); c.fillStyle = '#555c6a'; for (let k = -1; k <= 1; k++) c.fillRect(wx + k * 15 * S - 2 * S, wy, 4 * S, 40 * S);
       c.fillStyle = 'rgba(200,215,255,.07)'; c.beginPath(); c.moveTo(wx - 26 * S, wy + 40 * S); c.lineTo(wx + 26 * S, wy + 40 * S); c.lineTo(wx - 20 * S, fy); c.lineTo(wx - 110 * S, fy); c.fill();
       c.fillStyle = '#2c3048'; rr(c, cx + 150 * S, fy - 34 * S, 90 * S, 14 * S, 3); c.fill(); c.fillStyle = '#1d2033'; c.fillRect(cx + 158 * S, fy - 20 * S, 8 * S, 20 * S); c.fillRect(cx + 224 * S, fy - 20 * S, 8 * S, 20 * S);
-      c.fillStyle = '#c9ced8'; rr(c, cx + 112 * S, fy - 26 * S, 26 * S, 26 * S, 6); c.fill(); c.fillStyle = '#9aa1ad'; rr(c, cx + 110 * S, fy - 30 * S, 30 * S, 7 * S, 3); c.fill();
+      c.fillStyle = '#c9ced8'; rr(c, cx + 222 * S, fy - 26 * S, 22 * S, 26 * S, 6); c.fill(); c.fillStyle = '#9aa1ad'; rr(c, cx + 220 * S, fy - 30 * S, 26 * S, 7 * S, 3); c.fill();
       // ----- characters -----
       // cop path
       let copX, copF = 0, copMove = false;
@@ -516,10 +546,10 @@ const Scenes = {
       let px, py = yC, pr = 0, look = me, pf = 0, pMove = false;
       if (t < T_MARCH) { px = cx - 180 * S; look = t < T_CUFF1 ? (t > T_UP * .4 ? hands : me) : cuffed; }
       else if (t < T_DOOR) { px = copX + 45 * S; look = cuffed; pMove = true; }
-      else if (t < T_FLY) { const k = (t - T_DOOR) / (T_FLY - T_DOOR); px = cx - 10 * S + 170 * S * k; py = yC + (fy - 4 * S - yC) * k - Math.sin(k * Math.PI) * 60 * S; pr = easeOut(k) * Math.PI / 2; look = cuffed; }
-      else if (t < T_UPAGAIN) { px = cx + 160 * S; py = fy - 4 * S; pr = Math.PI / 2; look = cuffed; }
-      else if (t < T_UPAGAIN + .3) { const k = (t - T_UPAGAIN) / .3; px = cx + 160 * S; py = fy - 4 * S; pr = (1 - easeOut(k)) * Math.PI / 2; look = cuffed; }
-      else if (t < T_BARS) { const k = clamp((t - T_UPAGAIN - .3) / (T_BARS - T_UPAGAIN - .3), 0, 1); px = cx + 160 * S - 105 * S * k; py = fy - 4 * S; look = cuffed; pf = Math.PI; pMove = k < 1; }
+      else if (t < T_FLY) { const k = (t - T_DOOR) / (T_FLY - T_DOOR); px = cx - 10 * S + 115 * S * k; py = yC + (fy - 4 * S - yC) * k - Math.sin(k * Math.PI) * 60 * S; pr = easeOut(k) * Math.PI / 2; look = cuffed; }
+      else if (t < T_UPAGAIN) { px = cx + 105 * S; py = fy - 4 * S; pr = Math.PI / 2; look = cuffed; }
+      else if (t < T_UPAGAIN + .3) { const k = (t - T_UPAGAIN) / .3; px = cx + 105 * S; py = fy - 4 * S; pr = (1 - easeOut(k)) * Math.PI / 2; look = cuffed; }
+      else if (t < T_BARS) { const k = clamp((t - T_UPAGAIN - .3) / (T_BARS - T_UPAGAIN - .3), 0, 1); px = cx + 105 * S - 50 * S * k; py = fy - 4 * S; look = cuffed; pf = Math.PI; pMove = k < 1; }
       else { px = cx + 55 * S; py = fy - 4 * S; look = sad; pf = Math.PI / 2; }
       c.save(); c.translate(px, py); c.rotate(pr); const land = t > T_FLY && t < T_FLY + .2 ? 1 - Math.sin((t - T_FLY) / .2 * Math.PI) * .25 : 1; c.scale(1 / land, land);
       drawPerson(c, look, 0, 0, t, pf, K, pMove); c.restore();
@@ -549,7 +579,7 @@ const Scenes = {
       if (t > T_CUFF2 && t < T_MARCH + .3) pow(c, 'CLICK!', cx - 95 * S, yC - 115 * S, 30 * S, '#e8ecf2', .1, 1 + Math.max(0, .25 - (t - T_CUFF2)) * 2);
       if (t > T_MARCH + .2 && t < T_DOOR) sceneBubble(c, copX, yC - 130 * S, quip, S, gum ? '#ffd1e6' : '#fff');
       if (t > T_DOOR && t < T_DOOR + .6) pow(c, 'SHOVE!', cx + 20 * S, yC - 150 * S, 46 * S, '#ff4f8b', -.1, 1 + Math.max(0, .2 - (t - T_DOOR)) * 3);
-      if (t > T_FLY && t < T_FLY + .5) pow(c, 'THUD!', cx + 200 * S, fy - 70 * S, 30 * S, '#fff', .12);
+      if (t > T_FLY && t < T_FLY + .5) pow(c, 'THUD!', cx + 170 * S, fy - 70 * S, 30 * S, '#fff', .12);
       if (t > T_SHUT && t < T_SHUT + .6) pow(c, 'CLANG!', cL + 40 * S, top - 24 * S, 50 * S, '#ffd21f', -.06, 1 + Math.max(0, .2 - (t - T_SHUT)) * 3);
       if (t > T_BARS + .3 && t < T_BARS + 3.5) sceneBubble(c, px, py - 125 * S, sob, S);
       // JAILED! stamp + reason
@@ -656,8 +686,8 @@ const Scenes = {
       else if (t > T_POP + .2 && t < T_POP + 4) sceneBubble(c, bx, fy - 150 * S, fail ? 'Nice haul... but that was NOT the plan.' : praise, S, '#fff6c8');
       // title + stars
       if (t > T_POP && !fail) {
-        const k = clamp((t - T_POP) / .3, 0, 1); c.save(); c.translate(cx, H * .09 + 12); c.rotate(-.06); c.scale(2.6 - 1.6 * easeOut(k), 2.6 - 1.6 * easeOut(k)); c.globalAlpha = k; ransom(c, 'HEIST COMPLETE!', Math.min(54, W / 13)); c.restore();
-        const labs = ['ESCAPED', 'NEVER CHASED', 'NO TATTLES'], sw = Math.min(110, W / 4.6), sy = H * .09 + 12 + Math.min(54, W / 13) + 26;
+        const k = clamp((t - T_POP) / .3, 0, 1); c.save(); c.translate(cx, H * .09 + 12); c.rotate(-.06); c.scale(2.6 - 1.6 * easeOut(k), 2.6 - 1.6 * easeOut(k)); c.globalAlpha = k; ransom(c, 'HEIST COMPLETE!', fitTitle('HEIST COMPLETE!', W, 54)); c.restore();
+        const labs = ['ESCAPED', 'NEVER CHASED', 'NO TATTLES'], sw = Math.min(110, W / 4.6), sy = H * .09 + 12 + fitTitle('HEIST COMPLETE!', W, 54) + 26;
         for (let i = 0; i < 3; i++) { const ts = T_STARS + .3 + i * .35; if (t < ts) continue; const q = clamp((t - ts) / .25, 0, 1), on = stars[i];
           once('star' + i, () => on ? SFX.tone(880 + i * 220, .14, 'square', .06) : SFX.tone(180, .14, 'sawtooth', .04));
           const x = cx + (i - 1) * sw, r = Math.min(26, W / 22) * (1 + (1 - easeOut(q)) * 1.5) * (on && t > ts + .3 ? 1 + Math.sin(t * 5 + i) * .04 : 1);
@@ -675,6 +705,7 @@ const Scenes = {
   },
 };
 function wrapText(c, txt, x, y, mw, lh) { const w = txt.split(' '); let line = '', ys = y; const lines = []; for (const word of w) { const t = line ? line + ' ' + word : word; if (c.measureText(t).width > mw && line) { lines.push(line); line = word; } else line = t; } lines.push(line); lines.forEach((l, i) => c.fillText(l, x, ys + i * lh)); }
+const fitTitle = (txt, W, max) => Math.min(max, W * .92 / (txt.length * .86));
 function ransom(c, txt, size) {
   const fonts = ['Anton', 'Bangers', 'Archivo Black', 'Permanent Marker'], st = [['#fff', '#000'], ['#000', '#fff'], ['#e3001b', '#fff'], ['#ffd21f', '#000']];
   c.font = `${size}px Anton`; let widths = [...txt].map((ch, i) => { c.font = `${size}px '${fonts[i % 4]}'`; return ch === ' ' ? size * .3 : c.measureText(ch).width + size * .25; });
