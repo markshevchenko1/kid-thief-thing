@@ -1,12 +1,13 @@
 # Kid Thief — notes for Claude
 
-Mark plays and tests on an iPad (Safari) via GitHub Pages. He can't install anything, so every change must be pushed to `main` to show up at https://markshevchenko1.github.io/kid-thief-thing/.
+Mark plays and tests on an iPad (Safari). He can't install anything. He plays the claude.ai artifact (see Workflow step 5); GitHub Pages (https://markshevchenko1.github.io/kid-thief-thing/) is a backup copy.
 
 ## Workflow
 1. Edit files in `src/` (never edit `index.html` directly).
 2. Run `./build.sh` to rebuild `index.html`.
 3. Test: `cd tests && npm install && npx playwright install chromium` (once), then `node t3.js` (soak test of all 12 maps — must print `errors []`) and `node t4.js` (tutorial). Other `t*.js` files test specific features.
 4. Commit and push `src/` and `index.html` together.
+5. ALSO update the claude.ai artifact — this is where Mark actually plays (github.io is blocked on his school iPad). Use the artifacts publish_files tool with slug `13c231bb-a2c0-447c-8d44-c09ddf0f4a80`, the built `index.html` served as `index.html`, `shared_live: "public"`, `artifact_title: "Kid Thief"`, and the current version as `base_version` (get it from get_artifact). Play link: https://claude.ai/artifact/3SWjRq4beA3okongkZUsEo
 
 ## Code structure
 - All source files are concatenated into one `<script>{ ... }</script>` block, in order: maps.js art.js game.js story.js fx.js ui.js. They share one block scope.
