@@ -33,6 +33,18 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 #hInfo span{font-size:13px;color:var(--yel);font-weight:800}
 #hCandy{display:flex;align-items:center;gap:6px;background:#fff;color:#000;font-family:Anton;font-size:22px;padding:4px 16px 4px 8px;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
 #hCandy img{width:30px;height:30px}
+#hTop .brk{flex-basis:100%;height:0}
+#hObj{display:none;max-width:min(360px,100%);background:#f3efe4;color:#111;font:700 13px/1.25 Rubik;padding:5px 12px 6px;border:2px solid #000;box-shadow:3px 3px 0 #000;transform:rotate(-1deg)}
+#hObj.on{display:block}#hObj small{display:block;font:12px Bangers;letter-spacing:1.5px;color:#c8102e}
+#hObj .tm{display:inline-block;margin-left:6px;background:#111;color:#ffd21f;padding:0 6px;font:15px Anton}#hObj .tm.low{background:#c8102e;color:#fff;animation:tmP .5s infinite alternate}@keyframes tmP{to{transform:scale(1.12)}}
+#hObj.ok{background:#c9f7c9}#hObj.ok small{color:#1f7a3a}
+#hObj.fail{background:#c8102e;color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}#hObj.fail small{color:#ffd21f;flex-basis:100%}#hObj.fail s{opacity:.8;flex:1}
+#hObj button{pointer-events:auto;font:16px Bangers;letter-spacing:1px;background:#ffd21f;color:#000;border:2px solid #000;padding:6px 12px;min-height:36px;box-shadow:2px 2px 0 #000}
+#objFail{position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:5;pointer-events:none;text-align:center;opacity:0;white-space:nowrap}
+#objFail b{display:block;font:clamp(56px,12vw,110px)/.95 Bangers,Anton,sans-serif;letter-spacing:6px;color:#ff2a3d;-webkit-text-stroke:4px #111;paint-order:stroke fill;text-shadow:6px 7px 0 #000;transform:rotate(-5deg)}
+#objFail span{display:inline-block;margin-top:6px;font:700 clamp(12px,2.4vw,15px) Rubik;background:#111;color:#fff;padding:5px 12px;border:2px solid #ff2a3d;transform:rotate(-2deg)}
+#objFail.on{animation:objF 3s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes objF{0%{opacity:0;transform:translateX(-50%) scale(2.6)}12%{opacity:1;transform:translateX(-50%) scale(.92)}18%{transform:translateX(-50%) scale(1)}85%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-30px) scale(.8)}}
 #hCandy.bump{animation:bump .35s cubic-bezier(.2,2,.4,1)}@keyframes bump{30%{transform:scale(1.35) rotate(-4deg);background:var(--yel)}}
 #hPause{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:46px;height:46px;background:var(--red);font-family:Anton;font-size:20px;clip-path:polygon(10% 0,100% 6%,90% 100%,0 92%)}
 #mini{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 54px);width:130px;border:2px solid #fff;background:#000a;border-radius:4px}
@@ -77,7 +89,9 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
   <div id="hTop">
     <div id="hInfo" class="tag"><b id="hMap"></b><span id="hDiff"></span></div>
     <div id="hCandy"><img id="hIco" alt=""><span id="hCount">0/0</span></div>
+    <i class="brk"></i><div id="hObj"></div>
   </div>
+  <div id="objFail"><b>FAILED!</b><span></span></div>
   <button id="hPause" aria-label="Pause">II</button>
   <canvas id="mini" width="260" height="170"></canvas>
   <div id="banner"></div>
@@ -380,6 +394,9 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 #res .tot{font-family:Anton;font-size:30px;color:var(--yel);justify-content:center;align-items:center;gap:8px;border-top:2px solid #fff3;margin-top:6px;padding-top:4px}
 #res .tot img{width:34px}
 #res .new{color:var(--yel);font-family:Anton;font-size:20px;justify-content:center}
+#res .stars{white-space:nowrap;color:#e0a800;font-size:20px;letter-spacing:2px;-webkit-text-stroke:1px #000}#res .stars i{font-style:normal;color:#0003;-webkit-text-stroke:0}#res .stars b{font:15px Bangers;letter-spacing:1px;color:#fff;background:#c8102e;padding:1px 6px;-webkit-text-stroke:0;vertical-align:middle}
+#res .tot.done{animation:totPop .35s cubic-bezier(.2,2,.4,1)}@keyframes totPop{40%{transform:scale(1.18)}}
+.dopt .dst{display:block;font-style:normal;color:#ffd21f;font-size:15px;letter-spacing:1px;-webkit-text-stroke:.6px #000}.dopt .dst i{font-style:normal;color:#0004;-webkit-text-stroke:0}
 #toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:20;background:#fff;color:#000;font-family:Anton;font-size:20px;padding:8px 22px;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);display:none}
 #toast.on{display:block;animation:pop2 .2s}
 @keyframes pop2{from{transform:translateX(-50%) scale(1.4)}}

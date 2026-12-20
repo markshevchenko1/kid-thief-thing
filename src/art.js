@@ -98,13 +98,17 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
   const sx0 = 7.5 * bw - 1.4;
   for (const d of [-1, 1]) {
     c.save(); c.translate(d * sx0, -16.5);
-    if (side) c.rotate(swing * d * fl * 1.1 + (fat ? d * .25 : 0));
+    if (o.cheer) c.rotate(-d * (Math.PI - .55 + Math.sin(t * 14 + d) * .18)); // arms up, celebrating
+    else if (o.cuffed) c.rotate(side ? fl * .55 : d * .5); // wrists cuffed together (behind in side view, in front otherwise)
+    else if (side) c.rotate(swing * d * fl * 1.1 + (fat ? d * .25 : 0));
     else { c.rotate(d * (fat ? .45 : .14) + (moving ? 0 : Math.sin(t * 2.4) * .03 * d)); c.scale(1, 1 + (moving ? d * Math.sin(ph) * .2 : 0)); }
     const aw = skinny ? 2.8 : 3.8, al = skinny ? 8.5 : 7.5;
     rr(c, -aw / 2, -1, aw, al, 1.6); fs(c, o.shirt, OL, 1.4);
     circ(c, 0, al + .6, 2.6); fs(c, o.glove || o.skin, OL, 1.3);
+    if (o.cuffed) { c.lineWidth = 2.6; c.strokeStyle = OL; circ(c, 0, al - .6, 3); c.stroke(); c.lineWidth = 1.3; c.strokeStyle = '#dfe6ee'; c.stroke(); }
     c.restore();
   }
+  if (o.cuffed && !side) { const al = skinny ? 7.9 : 6.9, sw = Math.max(1, sx0 - al * Math.sin(.5)), cy = -16.5 + al * Math.cos(.5); c.strokeStyle = '#9aa4b0'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-sw, cy); c.quadraticCurveTo(0, cy + 2, sw, cy); c.stroke(); }
   c.restore();
   // head
   const hy0 = -26, HR = 10.4;
