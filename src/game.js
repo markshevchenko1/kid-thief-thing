@@ -236,7 +236,7 @@ function startLevel(mi, diff, entry = 'front') {
     }
     G.kids.forEach((k, i) => { if (spots[i]) { k.x = k.hx = k.tx = spots[i][0]; k.y = k.hy = k.ty = spots[i][1]; } });
   }
-  G.prints = []; G.total = G.kids.length; G.hideMap = {}; for (const h of G.hides) G.hideMap[h.ty * MW + h.tx] = h;
+  G.prints = []; G.trkCop = null; G.total = G.kids.length; G.hideMap = {}; for (const h of G.hides) G.hideMap[h.ty * MW + h.tx] = h;
   // waypoints: farthest-point sampling over open tiles
   const cand = [];
   for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) { if (solidAt(x, y)) continue; let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!solidAt(x + dx, y + dy)) n++; if (n >= 6) cand.push([x * TILE + 16, y * TILE + 16]); }
@@ -604,6 +604,23 @@ function update(dt) {
   updateFx(dt);
   HUD.tick(dt);
 }
+// a cop spotted wet footprints: the crew nearby picks ONE officer to follow them (never a fat one unless they're all fat)
+const isFat = c => c.trait === 'fat' || c.trait === 'fatty';
+function pickTracker(spot, f) {
+  const crew = G.cops.filter(o => o === spot || (!(o.enterDelay > 0) && !(o.stun > 0) && !o.sealJob && !o.decoy && (o.state === 'patrol' || o.state === 'invest') && dist(o.x, o.y, spot.x, spot.y) < 280));
+  const slim = crew.filter(o => !isFat(o)), pool = slim.length ? slim : crew;
+  const go = pool.includes(spot) ? spot : pool.reduce((a, b) => dist(b.x, b.y, spot.x, spot.y) < dist(a.x, a.y, spot.x, spot.y) ? b : a);
+  G.trkCop = go; go.state = 'invest'; go.last = [f.x, f.y]; go.search = []; go.path = null; go.wait = 0; go.trkT = f.t; go.trkAt = G.t;
+  shout(spot, '?', 1.2); G.floats.push({ x: spot.x, y: spot.y - 52, txt: 'footprints!', col: '#8fd6ff', life: 1.1 });
+  if (crew.length < 2 || G.t - (G.youGoT ?? -99) < 8) return; G.youGoT = G.t;
+  // mini dialogue: 1-2 officers say "you go", the chosen one answers
+  const others = crew.filter(o => o !== go).sort((a, b) => dist(a.x, a.y, go.x, go.y) - dist(b.x, b.y, go.x, go.y));
+  const boss = others.includes(spot) ? spot : others[0];
+  boss.say = { txt: isFat(boss) ? pick(['You go. My legs are tired.', 'You go, I just ate.', 'Footprints! ...you go.']) : pick(['You go.', 'You go, I\'ll keep watch.', 'Footprints! You go!']), t: 2.6 };
+  const echo = others.find(o => o !== boss); if (echo) echo.sayQ = { txt: pick(['Yeah, you go.', 'Yep. You go.']), d: .55 };
+  go.sayQ = { txt: isFat(go) ? pick(['Ugh... fine, I\'ll go.', 'Why is it always me?']) : pick(['On it!', 'Fine, I\'ll go.', 'I\'m on it, boss!']), d: echo ? 1.1 : .8 };
+  if (boss.state === 'patrol' || boss.state === 'invest') shout(boss, '?', .8);
+}
 function updateCop(c, dt) {
   if (c.swimmer > 0) { c.swimmer -= dt; if (c.swimmer <= 0 && waterAt(c.x, c.y)) c.swimmer = .5; }
   const inW = waterAt(c.x, c.y); if (inW !== !!c.swim) { c.swim = inW; c.jumpT = .35; for (let i = 0; i < 10; i++) G.parts.push({ x: c.x, y: c.y - 4, vx: rnd(-80, 80), vy: rnd(-130, -30), g: 340, life: .5, max: .5, col: '#bfe9ff', s: rnd(2, 3.5), k: 'dot' }); }
@@ -613,6 +630,7 @@ function updateCop(c, dt) {
 function updateCopBrain(c, dt) {
   const p = G.p, K = G.cop, S = G.S;
   c.mark = Math.max(0, c.mark - dt); c.blind = Math.max(0, c.blind - dt); if (c.say && (c.say.t -= dt) <= 0) c.say = null;
+  if (c.sayQ && (c.sayQ.d -= dt) <= 0) { c.say = { txt: c.sayQ.txt, t: 2.6 }; c.sayQ = null; }
   if (c.enterDelay > 0) { c.enterDelay -= dt; return; }
   if (c.stun > 0) { c.stun -= dt; c.moving = false; if (c.stunK === 'peel') c.face += dt * 12; if (c.stunK === 'eat' && c.eat) { const d = dist(c.eat[0], c.eat[1], c.x, c.y); if (d > 18) { moveEnt(c, (c.eat[0] - c.x) / d * 90 * dt, (c.eat[1] - c.y) / d * 90 * dt); c.moving = true; } if (Math.random() < dt * 3) G.floats.push({ x: c.x, y: c.y - 44, txt: 'nom', col: '#ff8fb8', life: .7 }); } if (c.stun <= 0) investigate(c, p.x, p.y); return; }
   const slowM = G.blackT > 0 ? .8 : 1;
@@ -631,11 +649,15 @@ function updateCopBrain(c, dt) {
   else if (c.state !== 'chase') c.sus = Math.max(0, c.sus - dt * .4);
   // global alert = everyone knows where you are (unless hidden / invisible)
   if (G.alertT > 0 && !p.hidden && p.invis <= 0 && !c.decoy) { if (c.state !== 'chase') goChase(c, p.x, p.y); c.last = [p.x, p.y]; c.lost = 0; }
-  // wet footprints: officers who spot a fresh print follow the trail
-  if ((c.state === 'patrol' || c.state === 'invest') && G.prints.length && G.t - (c.trk || 0) > .3) {
+  // wet footprints: only ONE officer follows the trail ("you go"), the rest keep roaming or chasing
+  { const tk = G.trkCop; if (tk && (!G.cops.includes(tk) || tk.state !== 'invest' || G.t - (tk.trkAt || 0) > 9)) { G.trkFloor = Math.max(G.trkFloor ?? -1, tk.trkT ?? -1); G.trkCop = null; } }
+  if ((c.state === 'patrol' || c.state === 'invest') && G.prints.length && (!G.trkCop || G.trkCop === c) && G.t - (c.trk || 0) > .3) {
     c.trk = G.t; let best = null;
-    for (let i = G.prints.length - 1; i >= Math.max(0, G.prints.length - 60); i--) { const f = G.prints[i]; if (G.t - f.t > 16 || f.t <= (c.trkT ?? -1)) continue; if (canSee(c, f.x, f.y, true)) { best = f; break; } }
-    if (best) { const first = c.state !== 'invest' || !c.trkT; c.state = 'invest'; c.last = [best.x, best.y]; c.search = []; c.path = null; c.trkT = best.t; if (first) { shout(c, '?', 1.2); G.floats.push({ x: c.x, y: c.y - 52, txt: 'footprints!', col: '#8fd6ff', life: 1.1 }); } }
+    for (let i = G.prints.length - 1; i >= Math.max(0, G.prints.length - 60); i--) { const f = G.prints[i]; if (G.t - f.t > 16 || f.t <= Math.max(c.trkT ?? -1, G.trkFloor ?? -1)) continue; if (canSee(c, f.x, f.y, true)) { best = f; break; } }
+    if (best) {
+      if (G.trkCop === c) { c.state = 'invest'; c.last = [best.x, best.y]; c.search = []; c.path = null; c.trkT = best.t; c.trkAt = G.t; }
+      else pickTracker(c, best);
+    }
   }
   // state behaviours
   let tx = null, ty = null, spd = K.patrol * slowM * TRAITS[c.trait || 'normal'].spd;
