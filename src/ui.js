@@ -84,7 +84,7 @@ const HUD = {
     const n = $('abNote'); n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); SFX.tone(660, .08, 'triangle', .06); setTimeout(() => SFX.tone(990, .12, 'triangle', .06), 80);
   },
   hideHint() { if (this.hintGone) return; this.hintGone = true; $('hint').style.opacity = 0; },
-  banner(txt, dur = 2, yel = false) { const b = $('banner'); b.textContent = txt; b.className = 'on' + (yel ? ' yel' : ''); this.bT = dur; },
+  banner(txt, dur = 2, yel = false) { const b = $('banner'), [m, sub] = String(txt).split('|'), esc = x => x.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]); b.innerHTML = b._h = `<b>${esc(m)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}`; b.className = 'on' + (yel ? ' yel' : ''); this.bT = dur; },
   tick(dt) {
     $('hud').style.opacity = G.intro ? 0 : 1; $('hud').style.pointerEvents = G.intro ? 'none' : '';
     $('hCount').textContent = `${G.stolen}/${G.total}`;
@@ -93,12 +93,12 @@ const HUD = {
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
     if (G.p.hidden) { hb.textContent = 'EXIT'; hb.classList.add('on'); } else if (nh) { hb.textContent = 'HIDE'; hb.classList.add('on'); } else hb.classList.remove('on');
     const sb = $('bSwap'); if (G.swap) { sb.innerHTML = 'STOP<small>swapping</small>'; sb.className = 'on busy'; } else if ((!G.tut || G.tut.step >= TUT_SWAP) && swapKid()) { sb.innerHTML = 'SWAP<small>outfit 5s</small>'; sb.className = 'on'; } else sb.className = '';
-    const b = $('banner');
+    const b = $('banner'), setB = h => { if (b._h !== h) { b._h = h; b.innerHTML = h; } };
     if (this.bT > 0) { this.bT -= dt; if (this.bT <= 0) b.className = ''; }
-    else if (G.vanT > 0 && G.hot) { b.className = 'on'; b.style.animation = 'none'; b.textContent = G.tut ? 'LOSE THE COP! VAN LOCKED' : `LOSE THE COPS! VAN WAITING (${Math.ceil(G.vanT)})`; }
-    else if (G.vanT > 0) { b.className = 'on yel'; b.style.animation = 'none'; b.textContent = G.tut ? 'VAN IS OPEN!' : `VAN LEAVES IN ${Math.ceil(G.vanT)}`; }
-    else if (G.backupT >= 0) { b.className = 'on'; b.style.animation = 'none'; b.textContent = `BACKUP IN ${Math.ceil(G.backupT)}`; }
-    else if (G.alertT > 0) { b.className = 'on'; b.style.animation = 'none'; b.textContent = `SPOTTED ${Math.ceil(G.alertT)}`; }
+    else if (G.vanT > 0 && G.hot) { b.className = 'on'; b.style.animation = 'none'; setB(G.tut ? '<b>LOSE THE COP!</b><small>van locked</small>' : `<b>LOSE THE COPS!</b><small>van waiting · ${Math.ceil(G.vanT)}</small>`); }
+    else if (G.vanT > 0) { b.className = 'on yel'; b.style.animation = 'none'; setB(G.tut ? '<b>VAN IS OPEN!</b>' : `<b>VAN LEAVES IN ${Math.ceil(G.vanT)}</b>`); }
+    else if (G.backupT >= 0) { b.className = 'on'; b.style.animation = 'none'; setB(`<b>BACKUP INBOUND</b><small>arrives in ${Math.ceil(G.backupT)}</small>`); }
+    else if (G.alertT > 0) { b.className = 'on'; b.style.animation = 'none'; setB(`<b>SPOTTED</b><small>stay out of sight · ${Math.ceil(G.alertT)}</small>`); }
     else b.className = '';
     if (this.bT > 0) b.style.animation = '';
     storyTick();
