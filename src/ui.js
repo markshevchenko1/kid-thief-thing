@@ -536,7 +536,7 @@ const Scenes = {
     this.raf = requestAnimationFrame(fr);
   },
   jail() {
-    const ch = G.ch, why = G.why, mi = G.mi, d = G.diff, entry = G.entry;
+    const ch = G.ch, why = G.why, mi = G.mi, d = G.diff;
     const kept = Math.max(5, Math.round(G.stolen * 6 * (1 + Math.max(0, mi) * .15) * DM[d] * G.mods.reward)); SAVE.candy += kept; persist();
     const stole = G.stolen;
     const gum = G.story != null && CHAPTERS[G.story] && CHAPTERS[G.story].gum;
@@ -638,7 +638,7 @@ const Scenes = {
         c.save(); c.globalAlpha = k; c.font = `700 ${Math.round(clamp(W / 32, 13, 17))}px Rubik`; c.textAlign = 'center'; const tw = c.measureText(why).width + 28; c.fillStyle = '#000c'; c.fillRect(cx - tw / 2, H * .1 + 62, tw, 30); c.fillStyle = '#e8eaff'; c.fillText(why, cx, H * .1 + 83); c.restore(); }
       g = c.createRadialGradient(cx, H / 2, Math.min(W, H) * .3, cx, H / 2, Math.max(W, H) * .8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     }, `<div id="res"><div><span>${stole ? `Hidden in your socks (${stole} snatched)` : 'Candy found in your pocket'}</span><span>+${kept}</span></div><div class="tot"><img src="${ICON}" alt="">+${kept.toLocaleString()}</div></div><div class="btns"><button class="btn yel" id="sRetry">${ICO.retry}TRY AGAIN</button><button class="btn" id="sMaps">${ICO.map}MAPS</button><button class="btn red" id="sMenu">${ICO.home}MENU</button></div>`, T_SHUT + .5);
-    $('sRetry').onclick = () => { SFX.click(); if (mi < 0) startTutorial(); else { startLevel(mi, d, entry); UI.cur = 'game'; } };
+    $('sRetry').onclick = () => { SFX.click(); if (mi < 0) startTutorial(); else callingCard(mi, d); }; // retry: pick your entry again
     $('sMaps').onclick = () => { G = null; UI.go('sel'); };
     $('sMenu').onclick = () => { G = null; UI.go('menu'); };
     if (G.story != null) storyLose();
