@@ -99,6 +99,7 @@ function storyLose() {
 // ----- live objective tracker (HUD) -----
 function storyTick() {
   const el = $('hObj'); if (!el) return;
+  if (G && G.mode && !G.tut) return modeTick(el);
   if (!G || G.story == null || G.tut) { el.className = ''; return; }
   const o = OBJ[CHAPTERS[G.story].obj];
   if (!G.objFailed && o.fail && !G.over && o.fail(G)) storyFailNow(o);

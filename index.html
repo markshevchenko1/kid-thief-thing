@@ -159,6 +159,12 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
   <div class="stHead"><button class="back" aria-label="Back">&#8592;</button><div><h2>MR. SPRINKLES</h2><span id="stProg"></span></div></div>
   <div id="stList"></div>
 </section>
+<section id="modes" class="screen">
+  <div class="stHead"><button class="back" aria-label="Back">&#8592;</button><div><h2>GAME MODES</h2><span>No candy in modes, just bragging rights. Daily jobs pay candy.</span></div></div>
+  <div id="mdList"></div>
+</section>
+<div id="mdBox"></div>
+<div id="mxp"></div>
 <section id="dlg" class="screen"><canvas id="dlgCv"></canvas><div id="dlgHead"><b id="dlgKick"></b><span id="dlgTitle"></span></div><button id="dlgSkip">SKIP &#187;</button>
   <div id="dlgBox"><div id="dlgName"></div><p id="dlgTxt"></p><i>tap to continue</i></div></section>
 <section id="menu" class="screen on">
@@ -168,6 +174,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
   <nav id="mnav">
     <button class="mi sel" data-go="story" data-d="Mr. Sprinkles: take on the Candy Council in 12 chapters."><span>STORY MODE</span></button>
     <button class="mi" data-go="sel" data-d="Pick a place. Take their candy."><span>FREE HEIST</span></button>
+    <button class="mi" data-go="modes" data-d="Endless runs, stealth, speed and more. Daily jobs pay candy."><span>GAME MODES</span></button>
     <button class="mi" data-go="thieves" data-d="Recruit thieves with passives and abilities."><span>THIEVES</span></button>
     <button class="mi" data-go="upgrades" data-d="Faster feet, longer arms, sneakier steps."><span>UPGRADES</span></button>
     <button class="mi" data-go="cry" data-d="Kid cries and police uniforms."><span>CRY FX</span></button>
@@ -497,6 +504,67 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 #failPop span{display:inline-block;margin-top:10px;font:700 clamp(12px,2.6vw,16px) Rubik;background:#111;color:#fff;padding:6px 12px;border:2px solid #ff2a3d;transform:rotate(-2deg)}
 #sceneUI.on #failPop{animation:failIn .55s cubic-bezier(.2,1.6,.4,1) forwards}
 @keyframes failIn{0%{opacity:0;transform:translateX(-50%) scale(2.6)}60%{opacity:1;transform:translateX(-50%) scale(.92)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
+
+/* ===== GAME MODES ===== */
+.mi:nth-child(7){--r:-1deg;margin-right:1%}#menu.on .mi:nth-child(7){animation-delay:.3s}
+#mnav{gap:9px}.mi{font-size:clamp(24px,3.9vw,44px)}
+@media (max-height:560px){.mi{font-size:clamp(20px,5.4vh,34px);padding:7px 24px 6px}#mnav{gap:6px}}
+#modes{background:radial-gradient(ellipse at 50% 0%,#1a1d3e,#07060c 70%);color:#f3efe4;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#modes .stHead{position:sticky;top:0;z-index:2;display:flex;gap:14px;align-items:center;padding:max(14px,env(safe-area-inset-top)) 18px 12px;background:#0b0912;box-shadow:0 8px 16px #0009;margin-bottom:6px}
+#modes .stHead h2{margin:0;font:clamp(26px,5vw,40px) Bangers;letter-spacing:2px;color:#ffd21f;text-shadow:3px 3px 0 #c8102e}
+#modes .stHead span{font:700 12px Rubik;letter-spacing:1px;opacity:.75}
+#modes .back{position:static;width:48px;height:48px;min-height:48px;padding:0;clip-path:none;border-radius:50%;border:2px solid #fff;background:#c8102e;color:#fff;font:700 24px/1 Rubik,sans-serif;display:grid;place-items:center;flex:none;box-shadow:2px 3px 0 #000}
+#mdList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;padding:10px 20px max(28px,env(safe-area-inset-bottom))}
+.mdi{flex:none;width:40px;height:40px;min-height:40px;border-radius:50%;background:#1e6fff;color:#fff;border:3px solid #fff;font:italic 700 22px/1 Georgia,serif;display:grid;place-items:center;padding:0;box-shadow:2px 3px 0 #000;cursor:pointer}
+.mdi:active{transform:scale(.9)}
+.mdTop{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.mdTop h3{margin:0;font:24px/1 Bangers;letter-spacing:1.5px}
+.mcd{position:relative;background:#121428;border:2px solid #fff;box-shadow:5px 6px 0 #000,inset 0 4px 0 var(--c);padding:12px 12px 14px;transform:rotate(-.5deg)}
+.mcd:nth-child(odd){transform:rotate(.6deg)}
+.mcd h3{color:var(--c)}
+.mcb{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.mcb:active{transform:scale(.97)}
+.mcb .ph{position:relative;border:3px solid var(--c);overflow:hidden;aspect-ratio:26/17;background:#000}
+.mcb .ph img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.7) brightness(.75)}
+.mcb p{margin:9px 0 4px;font:700 14px/1.3 Rubik}
+.mcb .best{font:700 12px Rubik;opacity:.7}
+.mdDaily{grid-column:1/-1;background:linear-gradient(#1b1a10,#121428);border:2px solid #ffd21f;box-shadow:5px 6px 0 #000;padding:12px 14px 14px}
+.mdDaily h3{color:#ffd21f}.mdDaily .mdTop span{font:700 12px Rubik;opacity:.75}
+.mdAll{margin-left:auto;font:15px Bangers;letter-spacing:1px;background:#ffd21f;color:#111;padding:4px 10px;transform:rotate(2deg);white-space:nowrap}.mdAll.ok{background:#2e7d32;color:#fff}
+.mdTasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.mdTask{display:flex;gap:10px;align-items:center;background:#0b0b16;border:2px solid #fff3;padding:8px}
+.mdTask>img{width:76px;aspect-ratio:26/17;object-fit:cover;border:2px solid #fff;flex:none}
+.mdTask .tx{flex:1;min-width:0}.mdTask .tx b{display:block;font:16px Bangers;letter-spacing:1px}.mdTask .tx em{display:block;font:600 12.5px/1.3 Rubik;font-style:normal;border-left:3px solid #c8102e;padding-left:6px;margin:3px 0}
+.mdTask .tx small{display:inline-block;font:700 11px Rubik;background:#2e7d32;color:#fff;padding:1px 6px;border-radius:8px}
+.mdTask .go{display:flex;flex-direction:column;align-items:center;gap:6px}.mdTask .rw{display:flex;align-items:center;gap:3px;font:18px Anton}.mdTask .rw img{width:22px;height:22px}
+.mdTask .btn{padding:6px 14px;font-size:18px;min-height:40px}
+.mdTask s{text-decoration:none;font:18px Bangers;color:#7dff8a;border:2px solid #7dff8a;padding:0 6px;transform:rotate(-8deg)}
+.mdTask.ok{opacity:.75}
+#mdBox,#mxp{position:fixed;inset:0;z-index:40;display:none;background:#000c;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#mdBox.on,#mxp.on{display:grid;place-items:center}
+.mdp{width:min(760px,94vw);margin:20px auto;background:#121428;color:#f3efe4;border:3px solid var(--c);box-shadow:8px 10px 0 #000;padding:16px 16px 18px}
+.mdp h2{margin:0;font:clamp(28px,5vw,40px) Bangers;letter-spacing:2px;color:var(--c)}.mdp>p{margin:2px 0 10px;font:700 14px Rubik;opacity:.8}
+.mdMaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;max-height:42vh;overflow-y:auto;padding:2px}
+.mdMaps button{background:#0b0b16;border:3px solid #fff3;color:inherit;padding:5px;text-align:left;cursor:pointer;font:inherit}
+.mdMaps button.on{border-color:var(--c);background:#24224a}
+.mdMaps img{width:100%;aspect-ratio:26/17;object-fit:cover;display:block}.mdMaps b{display:block;font:15px Bangers;letter-spacing:1px;margin-top:4px}.mdMaps small{font:700 11px Rubik;opacity:.7}
+.mdMuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}
+.mdMuts button{background:#0b0b16;border:3px solid #fff3;color:inherit;padding:8px;text-align:left;cursor:pointer;font:inherit;min-height:44px}
+.mdMuts button b{display:block;font:17px Bangers;letter-spacing:1px}.mdMuts button small{font:600 11.5px/1.25 Rubik;opacity:.8}
+.mdMuts button.hard b{color:#ff6070}.mdMuts button.easy b{color:#7dff8a}
+.mdMuts button.on.hard{border-color:#ff3b4f;background:#3a1420}.mdMuts button.on.easy{border-color:#2bb24c;background:#123018}
+.mdB{display:flex;gap:12px;justify-content:flex-end;margin-top:14px}
+#mxp{cursor:pointer;user-select:none;-webkit-user-select:none}
+#mxp .xp{width:min(620px,92vw);margin:20px auto;background:#f3efe4;color:#111;border:3px solid #111;box-shadow:8px 10px 0 var(--c),14px 18px 0 #000;padding:18px 22px 20px;transform:rotate(-1deg);animation:xpIn .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes xpIn{from{transform:scale(.7) rotate(-6deg);opacity:0}}
+#mxp small{font:14px Bangers;letter-spacing:3px;color:#c8102e}#mxp h2{margin:0 0 6px;font:clamp(34px,7vw,52px)/1 Bangers;letter-spacing:2px;color:#111;text-shadow:3px 3px 0 var(--c)}
+#mxp .what{font:600 clamp(15px,2.4vw,18px)/1.4 Rubik;margin:0 0 10px}
+#mxp h4{margin:0 0 4px;font:18px Bangers;letter-spacing:2px}
+#mxp ol{margin:0 0 10px;padding-left:22px;font:600 clamp(14px,2.2vw,16px)/1.4 Rubik}#mxp li{margin-bottom:4px}
+#mxp .pay{font:700 13px Rubik;background:#111;color:#ffd21f;display:inline-block;padding:4px 10px;margin:0}
+#mxp .tap{display:block;text-align:center;margin-top:14px;font:22px Bangers;letter-spacing:3px;opacity:.25}
+#mxp.ready .tap{opacity:1;animation:tapB 1s ease-in-out infinite}@keyframes tapB{50%{opacity:.35}}
+#hObj.mode{border-left:8px solid var(--c)}#hObj.mode small{color:#111}#hObj i{font-style:normal;font-size:11px;background:#2e7d32;color:#fff;padding:1px 6px;border-radius:8px;margin-left:4px}
 </style>
 <section id="card" class="screen"><div class="cc"><div class="pol"><img id="ccImg" alt=""><b id="ccPl"></b></div><h2 id="ccT" aria-label="Take your candy"></h2><p id="ccP"></p><span class="d" id="ccD"></span><div id="ccBoss"><canvas id="ccBossC" width="120" height="120"></canvas><div><b>MR. SPRINKLES</b><span id="ccBossT"></span></div></div><p id="ccG"></p><div id="ccEntry"></div><div class="seal"><img class="cico" alt=""></div><div class="tap">TAP THE NOTE TO BEGIN</div></div></section>
 <div id="abEdit"><div class="aeGhost"><i></i><i></i></div><div class="aeTop"><b>ABILITY BUTTON</b><span>Drag the button anywhere. Use the slider to resize it.</span><label>SIZE <input type="range" id="aeSize" min="60" max="160" step="5"></label><div class="aeB"><button class="btn" id="aeReset">RESET</button><button class="btn yel" id="aeDone">DONE</button></div></div><button id="aeBtn" aria-label="Ability button preview"><canvas width="104" height="104"></canvas></button></div>
@@ -1628,12 +1696,12 @@ function startLevel(mi, diff, entry = 'front') {
     // harder = fewer extra bodies, but each officer sees further/wider, runs a bit faster and re-plans paths quicker
     viewR: Math.min(200, 135 + S * 10 + diff * 10), viewA: Math.min(.78, .56 + S * .035 + diff * .04), patrol: 58 + S * 6 + diff * 6,
     chase: 150 * Math.min(.86, .7 + S * .03 + diff * .03), chaseSee: 150 * Math.min(.98, .87 + S * .022 + diff * .03), detect: .7 + S * .26, memory: .35 + S * .14 + diff * .1, near: 26 + S * 7,
-    maxPolice: mi <= 0 ? 1 + diff : 2 + (diff >= 1 ? 1 : 0) + (S > 3.5 ? 1 : 0), first: mi < 0 ? 1 : mi === 0 ? (diff === 2 ? 2 : 1) : 2, backupN: 1,
+    maxPolice: mi <= 1 ? 1 + diff : 2 + (diff >= 1 ? 1 : 0) + (S > 3.5 ? 1 : 0), first: mi < 0 ? 1 : mi <= 1 ? (diff === 2 ? 2 : 1) : 2, backupN: 1,
     predict: S >= 1 || diff >= 1, searchHides: S >= 1.5, pullOut: S >= 2, flank: S >= 2.5 || diff === 2, radio: 120 + S * 70,
     repath: Math.max(.12, .3 - diff * .08 - S * .02), corner: mi >= 2, cornerR: 100 + Math.min(60, S * 12),
   };
   if (map.ease) { const e = map.ease; G.cop.chase *= e.spd; G.cop.chaseSee *= e.spd; G.cop.viewR *= e.view; G.cop.maxPolice = Math.max(1, G.cop.maxPolice + e.pol); G.cop.first = Math.max(1, G.cop.first + e.pol); if (e.corner === false) G.cop.corner = false; }
-  if (mi <= 0) { const k = mi < 0 ? .72 : .88; G.cop.chase *= k; G.cop.chaseSee *= k; G.cop.viewR *= k; G.cop.patrol *= k; G.cop.detect *= .7; G.mods.hide *= mi < 0 ? 6 : 1.6; }
+  if (mi <= 1) { const k = mi < 0 ? .72 : .88; /* the first two places are beginner-friendly */ G.cop.chase *= k; G.cop.chaseSee *= k; G.cop.viewR *= k; G.cop.patrol *= k; G.cop.detect *= .7; G.mods.hide *= mi < 0 ? 6 : 1.6; }
   G.tut = tut ? { step: 0, t: 0, caught: 0 } : null;
   const guardsWanted = tut ? 0 : diff === 2 ? 2 : 1;
   let gc = 0;
@@ -1647,7 +1715,7 @@ function startLevel(mi, diff, entry = 'front') {
     else if (c === 'X') G.exit2 = { tx: x, ty: y, x: px, y: py, dx: x === 0 ? -1 : x === MW - 1 ? 1 : 0, dy: y === 0 ? -1 : y === MH - 1 ? 1 : 0 };
     else if (c === 'G') { g[y][x] = '.'; if (gc++ < guardsWanted) G.cops.push(mkCop('guard', px, py)); }
   }
-  G.entry = entry; G.exposed = false; G.swap = null; G.story = tut ? null : STORY_ON; G.stat = { chased: 0, vent: 0, disgSnatch: 0, tattled: 0, hid: 0 };
+  G.entry = entry; G.exposed = false; G.swap = null; G.story = tut ? null : STORY_ON; G.mode = tut ? null : MODE_ON; G.ms = {}; G.stat = { chased: 0, vent: 0, disgSnatch: 0, tattled: 0, hid: 0 };
   G.vents = (map.vents || []).map(([a, b]) => ({ a: [a[0] * TILE + 16, a[1] * TILE + 16], b: [b[0] * TILE + 16, b[1] * TILE + 16] }));
   if (entry === 'back' && G.exit2) { const e = G.exit2; G.p.x = e.x - e.dx * TILE; G.p.y = e.y - e.dy * TILE; }
   if (entry === 'vent' && G.vents.length) { // pop out of the vent end furthest from the patrols
@@ -1695,6 +1763,7 @@ function startLevel(mi, diff, entry = 'front') {
     else if (ist === 'vs') G.intro = { mode: 'vs', t: 0, beeps: 0 };
     else { const [sx, sy] = pts.shift(); G.intro = { mode: 'walk', t: 0, pts, end: [G.p.x, G.p.y] }; G.p.x = sx; G.p.y = sy; }
   }
+  if (G.mode) modeSetup();
   HUD.start(); FX.level(); FX.show(FX.enabled());
 }
 function mkKid(x, y) {
@@ -1715,6 +1784,7 @@ function mkCop(type, x, y) {
 }
 function newRoute(c) {
   // weighted, ever-changing patrol: favours places nobody checked recently, near candy (smarter = more)
+  if (c.gum && G.mode && G.mode.id === 'duel' && duelRoute(c)) return;
   const camp = c.trait === 'fatty';
   const n = camp ? 2 + Math.floor(Math.random() * 2) : 4 + Math.floor(Math.random() * 3), route = []; let px = c.x, py = c.y;
   const taken = new Set(G.cops.filter(o => o !== c && o.route.length).map(o => o.route[o.ri]));
@@ -1762,17 +1832,17 @@ function radio(c, x, y) { // nearby officers hear the shout and come help
 }
 
 // ---------- player actions ----------
-function playerSpeed() { const p = G.p; let s = 160 * G.mods.speed; if (p.turboT > 0) s *= 1.7; if (p.dashT > 0) s *= 3; return s; }
-function nearHide() { const p = G.p; let best = null, bd = 46; for (const h of G.hides) { const d = dist(p.x, p.y, h.x, h.y); if (d < bd && h.cd <= 0) { bd = d; best = h; } } return best; }
+function playerSpeed() { const p = G.p; let s = 160 * G.mods.speed; if (G.ms && G.ms.carry) s *= .75; if (p.turboT > 0) s *= 1.7; if (p.dashT > 0) s *= 3; return s; }
+function nearHide() { if (hideBlocked()) return null; const p = G.p; let best = null, bd = 46; for (const h of G.hides) { const d = dist(p.x, p.y, h.x, h.y); if (d < bd && h.cd <= 0) { bd = d; best = h; } } return best; }
 function hideAt(tx, ty) { return G.hideMap[ty * MW + tx]; }
 function solidP(tx, ty) { // player can walk into available hiding spots
-  if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && G.grid[ty][tx] === 'H') { const h = hideAt(tx, ty); return !(h.cd <= 0 || (G.p.hidden && G.p.hidden.h === h)); }
+  if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && G.grid[ty][tx] === 'H') { const h = hideAt(tx, ty); if (hideBlocked() && !(G.p.hidden && G.p.hidden.h === h)) return true; return !(h.cd <= 0 || (G.p.hidden && G.p.hidden.h === h)); }
   if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && G.grid[ty][tx] === 'W' && POOL()) return false;
   return solidAt(tx, ty);
 }
 const pathLen = (x, y, pts) => { let L = 0; for (const [a, b] of pts) { L += dist(x, y, a, b); x = a; y = b; } return L; };
 function goHide(h) { // walk straight into a spot from whichever side is quickest from where you are
-  const p = G.p; if (!h || h.cd > 0) return;
+  const p = G.p; if (!h || h.cd > 0 || hideBlocked()) return;
   p.pendHide = null;
   if (dist(p.x, p.y, h.x, h.y) < 50) { p.path = [[h.x, h.y]]; return; }
   let best = null, bl = 1e9;
@@ -1841,7 +1911,8 @@ function steal(k) {
   if (!quiet) { G.alertT = 5; for (const c of G.cops) if (c.stun <= 0) { goChase(c, p.x, p.y); c.decoy = null; } }
   k.tattle = null;
   if (seen.length && p.disg) { p.disg = null; G.floats.push({ x: p.x, y: p.y - 60, txt: 'DISGUISE BLOWN!', col: '#ff6060', life: 1.4, big: 1 }); }
-  if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)) { o.tattle = { t: 0 }; o.say = { txt: pick(['THIEF!!', 'I SAW THAT!', "I'm telling!!"]), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} KIDS ARE TATTLING!` : 'A KID IS TATTLING! STOP THEM!', 2.2); }
+  if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && ((G.mode && G.mode.mut.tattle) || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(['THIEF!!', 'I SAW THAT!', "I'm telling!!"]), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} KIDS ARE TATTLING!` : 'A KID IS TATTLING! STOP THEM!', 2.2); }
+  if (G.mode) modeSteal(k);
   if (G.stolen >= G.total) { G.vanT = 20; G.vanArr = 0; HUD.banner(G.exit2 ? 'ESCAPE: VAN OR MANHOLE!' : 'GET TO THE VAN!', 2.5, true); SFX.horn(); }
 }
 function spawnPolice(n) {
@@ -1874,8 +1945,9 @@ function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win();
 
 // ---------- update ----------
 function update(dt) {
+  if (G.mode && G.mode.mut.turbo && !G.over) dt *= 1.5;
   const p = G.p, cop = G.cop; G.t += dt;
-  if (G.over) { G.overT += dt; G.slow = Math.max(.15, G.slow - dt * 2); dt *= G.slow; if (G.overT > 1.3) { const o = G.over; G.over = 'done'; HUD.stop(); if (o === 'caught') Scenes.jail(); else if (!G.tut && SAVE.replay !== false && G.rec && G.rec.length > 8) Scenes.replay(); else Scenes.van(); return; } updateFx(dt); return; }
+  if (G.over) { G.overT += dt; G.slow = Math.max(.15, G.slow - dt * 2); dt *= G.slow; if (G.overT > 1.3) { const o = G.over; G.over = 'done'; HUD.stop(); if (G.mode) { modeEnd(o); return; } if (o === 'caught') Scenes.jail(); else if (!G.tut && SAVE.replay !== false && G.rec && G.rec.length > 8) Scenes.replay(); else Scenes.van(); return; } updateFx(dt); return; }
   G.slow = 1;
   G.punch = Math.max(0, (G.punch || 0) - dt * 5);
   if (G.hitStop > 0) { G.hitStop -= dt; updateFx(dt * .2); return; }
@@ -1987,7 +2059,7 @@ function update(dt) {
     if (p.moving && Math.random() < dt * 12) G.parts.push({ x: p.x + rnd(-12, 12), y: p.y + rnd(-14, 4), vx: rnd(-30, 30), vy: rnd(-50, -15), g: 120, life: .5, max: .5, col: G.th.H === 'bush' ? '#4caf50' : '#bbb', s: 2.5, k: 'dot' });
   } else {
     const reach = 30 * G.mods.reach * (p.swim || p.crawl || G.swap ? 0 : 1);
-    for (const k of G.kids) if (!k.stolen && dist(k.x, k.y - 6, p.x, p.y) < reach && !(G.tut && G.tut.step < 6 && G.stolen >= 1)) steal(k);
+    for (const k of G.kids) if (!k.stolen && !k.noCandy && dist(k.x, k.y - 6, p.x, p.y) < reach && !(G.tut && G.tut.step < 6 && G.stolen >= 1)) steal(k);
     const atExit = (G.exit2 && dist(p.x, p.y, G.exit2.x, G.exit2.y) < 24); G.viaExit = atExit && dist(p.x, p.y, G.van.x, G.van.y) >= 26;
     if (G.vanT > 0 && G.vanArr >= 1 && (dist(p.x, p.y, G.van.x, G.van.y) < 26 || atExit)) { if (!G.hot) escaped(); else if (G.t - (G.vanNag || -9) > 1.5) { G.vanNag = G.t; G.floats.push({ x: p.x, y: p.y - 46, txt: 'LOSE THE COPS FIRST!', col: '#ff4040', life: 1.3, big: 1 }); SFX.horn(); } }
   }
@@ -2033,6 +2105,7 @@ function update(dt) {
     }
   }
   if (G.tut) tutUpdate(dt);
+  if (G.mode) modeUpdate(dt);
   updateFx(dt);
   HUD.tick(dt);
 }
@@ -2277,7 +2350,9 @@ function render() {
   if (EI && EI.kind !== 'van') ents.push({ y: EI.at[1], f: () => drawEmerge(EI, t) });
   if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); swimDraw(p, () => drawPerson(ctx, p.disg || G.ch.look, p.x, p.y - hop(p), t, p.face, p.disg ? .98 : 1.12, p.moving)); ctx.restore(); } });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
+  if (G.mode) modeWorld();
   if (FX.on) FX.frame(); // lighting goes over the world, under speech bubbles / UI text
+  if (G.mode) modeDark();
   { const placed = []; for (const c of G.cops.filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; ctx.font = '800 12px Rubik'; const w = Math.min(190, ctx.measureText(c.say.txt).width + 18); for (let k = 0; k < 6; k++) { const y = c.y - 78 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 78 - dy, w }); drawSay(c, dy); } }
   // hidden meter
   if (p.hidden) drawRustle(p.hidden);
@@ -2332,7 +2407,7 @@ function drawCopEnt(c) {
   if (c.stunK === 'gum' && c.stun > 0) { ell(ctx, c.x, c.y, 13, 7); fs(ctx, '#ff7eb6', OL, 1.4); }
   const J = c.state === 'seal' && c.sealJob && c.sealJob.t >= 0 ? c.sealJob : null;
   if (J) { const bob = Math.sin(G.t * 14) * .03; ctx.translate(c.x, c.y); ctx.scale(1.1 + bob, .74 - bob); ctx.translate(-c.x, -c.y); }
-  drawPerson(ctx, c.look, c.x, c.y, t + c.ph, c.face, c.type === 'police' ? 1.22 : 1.15, J ? false : c.moving, (cc, fl, back) => {
+  drawPerson(ctx, c.look, c.x, c.y, t + c.ph, c.face, (c.type === 'police' ? 1.22 : 1.15) * (G.mode && G.mode.mut.tiny ? .62 : 1), J ? false : c.moving, (cc, fl, back) => {
     if (J && !back) { const sw = Math.sin(G.t * 12) * 5; cc.save(); cc.translate(fl * 11 + sw * .4, -6 + sw * .3); cc.beginPath(); cc.arc(0, 0, 4.5, 0, 7); cc.fillStyle = '#ffd21f'; cc.fill(); cc.lineWidth = 1.4; cc.strokeStyle = OL; cc.stroke(); cc.beginPath(); cc.arc(0, 0, 1.8, 0, 7); cc.fillStyle = '#8a6d00'; cc.fill(); cc.restore(); }
     if (c.trait === 'fatty') { const eating = c.eatT > 0 || (c.stun > 0 && c.stunK === 'eat'); const dx = eating ? fl * 4 : fl * 12, dy = eating ? -21 + Math.sin(G.t * 10) : -11; cc.beginPath(); cc.arc(dx, dy, 4, 0, 7); cc.arc(dx, dy, 1.6, 0, 7, true); fs(cc, '#ff8fb8', OL, 1.2); cc.fillStyle = '#fff'; cc.fillRect(dx - 2, dy - 2.5, 1, 1); cc.fillRect(dx + 1, dy - 3, 1, 1); }
     else if (c.type === 'police' && !back) { cc.fillStyle = '#ffd21f'; cc.beginPath(); cc.arc(fl * 9, -11, 2.2, 0, 7); cc.fill(); }
@@ -2372,6 +2447,8 @@ function drawRustle(hd) {
 function drawKid(c, k, t, fx) {
   const look = k.stolen ? Object.assign({}, k.look, { cry: true }) : k.look;
   const T = t + k.ph;
+  if (k.noCandy && !k.stolen) { drawPerson(c, look, k.x, k.y, T, k.face, .92, k.moving); return; }
+  if (k.giant && !k.stolen) { drawPerson(c, look, k.x, k.y, T, k.face, .92, k.moving, (cc, fl, back) => { if (!back) drawCandy(cc, 'wrap', fl * 6, -30, 34, Math.sin(T * 2) * .1); }); if (Math.sin(T * 3) > .3) drawStar(c, k.x + 14, k.y - 60, 4, '#fff'); return; }
   if (!k.stolen) {
     drawPerson(c, look, k.x, k.y, T, k.face, .92, k.moving, (cc, fl, back) => { drawCandy(cc, k.type, fl * 10, -14 - (k.type === 'lolly' || k.type === 'cone' ? 4 : 0), 17, fl * .25 + Math.sin(T * 2) * .08); });
     // sparkle above candy so kids read as "has candy"
@@ -2781,6 +2858,7 @@ function storyLose() {
 // ----- live objective tracker (HUD) -----
 function storyTick() {
   const el = $('hObj'); if (!el) return;
+  if (G && G.mode && !G.tut) return modeTick(el);
   if (!G || G.story == null || G.tut) { el.className = ''; return; }
   const o = OBJ[CHAPTERS[G.story].obj];
   if (!G.objFailed && o.fail && !G.over && o.fail(G)) storyFailNow(o);
@@ -2851,6 +2929,334 @@ function dialogue(lines, kicker, title, done) {
   D.onclick = e => { if (e.target.id === 'dlgSkip') return; next(); };
   $('dlgSkip').onclick = e => { e.stopPropagation(); i = lines.length; shown = full.length; next(); };
   next(); raf = requestAnimationFrame(draw);
+}
+// ===== GAME MODES + DAILY JOBS =====
+// Modes pay no candy (only bragging rights). Daily jobs are the one place in this section that pays candy.
+let MODE_ON = null; // { id, mi, diff, mut, obj, round, task } while a mode run is active
+const MODES = [
+  { id: 'rush', name: 'SUGAR RUSH', tag: 'Endless heists. How far can you go?', col: '#ff4f8b', map: 0, pick: false,
+    what: 'Heist after heist with no break. Every round brings more cops, and the lights get darker. Get caught once and the run is over.',
+    how: ['Grab all the candy and escape, just like a normal heist.', 'Escaping sends you straight into the next round.', 'Rounds 1 and 2 are easy warm-ups on the first two places.', 'Your best number of rounds is saved.'] },
+  { id: 'ghost', name: 'GHOST RUN', tag: 'Get seen once and you fail.', col: '#9fd0ff', map: 5,
+    what: 'Pure stealth. The moment any cop or guard starts chasing you, the run fails.',
+    how: ['Watch the vision cones and stay out of them.', 'Hide, crawl through vents and swap outfits to stay unseen.', 'Kids who tattle send cops after you, so snatch where no kid can see.', 'Earn stars for escaping, no tattles and being quick.'] },
+  { id: 'lights', name: 'LIGHTS OUT', tag: 'The power is cut. Bring a torch.', col: '#ffd21f', map: 9,
+    what: 'The whole place is pitch dark. You only see what your torch lights up, plus the beams of the cops\' flashlights.',
+    how: ['Candy glows pink in the dark, so follow the glow.', 'A flashlight beam means a cop is looking that way.', 'Tap the mini-map if you get lost.', 'Escape fast to set a best time.'] },
+  { id: 'speed', name: 'SPEED HEIST', tag: '60 seconds. Every candy adds 5.', col: '#7dff8a', map: 3,
+    what: 'A race against the clock. You start with 60 seconds and every candy you grab adds 5 more. If the clock hits zero, you lose.',
+    how: ['Move fast and grab candy to keep the clock going.', 'The clock keeps running while you hide.', 'Reach the van before the time runs out.', 'The most time left over is your best score.'] },
+  { id: 'hot', name: 'HOT POTATO', tag: 'One GIANT candy. Get it out.', col: '#ff9f43', map: 4,
+    what: 'There is only one candy on the map, but it is huge. Carrying it slows you down, and it is too big to fit in hiding spots.',
+    how: ['Find the kid with the giant candy and snatch it.', 'While you carry it you are slower and you can\'t hide.', 'Use vents and outfit swaps to sneak it to the van.', 'The other kids have no candy, but they can still tattle.'] },
+  { id: 'daily', name: 'DAILY JOB', tag: 'Three new jobs every day. Pays candy!', col: '#ffd21f', map: 1, daily: true,
+    what: 'Three new jobs every day, on places you have already unlocked. Each job adds a rule that makes it harder, and some give you a helper bonus.',
+    how: ['New jobs arrive every night at midnight.', 'Beat a job once to earn its candy. Beat all three for a bonus.', 'Break the job\'s rule and the job fails.', 'This is the only game mode that pays candy.'] },
+  { id: 'mutator', name: 'MUTATOR MIX', tag: 'Pick silly rules. Make your own chaos.', col: '#b388ff', map: 10,
+    what: 'Build your own heist by switching on silly rules, like tiny cops, every kid tattling, no hiding spots or double speed.',
+    how: ['Tap the rules you want before you start. Pick at least one.', 'Red rules make it harder, green rules make it easier.', 'Mix them any way you like.', 'Your best is the most red rules you beat at once.'] },
+  { id: 'duel', name: 'DETECTIVE DUEL', tag: 'Gumdrop hunts you from the start.', col: '#ff6fae', map: 7,
+    what: 'Detective Gumdrop is on the map from the first second, and he is hunting only you. He also remembers your favourite hiding spots.',
+    how: ['Gumdrop gets hunches and goes to check where you might be.', 'Hide in the same spot 3 times and he learns it. If he finds you there, you\'re caught.', 'Switch up your hiding spots to stay ahead of him.', 'Beat him to the van to win the duel.'] },
+];
+const MODE_BY = Object.fromEntries(MODES.map(m => [m.id, m]));
+const MUTS = [
+  { id: 'tiny', name: 'TINY COPS', d: 'Cops are tiny. They see less and run slower.', easy: true },
+  { id: 'sleepy', name: 'SLEEPY GUARDS', d: 'Everyone takes longer to notice you.', easy: true },
+  { id: 'tattle', name: 'TATTLE TOWN', d: 'Every kid on the map tattles on every snatch.' },
+  { id: 'nohide', name: 'NO HIDING', d: 'All hiding spots are locked.' },
+  { id: 'turbo', name: 'DOUBLE SPEED', d: 'Everything moves 1.5x faster.' },
+  { id: 'swarm', name: 'COP SWARM', d: 'Two extra cops join the chase.' },
+  { id: 'dark', name: 'BLACKOUT', d: 'Lights out. Torch only.' },
+];
+const MUT_BY = Object.fromEntries(MUTS.map(m => [m.id, m]));
+const DAILY_RULES = {
+  vent: { obj: 'vent' }, manhole: { obj: 'manhole' }, noTattle: { obj: 'noTattle' }, noHide: { obj: 'noHide' },
+  unseen: { obj: 'unseen' }, disguise: { obj: 'disguise' }, fast: { obj: 'fast' },
+  dark: { mut: 'dark', txt: 'Lights out: you only have a torch.' }, swarm: { mut: 'swarm', txt: 'Cop swarm: two extra cops.' },
+  tattle: { mut: 'tattle', txt: 'Tattle town: every kid tattles.' }, turbo: { mut: 'turbo', txt: 'Double speed: everything is faster.' },
+};
+const ruleTxt = k => { const r = DAILY_RULES[k]; return r.obj ? OBJ[r.obj].txt : r.txt; };
+const DAILY_ALL = 250;
+// the first two places are the beginner places: always open in modes, played on EASY
+const modeMaps = () => MAPS.map((m, i) => i).filter(i => i <= 1 || mapUnlocked(i));
+const modeDiff = mi => mi <= 1 ? 0 : 1;
+function modeSave() { const s = SAVE.modes || (SAVE.modes = {}); s.seen = s.seen || {}; s.best = s.best || {}; s.duel = s.duel || {}; s.last = s.last || {}; return s; }
+const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// ----- daily jobs -----
+function dayKey(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function seeded(str) { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+function dailyToday() {
+  const key = dayKey();
+  if (SAVE.daily && SAVE.daily.date === key && SAVE.daily.tasks && SAVE.daily.tasks.length) return SAVE.daily;
+  const R = seeded(key + '#' + SLOT), pk = a => a[Math.floor(R() * a.length)];
+  const pool = MAPS.map((m, i) => i).filter(i => mapUnlocked(i)); // only places you've already unlocked
+  const order = pool.slice().sort(() => R() - .5), tasks = [], usedRules = new Set();
+  for (let n = 0; n < 3; n++) {
+    const mi = order[n % order.length], easy = mi <= 1;
+    const ds = [0, 1, 2].filter(d => diffUnlocked(mi, d)), d = easy ? 0 : pk(ds);
+    let rules = easy ? ['vent', 'manhole', 'noTattle', 'noHide', 'dark'] : Object.keys(DAILY_RULES);
+    if (!MAPS[mi].vents) rules = rules.filter(r => r !== 'vent');
+    if (!MAPS[mi].grid.some(r => r.includes('X'))) rules = rules.filter(r => r !== 'manhole');
+    const fresh = rules.filter(r => !usedRules.has(r)), rule = pk(fresh.length ? fresh : rules); usedRules.add(rule);
+    const bonus = !easy && R() < .4 ? pk(['tiny', 'sleepy']) : null;
+    const reward = Math.round((120 + 35 * mi) * (1 + .4 * d) * (bonus ? .8 : 1) / 10) * 10;
+    tasks.push({ mi, d, rule, bonus, reward });
+  }
+  SAVE.daily = { date: key, tasks, done: [false, false, false], all: false }; persist();
+  return SAVE.daily;
+}
+function dailyLeft() { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), s = Math.max(0, (m - n) / 1000); return `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m`; }
+
+// ----- the Game Modes screen -----
+function modeThumb(m) {
+  UI.thumbs = UI.thumbs || {};
+  return UI.thumbs[m.id] || (UI.thumbs[m.id] = (() => { const r = drawMapCanvas(m, .55), t = document.createElement('canvas'); t.width = MW * TILE * .55; t.height = MH * TILE * .55; t.getContext('2d').drawImage(r.cv, -r.pad * TILE * .55, -r.pad * TILE * .55); return t.toDataURL('image/jpeg', .82); })());
+}
+function modeBest(id) {
+  const b = modeSave().best;
+  switch (id) {
+    case 'rush': return b.rush ? `Best: ${b.rush} round${b.rush > 1 ? 's' : ''}` : 'No runs yet';
+    case 'speed': return b.speed != null ? `Best: ${b.speed.toFixed(1)}s left` : 'Not beaten yet';
+    case 'mutator': return b.mutator != null ? `Best: ${b.mutator} red rule${b.mutator === 1 ? '' : 's'} at once` : 'Not beaten yet';
+    case 'duel': return b.duel ? `Duels won: ${b.duel}` : 'Not beaten yet';
+    case 'ghost': return b.ghost != null ? `Best: ${fmtT(b.ghost)} · ${'★'.repeat(b.ghostS || 0)}` : 'Not beaten yet';
+    default: return b[id] != null ? `Best time: ${fmtT(b[id])}` : 'Not beaten yet';
+  }
+}
+function renderModes() {
+  const D = dailyToday(), list = $('mdList'), done = D.done.filter(Boolean).length;
+  const iBtn = id => `<button class="mdi" data-info="${id}" aria-label="How to play">i</button>`;
+  let h = `<div class="mdDaily">
+    <div class="mdTop">${iBtn('daily')}<div><h3>DAILY JOB</h3><span>${done}/3 done · new jobs in ${dailyLeft()}</span></div><b class="mdAll ${D.all ? 'ok' : ''}">${D.all ? 'ALL 3 BONUS PAID' : `BEAT ALL 3: +${DAILY_ALL}`}</b></div>
+    <div class="mdTasks">${D.tasks.map((t, i) => { const m = MAPS[t.mi], ok = D.done[i];
+      return `<div class="mdTask ${ok ? 'ok' : ''}"><img src="${modeThumb(m)}" alt=""><div class="tx"><b>${m.name} · ${DIFFS[t.d]}</b><em>${ruleTxt(t.rule)}</em>${t.bonus ? `<small>Bonus: ${MUT_BY[t.bonus].name.toLowerCase()}</small>` : ''}</div>
+      <div class="go"><span class="rw"><img src="${ICON}" alt="">${t.reward}</span>${ok ? '<s>DONE</s>' : `<button class="btn yel" data-task="${i}">PLAY</button>`}</div></div>`; }).join('')}</div></div>`;
+  h += MODES.filter(m => !m.daily).map(m => `<div class="mcd" style="--c:${m.col}"><div class="mdTop">${iBtn(m.id)}<h3>${m.name}</h3></div>
+    <button class="mcb" data-m="${m.id}"><div class="ph"><img src="${modeThumb(MAPS[m.map])}" alt=""></div><p>${m.tag}</p><span class="best">${modeBest(m.id)}</span></button></div>`).join('');
+  list.innerHTML = h;
+  list.querySelectorAll('[data-info]').forEach(b => b.onclick = e => { e.stopPropagation(); SFX.click(); showExplain(b.dataset.info); });
+  list.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { SFX.click(); openModeSetup(b.dataset.m); });
+  list.querySelectorAll('[data-task]').forEach(b => b.onclick = () => { SFX.click(); startDaily(+b.dataset.task); });
+}
+
+// ----- "how to play" card: shown the first time you play a mode, and any time from the blue i button -----
+function showExplain(id, then) {
+  const m = MODE_BY[id], E = $('mxp');
+  E.style.setProperty('--c', m.col);
+  E.innerHTML = `<div class="xp"><small>${then ? 'FIRST TIME? READ THIS' : 'HOW TO PLAY'}</small><h2>${m.name}</h2><p class="what">${m.what}</p><h4>HOW TO PLAY</h4><ol>${m.how.map(x => `<li>${x}</li>`).join('')}</ol>
+    <p class="pay">${m.daily ? 'Rewards: candy for every job you beat.' : 'No candy in this mode. Play for your best score.'}</p><b class="tap">TAP TO ${then ? 'START' : 'CLOSE'}</b></div>`;
+  E.classList.add('on'); E.classList.remove('ready');
+  const t0 = performance.now();
+  setTimeout(() => E.classList.add('ready'), 900);
+  E.onclick = () => { if (performance.now() - t0 < 900) return; E.onclick = null; E.classList.remove('on'); SFX.click(); if (then) then(); };
+}
+
+// ----- pick a place (and rules) before a run -----
+function openModeSetup(id) { firstExplain(id, () => modeSetupBox(id)); } // first time: read how it works, then pick
+function modeSetupBox(id) {
+  const m = MODE_BY[id], S = modeSave();
+  if (m.pick === false) return startMode(id, 0);
+  const maps = modeMaps(); let mi = maps.includes(S.last[id]) ? S.last[id] : maps.includes(m.map) ? m.map : maps[0];
+  const mut = new Set(S.lastMut || ['tiny', 'tattle']);
+  const box = $('mdBox');
+  const draw = () => {
+    box.innerHTML = `<div class="mdp" style="--c:${m.col}"><h2>${m.name}</h2><p>Pick a place.${id === 'mutator' ? ' Then pick your rules.' : ''}</p>
+      <div class="mdMaps">${maps.map(i => `<button class="${i === mi ? 'on' : ''}" data-mi="${i}"><img src="${modeThumb(MAPS[i])}" alt=""><b>${MAPS[i].name}</b><small>${DIFFS[modeDiff(i)]}${i <= 1 ? ' · beginner' : ''}</small></button>`).join('')}</div>
+      ${id === 'mutator' ? `<div class="mdMuts">${MUTS.map(u => `<button class="${mut.has(u.id) ? 'on' : ''} ${u.easy ? 'easy' : 'hard'}" data-u="${u.id}"><b>${u.name}</b><small>${u.d}</small></button>`).join('')}</div>` : ''}
+      <div class="mdB"><button class="btn" id="mdCancel">CANCEL</button><button class="btn yel" id="mdGo">START</button></div></div>`;
+    box.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { mi = +b.dataset.mi; SFX.click(); draw(); });
+    box.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { const u = b.dataset.u; mut.has(u) ? mut.delete(u) : mut.add(u); SFX.click(); draw(); });
+    $('mdCancel').onclick = () => { SFX.click(); box.classList.remove('on'); };
+    $('mdGo').onclick = () => {
+      if (id === 'mutator' && !mut.size) return toast('Pick at least one rule');
+      box.classList.remove('on'); S.last[id] = mi; if (id === 'mutator') S.lastMut = [...mut]; persist();
+      startMode(id, mi, id === 'mutator' ? Object.fromEntries([...mut].map(u => [u, 1])) : {});
+    };
+  };
+  draw(); box.classList.add('on');
+}
+function startMode(id, mi, mut = {}) {
+  MODE_ON = { id, mi, diff: modeDiff(mi), mut, round: 0 };
+  firstExplain(id, () => launchMode());
+}
+function startDaily(i) {
+  const D = dailyToday(), t = D.tasks[i], r = DAILY_RULES[t.rule], mut = {};
+  if (r.mut) mut[r.mut] = 1; if (t.bonus) mut[t.bonus] = 1;
+  MODE_ON = { id: 'daily', mi: t.mi, diff: t.d, mut, obj: r.obj || null, task: i, rule: t.rule };
+  firstExplain('daily', () => launchMode());
+}
+function firstExplain(id, go) { const S = modeSave(); if (S.seen[id]) return go(); S.seen[id] = true; persist(); showExplain(id, go); }
+function launchMode() {
+  const M = MODE_ON; STORY_ON = null;
+  wipe(() => { MODE_ON = M; startLevel(M.mi, M.diff, 'front'); UI.cur = 'game'; });
+}
+
+// ----- in-level hooks (called from game.js) -----
+const hideBlocked = () => !!(G && G.mode && (G.mode.mut.nohide || (G.ms && G.ms.carry)));
+function modeSetup() {
+  const M = G.mode, mut = M.mut || {}, K = G.cop, S = G.ms;
+  if (mut.tiny) { K.viewR *= .75; K.chase *= .9; K.chaseSee *= .9; K.patrol *= .9; }
+  if (mut.sleepy) K.detect *= .55;
+  if (mut.swarm) { K.maxPolice += 2; K.first += 1; }
+  if (M.id === 'rush' && M.round >= 2) { const x = Math.min(3, Math.floor((M.round - 1) / 2)); K.maxPolice += x; if (M.round >= 4) K.first = Math.min(K.maxPolice, K.first + 1); }
+  if (M.id === 'speed') S.clock = 60;
+  if (M.id === 'hot') { // one kid holds a giant candy, the rest have none
+    let best = null, bd = -1; for (const k of G.kids) { const d = dist(k.x, k.y, G.p.x, G.p.y); if (d > bd) { bd = d; best = k; } }
+    for (const k of G.kids) { if (k === best) k.giant = true; else k.noCandy = true; }
+    G.total = 1;
+  }
+  if (M.id === 'duel') {
+    G.policeIn = true; S.hunch = 6;
+    const c = mkCop('police', G.door.x, G.door.y); c.gum = true; c.trait = 'normal'; c.look = Object.assign({}, GUM_LOOK); c.enterDelay = 1.2;
+    c.say = { txt: pick(['Detective Gumdrop. This time it\'s personal.', 'I know your tricks, thief.', 'Ready or not, here I come!']), t: 3 };
+    G.cops.push(c); newRoute(c);
+  }
+}
+function modeDarkness() {
+  if (!G || !G.mode) return 0; const M = G.mode;
+  if (M.id === 'lights' || M.mut.dark) return .94;
+  if (M.id === 'rush' && M.round >= 2) return Math.min(.82, .3 + (M.round - 2) * .1);
+  return 0;
+}
+function modeUpdate(dt) {
+  const M = G.mode, S = G.ms, p = G.p; if (G.over) return;
+  if (M.id === 'ghost' && G.stat.chased > 0) return modeLose('A cop spotted you!');
+  if (M.id === 'speed') { S.clock -= dt; if (S.clock <= 0) { S.clock = 0; return modeLose('Time ran out!'); } }
+  if (M.obj) { const o = OBJ[M.obj]; if (o.fail && o.fail(G)) return modeLose('Job failed: ' + o.txt); }
+  if (M.id === 'duel') duelUpdate(dt);
+}
+function modeSteal(k) {
+  const S = G.ms, M = G.mode;
+  if (M.id === 'speed') { S.clock += 5; G.floats.push({ x: G.p.x, y: G.p.y - 70, txt: '+5s', col: '#7dff8a', life: 1.1, big: 1 }); }
+  if (M.id === 'hot' && k.giant) { S.carry = true; HUD.banner('GIANT CANDY! TOO BIG TO HIDE', 2.4); }
+}
+function modeLose(why) { if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why; G.cause = 'mode'; SFX.busted(); G.shake = .4; HUD.banner('FAILED!', 3); }
+// giant candy over your head while you carry it
+function modeWorld() {
+  if (!G.ms || !G.ms.carry || G.over === 'win') return; const p = G.p, t = G.t;
+  if (p.hidden || (p.crawl && p.crawl.phase === 'tunnel')) return;
+  drawCandy(ctx, 'wrap', p.x, p.y - 46 - Math.abs(Math.sin(t * 6)) * 3, 38, Math.sin(t * 3) * .15);
+}
+// darkness: a quarter-size overlay with holes for your torch, glowing candy and flashlight beams
+const DARK = { cv: null };
+function modeDark() {
+  const a = modeDarkness(); if (a <= 0 || !G.camInfo) return;
+  const W = VW, H = VH, s = .25, w = Math.max(8, Math.ceil(W * s)), h = Math.max(8, Math.ceil(H * s));
+  const cv = DARK.cv || (DARK.cv = document.createElement('canvas')); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h);
+  c.fillStyle = `rgba(2,3,14,${a})`; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out';
+  const [cx, cy, Z] = G.camInfo; c.setTransform(Z * s, 0, 0, Z * s, (W / 2 - cx * Z) * s, (H / 2 - cy * Z) * s);
+  const hole = (x, y, r, k, poly) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(.55, `rgba(0,0,0,${k * .75})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); if (poly) { c.moveTo(poly[0][0], poly[0][1]); for (let i = 1; i < poly.length; i++) c.lineTo(poly[i][0], poly[i][1]); c.closePath(); } else c.arc(x, y, r, 0, 7); c.fill(); };
+  const p = G.p; hole(p.x, p.y - 6, p.hidden ? 70 : 135, 1);
+  for (const k of G.kids) if (!k.stolen && !k.noCandy) hole(k.x, k.y - 12, k.giant ? 70 : 44, .9);
+  for (const cop of G.cops) {
+    if (cop.enterDelay > 0) continue;
+    hole(cop.x, cop.y, 34, .8);
+    if (cop.stun > 0 || cop.blind > 0) continue;
+    const R = G.cop.viewR * G.mods.stealth * (G.blackT > 0 ? .4 : 1), L = cop.dkC;
+    if (!L || Math.abs(L.x - cop.x) > 5 || Math.abs(L.y - cop.y) > 5 || Math.abs(L.f - cop.face) > .1 || L.R !== R) cop.dkC = { x: cop.x, y: cop.y, f: cop.face, R, poly: lightPoly(cop.x, cop.y - 4, R, cop.face, G.cop.viewA, 10) };
+    hole(cop.x, cop.y, R, .85, cop.dkC.poly);
+  }
+  if (G.vanT >= 0 && G.vanArr > 0) hole(G.van.x, G.van.y, 110, .9);
+  if (G.exit2 && G.vanT >= 0) hole(G.exit2.x, G.exit2.y, 70, .9);
+  for (const v of G.vents) for (const e of [v.a, v.b]) if (dist(p.x, p.y, e[0], e[1]) < 220) hole(e[0], e[1], 28, .6);
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, 0, 0, W, H); ctx.restore();
+}
+// ----- Detective Duel: hunches + learning your favourite hiding spots -----
+function duelMem() { const S = modeSave(), id = G.map.id; return S.duel[id] || (S.duel[id] = {}); }
+const duelKnows = h => (duelMem()[h.ty * MW + h.tx] || 0) >= 3;
+function duelRoute(c) {
+  const mem = duelMem(), learned = G.hides.filter(h => (mem[h.ty * MW + h.tx] || 0) >= 3).sort((a, b) => mem[b.ty * MW + b.tx] - mem[a.ty * MW + a.tx]);
+  if (!learned.length || Math.random() < .35) return false;
+  const route = learned.slice(0, 2).map(h => ({ x: h.x, y: h.y, last: 0 }));
+  for (let i = 0; i < 2; i++) route.push(pick(G.wps));
+  c.route = route; c.ri = 0; c.path = null; return true;
+}
+function duelUpdate(dt) {
+  const S = G.ms, p = G.p, gum = G.cops.find(c => c.gum);
+  if (p.hidden && S.lastHide !== p.hidden.h) { S.lastHide = p.hidden.h; const m = duelMem(), k = p.hidden.h.ty * MW + p.hidden.h.tx; m[k] = (m[k] || 0) + 1;
+    if (m[k] === 3) G.floats.push({ x: p.x, y: p.y - 60, txt: 'GUMDROP LEARNED THIS SPOT!', col: '#ff6fae', life: 1.8, big: 1 }); }
+  if (!p.hidden) S.lastHide = null;
+  if (!gum || gum.enterDelay > 0) return;
+  if (gum.state !== 'chase' && gum.stun <= 0) { S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(9, 14); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(['I have a hunch...', 'My gut says... over there.', 'I can smell candy.', 'You can\'t hide forever!']), t: 2.4 }; } }
+  if (p.hidden && gum.stun <= 0 && dist(gum.x, gum.y, p.x, p.y) < 42 && duelKnows(p.hidden.h)) { gum.say = { txt: 'Your favourite spot. I KNEW it!', t: 2.6 }; busted('Gumdrop knew your favourite hiding spot!'); }
+}
+function modeTick(el) {
+  const M = G.mode, S = G.ms || {}, def = MODE_BY[M.id];
+  let small = def.name, txt = '';
+  switch (M.id) {
+    case 'rush': small += ` · ROUND ${M.round + 1}`; txt = `Escape to start round ${M.round + 2}.${modeSave().best.rush ? ` Best: ${modeSave().best.rush}` : ''}`; break;
+    case 'ghost': txt = 'Don\'t get chased. One chase and you fail.'; break;
+    case 'lights': txt = 'Follow the pink glow to find the candy.'; break;
+    case 'speed': { const s = Math.max(0, Math.ceil(S.clock || 0)); txt = `Grab candy for +5s <b class="tm${s <= 10 ? ' low' : ''}">${fmtT(s)}</b>`; break; }
+    case 'hot': txt = S.carry ? 'Carrying the giant candy: slow, no hiding. Get to the van!' : 'Snatch the GIANT candy.'; break;
+    case 'duel': { const n = Object.values(duelMem()).filter(v => v >= 3).length; txt = `Gumdrop knows ${n} of your hiding spot${n === 1 ? '' : 's'} here.`; break; }
+    case 'mutator': txt = Object.keys(M.mut).map(u => MUT_BY[u].name).join(' · '); break;
+    case 'daily': { small = `DAILY JOB ${M.task + 1}/3`; txt = ruleTxt(M.rule); const o = M.obj && OBJ[M.obj];
+      if (o && o.timer) { const left = Math.max(0, Math.ceil(o.timer - G.t)); txt += ` <b class="tm${left <= 30 ? ' low' : ''}">${fmtT(left)}</b>`; }
+      if (o && o.done && o.done(G)) small = 'JOB RULE DONE ✓ NOW ESCAPE!';
+      const b = SAVE.daily.tasks[M.task].bonus; if (b) txt += ` <i>Bonus: ${MUT_BY[b].name.toLowerCase()}</i>`; break; }
+  }
+  const key = small + txt; if (el.dataset.k === key) return; el.dataset.k = key;
+  el.className = 'on mode'; el.style.setProperty('--c', def.col); el.innerHTML = `<small>${small}</small>${txt}`;
+}
+
+// ----- end of a run -----
+function modeEnd(o) {
+  const M = G.mode, def = MODE_BY[M.id], S = modeSave(), B = S.best, win = o === 'win', why = G.why, look = G.ch.look;
+  const secs = Math.max(0, G.t - 3), rows = []; let ok = win, title = win ? 'YOU DID IT!' : 'FAILED!', pay = 0;
+  if (M.id === 'rush') {
+    if (win) { M.round++; B.rush = Math.max(B.rush || 0, M.round); persist(); return rushNext(look); }
+    title = 'RUSH OVER!'; rows.push(['Rounds cleared', M.round], ['Best', B.rush || 0]);
+  } else if (M.id === 'daily') {
+    const D = SAVE.daily, t = D.tasks[M.task], o2 = M.obj && OBJ[M.obj], ruleOk = !o2 || o2.ok(G);
+    ok = win && ruleOk && D.date === dayKey(); title = ok ? 'JOB DONE!' : 'JOB FAILED!';
+    rows.push(['Rule', ruleTxt(M.rule)], ['Result', ok ? 'DONE' : win && !ruleOk ? 'Escaped, but broke the rule' : why || 'Caught']);
+    if (ok && !D.done[M.task]) { D.done[M.task] = true; pay += t.reward; rows.push(['Job reward', '+' + t.reward]);
+      if (!D.all && D.done.every(Boolean)) { D.all = true; pay += DAILY_ALL; rows.push(['All 3 jobs bonus', '+' + DAILY_ALL]); } }
+    else if (ok) rows.push(['Reward', 'already collected']);
+    if (win && !ok && D.date !== dayKey()) rows.push(['Note', 'A new day started, so this job expired']);
+  } else if (win) {
+    rows.push(['Time', fmtT(secs)]);
+    if (M.id === 'speed') { const left = G.ms.clock; rows.push(['Time left', left.toFixed(1) + 's']); if (B.speed == null || left > B.speed) { B.speed = left; rows.push(['', 'NEW BEST!']); } }
+    else if (M.id === 'mutator') { const red = Object.keys(M.mut).filter(u => !MUT_BY[u].easy).length; rows.push(['Red rules beaten', red]); if (B.mutator == null || red > B.mutator) { B.mutator = red; rows.push(['', 'NEW BEST!']); } }
+    else if (M.id === 'duel') { B.duel = (B.duel || 0) + 1; rows.push(['Duels won', B.duel]); }
+    else if (M.id === 'ghost') { const st = 1 + (G.stat.tattled === 0 ? 1 : 0) + (secs <= 150 ? 1 : 0); rows.push(['Stars', '★'.repeat(st) + '☆'.repeat(3 - st)]); if (B.ghost == null || st > (B.ghostS || 0) || (st === B.ghostS && secs < B.ghost)) { B.ghost = secs; B.ghostS = st; rows.push(['', 'NEW BEST!']); } }
+    else if (B[M.id] == null || secs < B[M.id]) { B[M.id] = secs; rows.push(['', 'NEW BEST!']); }
+  } else rows.push(['What happened', why || 'Caught']);
+  if (pay) SAVE.candy += pay;
+  persist();
+  const again = { ...M, round: 0 };
+  Scenes.run((c, W, H, t) => modeScene(c, W, H, t, ok, title, look, def.col),
+    `<div id="res"><div><span>${def.name}</span><span>${MAPS[M.mi].name}</span></div>${rows.map(([a, b]) => a ? `<div><span>${a}</span><span>${b}</span></div>` : `<div class="new">${b}</div>`).join('')}${pay ? `<div class="tot"><img src="${ICON}" alt=""><span data-n="${pay}">+${pay}</span></div>` : M.id === 'daily' ? '' : '<div><span>Candy</span><span>none in game modes</span></div>'}</div>
+    <div class="btns"><button class="btn yel" id="sAgain">${ICO.retry}${M.id === 'daily' && ok ? 'PLAY AGAIN' : 'TRY AGAIN'}</button><button class="btn" id="sModes">${ICO.map}MODES</button><button class="btn red" id="sMenu">${ICO.home}MENU</button></div>`, 1);
+  $('sAgain').onclick = () => { SFX.click(); G = null; MODE_ON = again; launchMode(); };
+  $('sModes').onclick = () => { G = null; MODE_ON = null; UI.go('modes'); };
+  $('sMenu').onclick = () => { G = null; MODE_ON = null; UI.go('menu'); };
+}
+function rushNext(look) {
+  const M = G.mode, prev = M.mi, pool = modeMaps();
+  M.mi = M.round <= 1 ? Math.min(M.round, pool.length - 1) : pick(pool.filter(i => i !== prev).length ? pool.filter(i => i !== prev) : pool);
+  if (M.round <= 1 && !pool.includes(M.mi)) M.mi = pool[0];
+  M.diff = M.round < 2 ? 0 : M.round < 5 ? 1 : 2;
+  const r = M.round;
+  Scenes.run((c, W, H, t) => modeScene(c, W, H, t, true, `ROUND ${r} CLEARED!`, look, MODE_BY.rush.col),
+    `<div id="res"><div><span>Next place</span><span>${MAPS[M.mi].name}</span></div><div><span>Round ${r + 1}</span><span>${DIFFS[M.diff]}${r + 1 >= 3 ? ' · darker, more cops' : ''}</span></div></div>
+    <div class="btns"><button class="btn yel" id="sNext">${ICO.play}NEXT ROUND</button><button class="btn red" id="sQuit">${ICO.home}END RUN</button></div>`, .8);
+  $('sNext').onclick = () => { SFX.click(); G = null; MODE_ON = M; launchMode(); };
+  $('sQuit').onclick = () => { G = null; MODE_ON = null; UI.go('modes'); };
+}
+function modeScene(c, W, H, t, ok, title, look, col) {
+  const S = Math.min(W / 660, H / 470), cx = W / 2, fy = H * .58;
+  hideoutBG(c, W, H, t, S, fy);
+  const me = ok ? Object.assign({}, look, { cheer: Math.sin(t * 5) > -.3, sack: false }) : Object.assign({}, look, { cry: true, sack: false });
+  drawPerson(c, me, cx, fy - (ok ? Math.abs(Math.sin(t * 5)) * 12 * S : 0), t, Math.PI / 2, 3 * S, false);
+  if (ok) { const cols = ['#ffd21f', '#ff4f8b', '#29b6f6', '#7dff8a', '#b388ff', '#fff']; for (let i = 0; i < 50; i++) { const x = (hsh(i, 21) * W + Math.sin(t * 2 + i) * 30) % W, y = -20 + ((t * (90 + hsh(i, 22) * 120) + hsh(i, 23) * H * .3) % (H * .75)); c.save(); c.translate(x, y); c.rotate(t * 4 + i); c.fillStyle = cols[i % 6]; c.fillRect(-4 * S, -2 * S, 8 * S, 4 * S); c.restore(); } }
+  const k = clamp(t / .35, 0, 1); c.save(); c.translate(cx, H * .1 + 10); c.rotate(-.05); c.scale(2.2 - 1.2 * easeOut(k), 2.2 - 1.2 * easeOut(k)); c.globalAlpha = k; ransom(c, title, fitTitle(title, W, 52)); c.restore();
+  c.fillStyle = col; c.globalAlpha = .9; c.fillRect(0, H - 6, W, 6); c.globalAlpha = 1;
+  const g = c.createRadialGradient(cx, H / 2, Math.min(W, H) * .35, cx, H / 2, Math.max(W, H) * .8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
 }
 // ===== DYNAMIC LIGHTING + SHADER PASS =====
 // Lights are drawn as shadow-casting polygons into a low-res lightmap (2D canvas),
@@ -3038,7 +3444,7 @@ const HUD = {
   paused: false, bT: 0, hintGone: false,
   start() {
     show(null); $('hud').classList.add('on'); this.paused = false; running = true; this.bT = 0; $('banner').className = '';
-    $('hMap').textContent = G.map.name; $('hDiff').textContent = G.tut ? 'TUTORIAL' : DIFFS[G.diff] + ' · ' + G.map.sub;
+    $('hMap').textContent = G.map.name; $('hDiff').textContent = G.tut ? 'TUTORIAL' : G.mode ? MODE_BY[G.mode.id].name + ' · ' + DIFFS[G.diff] : DIFFS[G.diff] + ' · ' + G.map.sub;
     $('coach').classList.toggle('on', !!G.tut); $('hint').style.display = G.tut ? 'none' : ''; if (G.tut) this.coach();
     $('abName').textContent = G.ch.abil.name; drawAbIcon($('abIcon'), G.ch.abil.id); drawAbIcon($('abNoteI'), G.ch.abil.id); applyAbBtn(); applyMini(false); this.abWas = 0;
     this.hintGone = false; $('hint').style.opacity = 1; setTimeout(() => this.hideHint(), 6000);
@@ -3112,7 +3518,8 @@ const UI = {
     this.cur = id; show(id); $('hud').classList.remove('on');
     if (id === 'saves') this.renderSaves();
     if (id === 'settings') this.renderSettings();
-    if (id === 'sel' || id === 'menu') STORY_ON = null;
+    if (id === 'sel' || id === 'menu' || id === 'modes') { STORY_ON = null; MODE_ON = null; }
+    if (id === 'modes') renderModes();
     if (id === 'story') renderStory();
     if (id === 'sel') this.renderMaps(); if (id === 'shop') this.renderShop(); this.wallet();
   },
@@ -3294,7 +3701,7 @@ function setSel(i) {
 }
 let wiping = false;
 function wipe(fn) { if (wiping) { setTimeout(fn, 60); return; } wiping = true; const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); setTimeout(fn, 230); setTimeout(() => { w.classList.remove('go'); wiping = false; }, 560); }
-menuItems.forEach((m, i) => { m.onpointerenter = e => { if (e.pointerType === 'mouse' && menuSel !== i) { setSel(i); SFX.click(); } }; m.onfocus = () => { if (menuSel !== i) setSel(i); }; m.onclick = () => { SFX.init(); if (menuSel !== i) setSel(i); m.animate([{ filter: 'brightness(2)' }, { filter: 'none' }], 250); if (m.dataset.go === 'howto') return startTutorial(); if (m.dataset.go === 'sel' && !SAVE.tutDone) return startTutorial(); UI.go(m.dataset.go); }; });
+menuItems.forEach((m, i) => { m.onpointerenter = e => { if (e.pointerType === 'mouse' && menuSel !== i) { setSel(i); SFX.click(); } }; m.onfocus = () => { if (menuSel !== i) setSel(i); }; m.onclick = () => { SFX.init(); if (menuSel !== i) setSel(i); m.animate([{ filter: 'brightness(2)' }, { filter: 'none' }], 250); if (m.dataset.go === 'howto') return startTutorial(); if ((m.dataset.go === 'sel' || m.dataset.go === 'modes') && !SAVE.tutDone) return startTutorial(); UI.go(m.dataset.go); }; });
 addEventListener('resize', () => { if (UI.cur === 'sel') UI.drawYarn(); });
 addEventListener('keydown', e => { if (UI.cur !== 'menu' || G) return; if (e.key === 'ArrowDown') setSel(menuSel + 1); if (e.key === 'ArrowUp') setSel(menuSel - 1); if (e.key === 'Enter') menuItems[menuSel].click(); });
 $('savesBtn').onclick = () => { SFX.init(); UI.go('saves'); };
@@ -3829,7 +4236,7 @@ function boot(hot) {
   document.fonts?.ready?.then(() => { buildLogo(); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending() };
+window.KT = { goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====
 function abEditor() {

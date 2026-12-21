@@ -159,6 +159,12 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
   <div class="stHead"><button class="back" aria-label="Back">&#8592;</button><div><h2>MR. SPRINKLES</h2><span id="stProg"></span></div></div>
   <div id="stList"></div>
 </section>
+<section id="modes" class="screen">
+  <div class="stHead"><button class="back" aria-label="Back">&#8592;</button><div><h2>GAME MODES</h2><span>No candy in modes, just bragging rights. Daily jobs pay candy.</span></div></div>
+  <div id="mdList"></div>
+</section>
+<div id="mdBox"></div>
+<div id="mxp"></div>
 <section id="dlg" class="screen"><canvas id="dlgCv"></canvas><div id="dlgHead"><b id="dlgKick"></b><span id="dlgTitle"></span></div><button id="dlgSkip">SKIP &#187;</button>
   <div id="dlgBox"><div id="dlgName"></div><p id="dlgTxt"></p><i>tap to continue</i></div></section>
 <section id="menu" class="screen on">
@@ -168,6 +174,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
   <nav id="mnav">
     <button class="mi sel" data-go="story" data-d="Mr. Sprinkles: take on the Candy Council in 12 chapters."><span>STORY MODE</span></button>
     <button class="mi" data-go="sel" data-d="Pick a place. Take their candy."><span>FREE HEIST</span></button>
+    <button class="mi" data-go="modes" data-d="Endless runs, stealth, speed and more. Daily jobs pay candy."><span>GAME MODES</span></button>
     <button class="mi" data-go="thieves" data-d="Recruit thieves with passives and abilities."><span>THIEVES</span></button>
     <button class="mi" data-go="upgrades" data-d="Faster feet, longer arms, sneakier steps."><span>UPGRADES</span></button>
     <button class="mi" data-go="cry" data-d="Kid cries and police uniforms."><span>CRY FX</span></button>
@@ -497,6 +504,67 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 #failPop span{display:inline-block;margin-top:10px;font:700 clamp(12px,2.6vw,16px) Rubik;background:#111;color:#fff;padding:6px 12px;border:2px solid #ff2a3d;transform:rotate(-2deg)}
 #sceneUI.on #failPop{animation:failIn .55s cubic-bezier(.2,1.6,.4,1) forwards}
 @keyframes failIn{0%{opacity:0;transform:translateX(-50%) scale(2.6)}60%{opacity:1;transform:translateX(-50%) scale(.92)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
+
+/* ===== GAME MODES ===== */
+.mi:nth-child(7){--r:-1deg;margin-right:1%}#menu.on .mi:nth-child(7){animation-delay:.3s}
+#mnav{gap:9px}.mi{font-size:clamp(24px,3.9vw,44px)}
+@media (max-height:560px){.mi{font-size:clamp(20px,5.4vh,34px);padding:7px 24px 6px}#mnav{gap:6px}}
+#modes{background:radial-gradient(ellipse at 50% 0%,#1a1d3e,#07060c 70%);color:#f3efe4;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#modes .stHead{position:sticky;top:0;z-index:2;display:flex;gap:14px;align-items:center;padding:max(14px,env(safe-area-inset-top)) 18px 12px;background:#0b0912;box-shadow:0 8px 16px #0009;margin-bottom:6px}
+#modes .stHead h2{margin:0;font:clamp(26px,5vw,40px) Bangers;letter-spacing:2px;color:#ffd21f;text-shadow:3px 3px 0 #c8102e}
+#modes .stHead span{font:700 12px Rubik;letter-spacing:1px;opacity:.75}
+#modes .back{position:static;width:48px;height:48px;min-height:48px;padding:0;clip-path:none;border-radius:50%;border:2px solid #fff;background:#c8102e;color:#fff;font:700 24px/1 Rubik,sans-serif;display:grid;place-items:center;flex:none;box-shadow:2px 3px 0 #000}
+#mdList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;padding:10px 20px max(28px,env(safe-area-inset-bottom))}
+.mdi{flex:none;width:40px;height:40px;min-height:40px;border-radius:50%;background:#1e6fff;color:#fff;border:3px solid #fff;font:italic 700 22px/1 Georgia,serif;display:grid;place-items:center;padding:0;box-shadow:2px 3px 0 #000;cursor:pointer}
+.mdi:active{transform:scale(.9)}
+.mdTop{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.mdTop h3{margin:0;font:24px/1 Bangers;letter-spacing:1.5px}
+.mcd{position:relative;background:#121428;border:2px solid #fff;box-shadow:5px 6px 0 #000,inset 0 4px 0 var(--c);padding:12px 12px 14px;transform:rotate(-.5deg)}
+.mcd:nth-child(odd){transform:rotate(.6deg)}
+.mcd h3{color:var(--c)}
+.mcb{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.mcb:active{transform:scale(.97)}
+.mcb .ph{position:relative;border:3px solid var(--c);overflow:hidden;aspect-ratio:26/17;background:#000}
+.mcb .ph img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.7) brightness(.75)}
+.mcb p{margin:9px 0 4px;font:700 14px/1.3 Rubik}
+.mcb .best{font:700 12px Rubik;opacity:.7}
+.mdDaily{grid-column:1/-1;background:linear-gradient(#1b1a10,#121428);border:2px solid #ffd21f;box-shadow:5px 6px 0 #000;padding:12px 14px 14px}
+.mdDaily h3{color:#ffd21f}.mdDaily .mdTop span{font:700 12px Rubik;opacity:.75}
+.mdAll{margin-left:auto;font:15px Bangers;letter-spacing:1px;background:#ffd21f;color:#111;padding:4px 10px;transform:rotate(2deg);white-space:nowrap}.mdAll.ok{background:#2e7d32;color:#fff}
+.mdTasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.mdTask{display:flex;gap:10px;align-items:center;background:#0b0b16;border:2px solid #fff3;padding:8px}
+.mdTask>img{width:76px;aspect-ratio:26/17;object-fit:cover;border:2px solid #fff;flex:none}
+.mdTask .tx{flex:1;min-width:0}.mdTask .tx b{display:block;font:16px Bangers;letter-spacing:1px}.mdTask .tx em{display:block;font:600 12.5px/1.3 Rubik;font-style:normal;border-left:3px solid #c8102e;padding-left:6px;margin:3px 0}
+.mdTask .tx small{display:inline-block;font:700 11px Rubik;background:#2e7d32;color:#fff;padding:1px 6px;border-radius:8px}
+.mdTask .go{display:flex;flex-direction:column;align-items:center;gap:6px}.mdTask .rw{display:flex;align-items:center;gap:3px;font:18px Anton}.mdTask .rw img{width:22px;height:22px}
+.mdTask .btn{padding:6px 14px;font-size:18px;min-height:40px}
+.mdTask s{text-decoration:none;font:18px Bangers;color:#7dff8a;border:2px solid #7dff8a;padding:0 6px;transform:rotate(-8deg)}
+.mdTask.ok{opacity:.75}
+#mdBox,#mxp{position:fixed;inset:0;z-index:40;display:none;background:#000c;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#mdBox.on,#mxp.on{display:grid;place-items:center}
+.mdp{width:min(760px,94vw);margin:20px auto;background:#121428;color:#f3efe4;border:3px solid var(--c);box-shadow:8px 10px 0 #000;padding:16px 16px 18px}
+.mdp h2{margin:0;font:clamp(28px,5vw,40px) Bangers;letter-spacing:2px;color:var(--c)}.mdp>p{margin:2px 0 10px;font:700 14px Rubik;opacity:.8}
+.mdMaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;max-height:42vh;overflow-y:auto;padding:2px}
+.mdMaps button{background:#0b0b16;border:3px solid #fff3;color:inherit;padding:5px;text-align:left;cursor:pointer;font:inherit}
+.mdMaps button.on{border-color:var(--c);background:#24224a}
+.mdMaps img{width:100%;aspect-ratio:26/17;object-fit:cover;display:block}.mdMaps b{display:block;font:15px Bangers;letter-spacing:1px;margin-top:4px}.mdMaps small{font:700 11px Rubik;opacity:.7}
+.mdMuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}
+.mdMuts button{background:#0b0b16;border:3px solid #fff3;color:inherit;padding:8px;text-align:left;cursor:pointer;font:inherit;min-height:44px}
+.mdMuts button b{display:block;font:17px Bangers;letter-spacing:1px}.mdMuts button small{font:600 11.5px/1.25 Rubik;opacity:.8}
+.mdMuts button.hard b{color:#ff6070}.mdMuts button.easy b{color:#7dff8a}
+.mdMuts button.on.hard{border-color:#ff3b4f;background:#3a1420}.mdMuts button.on.easy{border-color:#2bb24c;background:#123018}
+.mdB{display:flex;gap:12px;justify-content:flex-end;margin-top:14px}
+#mxp{cursor:pointer;user-select:none;-webkit-user-select:none}
+#mxp .xp{width:min(620px,92vw);margin:20px auto;background:#f3efe4;color:#111;border:3px solid #111;box-shadow:8px 10px 0 var(--c),14px 18px 0 #000;padding:18px 22px 20px;transform:rotate(-1deg);animation:xpIn .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes xpIn{from{transform:scale(.7) rotate(-6deg);opacity:0}}
+#mxp small{font:14px Bangers;letter-spacing:3px;color:#c8102e}#mxp h2{margin:0 0 6px;font:clamp(34px,7vw,52px)/1 Bangers;letter-spacing:2px;color:#111;text-shadow:3px 3px 0 var(--c)}
+#mxp .what{font:600 clamp(15px,2.4vw,18px)/1.4 Rubik;margin:0 0 10px}
+#mxp h4{margin:0 0 4px;font:18px Bangers;letter-spacing:2px}
+#mxp ol{margin:0 0 10px;padding-left:22px;font:600 clamp(14px,2.2vw,16px)/1.4 Rubik}#mxp li{margin-bottom:4px}
+#mxp .pay{font:700 13px Rubik;background:#111;color:#ffd21f;display:inline-block;padding:4px 10px;margin:0}
+#mxp .tap{display:block;text-align:center;margin-top:14px;font:22px Bangers;letter-spacing:3px;opacity:.25}
+#mxp.ready .tap{opacity:1;animation:tapB 1s ease-in-out infinite}@keyframes tapB{50%{opacity:.35}}
+#hObj.mode{border-left:8px solid var(--c)}#hObj.mode small{color:#111}#hObj i{font-style:normal;font-size:11px;background:#2e7d32;color:#fff;padding:1px 6px;border-radius:8px;margin-left:4px}
 </style>
 <section id="card" class="screen"><div class="cc"><div class="pol"><img id="ccImg" alt=""><b id="ccPl"></b></div><h2 id="ccT" aria-label="Take your candy"></h2><p id="ccP"></p><span class="d" id="ccD"></span><div id="ccBoss"><canvas id="ccBossC" width="120" height="120"></canvas><div><b>MR. SPRINKLES</b><span id="ccBossT"></span></div></div><p id="ccG"></p><div id="ccEntry"></div><div class="seal"><img class="cico" alt=""></div><div class="tap">TAP THE NOTE TO BEGIN</div></div></section>
 <div id="abEdit"><div class="aeGhost"><i></i><i></i></div><div class="aeTop"><b>ABILITY BUTTON</b><span>Drag the button anywhere. Use the slider to resize it.</span><label>SIZE <input type="range" id="aeSize" min="60" max="160" step="5"></label><div class="aeB"><button class="btn" id="aeReset">RESET</button><button class="btn yel" id="aeDone">DONE</button></div></div><button id="aeBtn" aria-label="Ability button preview"><canvas width="104" height="104"></canvas></button></div>
