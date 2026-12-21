@@ -191,7 +191,7 @@ function startLevel(mi, diff, entry = 'front') {
       hide: 1 + up.hide * .1 + (ch.mods.hide || 0), hideCd: 10 - (ch.mods.hideCd || 0), cd: 1 - up.cd * .06, backup: 10 + (ch.mods.backup || 0),
     },
   };
-  G.mini = drawMapCanvas(map, .3);
+  G.mini = drawMapCanvas(map, .6); // sharp enough for the big (tapped) mini-map
   G.cop = { // brain stats grow with S
     // harder = fewer extra bodies, but each officer sees further/wider, runs a bit faster and re-plans paths quicker
     viewR: Math.min(200, 135 + S * 10 + diff * 10), viewA: Math.min(.78, .56 + S * .035 + diff * .04), patrol: 58 + S * 6 + diff * 6,
@@ -443,7 +443,7 @@ function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win();
 // ---------- update ----------
 function update(dt) {
   const p = G.p, cop = G.cop; G.t += dt;
-  if (G.over) { G.overT += dt; G.slow = Math.max(.15, G.slow - dt * 2); dt *= G.slow; if (G.overT > 1.3) { const o = G.over; G.over = 'done'; HUD.stop(); if (o === 'caught') Scenes.jail(); else Scenes.van(); return; } updateFx(dt); return; }
+  if (G.over) { G.overT += dt; G.slow = Math.max(.15, G.slow - dt * 2); dt *= G.slow; if (G.overT > 1.3) { const o = G.over; G.over = 'done'; HUD.stop(); if (o === 'caught') Scenes.jail(); else if (!G.tut && SAVE.replay !== false && G.rec && G.rec.length > 8) Scenes.replay(); else Scenes.van(); return; } updateFx(dt); return; }
   G.slow = 1;
   G.punch = Math.max(0, (G.punch || 0) - dt * 5);
   if (G.hitStop > 0) { G.hitStop -= dt; updateFx(dt * .2); return; }
@@ -470,6 +470,10 @@ function update(dt) {
     else { const [tx, ty] = I.pts[0], d = dist(tx, ty, p.x, p.y); if (d < 4) I.pts.shift(); else { const s = Math.min(d, 175 * dt); p.x += (tx - p.x) / d * s; p.y += (ty - p.y) / d * s; p.face = lerpA(p.face, Math.atan2(ty - p.y, tx - p.x), dt * 12); p.moving = true; } }
     for (const c of G.cops) updateCop(c, dt); for (const k of G.kids) { k.ph += 0; } updateFx(dt); HUD.tick(dt); return;
   }
+  // ----- getaway replay recorder: a light snapshot every 0.12s -----
+  if (!G.tut) { G.recT = (G.recT || 0) - dt; if (G.recT <= 0) { G.recT = .12; const R = G.rec || (G.rec = []);
+    R.push({ x: p.x, y: p.y, h: p.hidden || (p.crawl && p.crawl.phase === 'tunnel') ? 1 : 0, k: G.kids.map(k => k.stolen ? 0 : [k.x | 0, k.y | 0]), c: G.cops.filter(c => !(c.enterDelay > 0)).map(c => [c.x | 0, c.y | 0, c.state === 'chase' ? 1 : 0]) });
+    if (R.length > 3000) G.rec = R.filter((_, i) => i % 2 === 0); } }
   // ----- vents: crawl through to the other end -----
   p.ventCd = Math.max(0, (p.ventCd || 0) - dt); for (const v of G.vents) if (v.sealed) v.sealT = (v.sealT || 0) + dt;
   if (p.crawl && p.crawl.phase === 'in') { const C = p.crawl; C.t += dt; p.moving = false;
@@ -956,14 +960,15 @@ function drawCryFX(c, k, look, x, y, ct, fx, s) {
 }
 function drawMini() {
   const m = document.getElementById('mini'), c = m.getContext('2d'), W = m.width, H = m.height, sx = W / (MW * TILE), sy = H / (MH * TILE);
-  c.clearRect(0, 0, W, H); const pr = G.mini; c.drawImage(pr.cv, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale, MW * TILE * pr.scale, MH * TILE * pr.scale, 0, 0, W, H);
+  const D = Math.min(devicePixelRatio || 1, 2), u = m.classList.contains('big') ? D * 1.7 : W / 260; // dot size: scales with the map, but stays readable when big
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); const pr = G.mini; c.drawImage(pr.cv, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale, MW * TILE * pr.scale, MH * TILE * pr.scale, 0, 0, W, H);
   c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 0, W, H);
-  for (const v of G.vents) for (const e of [v.a, v.b]) { c.fillStyle = v.sealed ? '#ff5050' : v.sealer ? '#ff9800' : '#9fd0ff'; c.fillRect(e[0] * sx - 3, e[1] * sy - 3, 6, 6); }
-  if (G.exit2) { c.fillStyle = G.vanT >= 0 ? '#7dff8a' : '#5a6'; c.fillRect(G.exit2.x * sx - 6, G.exit2.y * sy - 6, 12, 12); }
-  for (const k of G.kids) { if (k.stolen) continue; c.fillStyle = k.tattle ? '#ff9800' : '#ff4f8b'; circ(c, k.x * sx, k.y * sy, 5); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
-  for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5); c.fill(); }
-  if (G.vanT >= 0) { c.fillStyle = '#b388ff'; c.fillRect(G.van.x * sx - 7, G.van.y * sy - 7, 14, 14); }
-  c.fillStyle = '#fff'; circ(c, G.p.x * sx, G.p.y * sy, 5.5); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2; c.stroke();
+  for (const v of G.vents) for (const e of [v.a, v.b]) { c.fillStyle = v.sealed ? '#ff5050' : v.sealer ? '#ff9800' : '#9fd0ff'; c.fillRect(e[0] * sx - 3 * u, e[1] * sy - 3 * u, 6 * u, 6 * u); }
+  if (G.exit2) { c.fillStyle = G.vanT >= 0 ? '#7dff8a' : '#5a6'; c.fillRect(G.exit2.x * sx - 6 * u, G.exit2.y * sy - 6 * u, 12 * u, 12 * u); }
+  for (const k of G.kids) { if (k.stolen) continue; c.fillStyle = k.tattle ? '#ff9800' : '#ff4f8b'; circ(c, k.x * sx, k.y * sy, 5 * u); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5 * u; c.stroke(); }
+  for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
+  if (G.vanT >= 0) { c.fillStyle = '#b388ff'; c.fillRect(G.van.x * sx - 7 * u, G.van.y * sy - 7 * u, 14 * u, 14 * u); }
+  c.fillStyle = '#fff'; circ(c, G.p.x * sx, G.p.y * sy, 5.5 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2 * u; c.stroke();
 }
 
 // ---------- loop ----------
