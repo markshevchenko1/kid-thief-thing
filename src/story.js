@@ -74,7 +74,7 @@ function playChapter(i) {
   const ch = CHAPTERS[i]; STORY_ON = i;
   dialogue(ch.pre, `CHAPTER ${i + 1}`, ch.title, () => { STORY_ON = i; callingCard(ch.map, ch.diff); });
 }
-function storyRetry() { const ch = CHAPTERS[G.story]; STORY_ON = G.story; startLevel(ch.map, ch.diff, SAVE.entry || 'front'); UI.cur = 'game'; }
+function storyRetry() { const ch = CHAPTERS[G.story]; STORY_ON = G.story; callingCard(ch.map, ch.diff); } // back to the note so you can pick your entry again
 
 // called by the win scene
 function storyWin() {

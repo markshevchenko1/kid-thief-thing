@@ -258,7 +258,7 @@ function startLevel(mi, diff, entry = 'front') {
     const pts = entry === 'vent' ? [[G.p.x, G.p.y]] : [[gate.x + gate.dx * 40, gate.y + gate.dy * 40], [gate.x, gate.y], ...pth];
     let L = 0; for (let i = pts.length - 1; i > 0 && L < 320; i--) { L += dist(pts[i][0], pts[i][1], pts[i - 1][0], pts[i - 1][1]); if (L >= 320) { pts.splice(0, i - 1); break; } }
     const ist = SAVE.introStyle || 'plan';
-    if (ist === 'none') G.intro = null;
+    if (ist === 'none') G.intro = tut ? null : mkEnterIntro(entry, pth);
     else if (ist === 'plan') G.intro = { mode: 'plan', t: 0 };
     else if (ist === 'vs') G.intro = { mode: 'vs', t: 0, beeps: 0 };
     else { const [sx, sy] = pts.shift(); G.intro = { mode: 'walk', t: 0, pts, end: [G.p.x, G.p.y] }; G.p.x = sx; G.p.y = sy; }
@@ -464,6 +464,7 @@ function update(dt) {
     if (I.t >= 4.7) { G.intro = null; HUD.banner('GO!', .8, true); SFX.tone(880, .35, 'square', .09); SFX.horn(); }
     updateFx(dt); HUD.tick(dt); return;
   }
+  if (G.intro && G.intro.mode === 'enter') { updateEnterIntro(G.intro, dt); for (const c of G.cops) updateCop(c, dt); updateFx(dt); HUD.tick(dt); return; }
   if (G.intro) {
     const I = G.intro; I.t += dt;
     if (!I.pts.length) { G.intro = null; p.moving = false; HUD.banner('GO!', 1, true); SFX.horn(); }
@@ -827,6 +828,7 @@ function render() {
     drawVanTop(ctx, vx, vy, v.ang, t, a >= 1 && !G.hot);
     if (a >= 1 && G.hot) { ctx.save(); ctx.translate(vx, vy - 30); const s = 1 + Math.sin(t * 8) * .06; ctx.scale(s, s); ctx.beginPath(); ctx.arc(0, -8, 8, Math.PI, 0); ctx.strokeStyle = '#000'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ddd'; ctx.lineWidth = 3.5; ctx.stroke(); rr(ctx, -12, -8, 24, 18, 3); fs(ctx, '#ff3b3b', '#000', 2.5); ctx.fillStyle = '#000'; circ(ctx, 0, 0, 2.6); ctx.fill(); ctx.font = '15px Bangers'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText('LOCKED', 0, 28); ctx.fillStyle = '#ff6060'; ctx.fillText('LOCKED', 0, 28); ctx.restore(); }
   }
+  if (G.intro && G.intro.mode === 'enter' && G.intro.kind === 'van') drawEnterVan(G.intro, t);
   for (const car of G.cars) { const d = G.door, k = Math.max(0, 1 - car.t / 1.2); drawCopCarTop(ctx, d.x + d.dx * (56 + 200 * k * k) , d.y + d.dy * (50 + 200 * k * k), d.dx ? 0 : Math.PI / 2, t); }
   // wet footprints
   for (const f of G.prints) { const age = G.t - f.t; if (age > 16) continue; ctx.save(); ctx.globalAlpha = Math.min(.55, (1 - age / 16) * .7) * (.4 + .6 * f.w); ctx.translate(f.x, f.y); ctx.rotate(f.a + Math.PI / 2); ctx.fillStyle = '#3f7fbf'; ell(ctx, 0, 0, 2.6, 4.2); ctx.fill(); ell(ctx, 0, -5.5, 2, 1.8); ctx.fill(); ctx.restore(); }
@@ -839,7 +841,9 @@ function render() {
   for (const d of G.decoys) ents.push({ y: d.y, f: () => { ctx.save(); ctx.globalAlpha = .85; drawPerson(ctx, d.look, d.x, d.y, t, d.face, 1.12, true); ctx.restore(); } });
   if (p.hidden && G.over !== 'win') ents.push({ y: p.hidden.h.y + 20, f: () => { const h = p.hidden.h; ctx.save(); ctx.globalAlpha = .5; drawPerson(ctx, G.ch.look, p.x, p.y, t, p.face, 1.12, p.moving); ctx.restore(); ctx.save(); const w = p.moving || p.hidden.rustled ? Math.sin(t * 40) * 1.5 : 0; ctx.translate(w, 0); ctx.globalAlpha = .8; drawHide(ctx, h.kind, h.tx * TILE, h.ty * TILE, h.tx, h.ty); ctx.restore(); } });
   if (p.crawl && p.crawl.phase === 'in' && G.over !== 'win') ents.push({ y: p.y, f: () => drawClimb(p, t) });
-  if (!p.hidden && !p.crawl && G.over !== 'win') ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); swimDraw(p, () => drawPerson(ctx, p.disg || G.ch.look, p.x, p.y - hop(p), t, p.face, p.disg ? .98 : 1.12, p.moving)); ctx.restore(); } });
+  const EI = G.intro && G.intro.mode === 'enter' ? G.intro : null;
+  if (EI && EI.kind !== 'van') ents.push({ y: EI.at[1], f: () => drawEmerge(EI, t) });
+  if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); swimDraw(p, () => drawPerson(ctx, p.disg || G.ch.look, p.x, p.y - hop(p), t, p.face, p.disg ? .98 : 1.12, p.moving)); ctx.restore(); } });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   if (FX.on) FX.frame(); // lighting goes over the world, under speech bubbles / UI text
   { const placed = []; for (const c of G.cops.filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; ctx.font = '800 12px Rubik'; const w = Math.min(190, ctx.measureText(c.say.txt).width + 18); for (let k = 0; k < 6; k++) { const y = c.y - 78 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 78 - dy, w }); drawSay(c, dy); } }
@@ -1070,6 +1074,12 @@ function tutDraw(cx, cy, t) {
 // ===== LEVEL INTROS =====
 function drawIntro(I) {
   const W = VW, H = VH, t = I.t, ch = G.ch;
+  if (I.mode === 'enter') { // thin letterbox + caption while you arrive
+    const k = Math.min(1, t * 3, Math.max(0, (I.dur - t) * 3)), bh = H * .09 * k; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+    ctx.save(); ctx.globalAlpha = k; ctx.textAlign = 'left'; ctx.font = `${Math.round(Math.min(40, W / 15))}px Bangers`; ctx.fillStyle = '#ffd21f'; ctx.fillText(ch.name.toUpperCase(), 24, H - bh - 40);
+    ctx.font = `700 ${Math.round(Math.min(17, W / 26))}px Rubik`; ctx.fillStyle = '#fff'; ctx.fillText(I.kind === 'van' ? `gets dropped off at ${G.map.name}` : I.kind === 'hole' ? `climbs out of the manhole at ${G.map.name}` : `crawls out of a vent in ${G.map.name}`, 26, H - bh - 14); ctx.restore();
+    return;
+  }
   if (I.mode === 'walk') { // cinematic letterbox + caption
     const k = Math.min(1, t * 2.5), bh = H * .12 * k; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
     ctx.save(); ctx.globalAlpha = Math.min(1, t * 1.5); ctx.textAlign = 'left'; ctx.font = `${Math.round(Math.min(46, W / 14))}px Bangers`; ctx.fillStyle = '#ffd21f'; ctx.fillText(ch.name.toUpperCase(), 24, H - bh - 46);
@@ -1168,5 +1178,73 @@ function drawClimb(p, t) {
   ctx.restore();
   ctx.fillStyle = '#000b'; circ(ctx, x, y - 64, 14); ctx.fill(); ctx.strokeStyle = C.seen ? '#ff5050' : '#9fd0ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 64, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
   ctx.font = '15px Bangers'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; const s = C.seen ? 'SPOTTED!' : 'climbing in...'; ctx.strokeText(s, x, y - 84); ctx.fillStyle = C.seen ? '#ff6060' : '#fff'; ctx.fillText(s, x, y - 84);
+  ctx.restore();
+}
+
+// ===== ENTRY ANIMATIONS (only when LEVEL INTRO is set to NONE) =====
+// van: drives up, you hop out and run to your spot while it drives off. manhole / vent: you climb out.
+const EN_VAN_IN = 1.0, EN_HOP = 1.12, EN_RUN = 1.3, EN_LEAVE = 1.35, EN_RISE = 1.85;
+function mkEnterIntro(entry, pth) {
+  const p = G.p, kind = entry === 'vent' && G.vents.length ? 'vent' : entry === 'back' && G.exit2 ? 'hole' : 'van';
+  if (kind === 'van') {
+    const v = G.van, pts = [[v.x, v.y], ...(pth || [])]; let L = 0; for (let i = 1; i < pts.length; i++) L += dist(pts[i][0], pts[i][1], pts[i - 1][0], pts[i - 1][1]);
+    const spd = Math.max(175, L / 2.4), out = Math.atan2(v.dy, v.dx);
+    p.x = v.x; p.y = v.y; p.face = out + Math.PI;
+    return { mode: 'enter', kind, t: 0, pts, spd, out, dur: Math.max(EN_LEAVE + 1, EN_RUN + L / spd) + .15, hideP: true };
+  }
+  const at = kind === 'hole' ? [G.exit2.x, G.exit2.y] : [p.x, p.y], end = [p.x, p.y];
+  p.face = kind === 'hole' ? Math.atan2(-G.exit2.dy, -G.exit2.dx) : Math.PI / 2;
+  p.x = at[0]; p.y = at[1];
+  return { mode: 'enter', kind, t: 0, at, end, dur: EN_RISE + .5, hideP: true };
+}
+function updateEnterIntro(I, dt) {
+  const p = G.p, t0 = I.t; I.t += dt; const t = I.t, hit = x => t0 < x && t >= x; p.moving = false;
+  if (I.kind === 'van') {
+    if (hit(.01)) { SFX.tone(110, .9, 'sawtooth', .035, 40); }
+    if (hit(EN_VAN_IN - .05)) { SFX.noise(.12, .08); SFX.tone(300, .08, 'square', .04); }
+    if (hit(EN_HOP)) { I.hideP = false; burst(p.x, p.y, '#cfd6de', 8); SFX.tone(520, .06, 'square', .05); }
+    if (hit(EN_LEAVE)) { SFX.horn(); SFX.tone(140, .9, 'sawtooth', .03, -60); }
+    if (t >= EN_RUN && I.pts.length) { const [tx, ty] = I.pts[0], d = dist(tx, ty, p.x, p.y); if (d < 4) I.pts.shift(); else { const s = Math.min(d, I.spd * dt); p.x += (tx - p.x) / d * s; p.y += (ty - p.y) / d * s; p.face = lerpA(p.face, Math.atan2(ty - p.y, tx - p.x), dt * 12); p.moving = true; } }
+  } else {
+    if (t < .55 && Math.random() < dt * 10) SFX.tone(rnd(180, 260), .04, 'square', .02);
+    if (hit(.55)) { SFX.noise(.2, .1); burst(I.at[0], I.at[1], '#9aa3b0', 10); }
+    if (hit(EN_RISE)) { I.hideP = false; SFX.tone(600, .06, 'square', .05); }
+    if (t >= EN_RISE) { const k = clamp((t - EN_RISE) / .35, 0, 1); p.x = I.at[0] + (I.end[0] - I.at[0]) * k; p.y = I.at[1] + (I.end[1] - I.at[1]) * k; p.moving = k < 1 && dist(I.at[0], I.at[1], I.end[0], I.end[1]) > 2; }
+  }
+  if (t >= I.dur && !(I.pts && I.pts.length)) { G.intro = null; p.moving = false; p.svx = p.svy = 0; HUD.banner('GO!', 1, true); SFX.horn(); }
+}
+function drawEnterVan(I, t) {
+  const v = G.van, T = I.t;
+  let off, ang;
+  if (T < EN_LEAVE) { const a = clamp(T / EN_VAN_IN, 0, 1); off = 240 * (1 - easeOut(a)); ang = I.out + Math.PI; }
+  else { const k = clamp((T - EN_LEAVE) / 1, 0, 1); off = 300 * k * k; ang = I.out + Math.PI + Math.PI * easeInOut(clamp(k * 2.2, 0, 1)); }
+  if (off > 380) return;
+  const bx = v.x + v.dx * 56, by = v.y + v.dy * 50, x = bx + v.dx * off, y = by + v.dy * off;
+  drawVanTop(ctx, x, y, ang, t, T > EN_VAN_IN - .05 && T < EN_LEAVE);
+  if (T > EN_VAN_IN - .1 && T < EN_HOP) { // you, mid-hop out of the side door
+    const k = clamp((T - (EN_VAN_IN - .1)) / (EN_HOP - EN_VAN_IN + .1), 0, 1), px = x + (v.x - x) * k, py = y + (v.y - y) * k - Math.sin(k * Math.PI) * 14;
+    drawPerson(ctx, G.ch.look, px, py, t, I.out + Math.PI, 1.12, false);
+  }
+}
+function drawEmerge(I, t) {
+  const [x, y] = I.at, T = I.t, look = G.ch.look, vent = I.kind === 'vent';
+  const open = clamp((T - .45) / .25, 0, 1) * (1 - clamp((T - EN_RISE - .1) / .35, 0, 1)), rise = clamp((T - .6) / (EN_RISE - .6), 0, 1);
+  ctx.save();
+  // the dark hole
+  ctx.fillStyle = '#0b0c10'; if (vent) { rr(ctx, x - 13, y - 11, 26, 22, 3); ctx.fill(); ctx.strokeStyle = '#555c66'; ctx.lineWidth = 2; ctx.stroke(); } else { circ(ctx, x, y, 13); ctx.fill(); }
+  // you, rising out of it
+  if (I.hideP && rise > 0) {
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 60, y - 120, 120, 124); ctx.clip();
+    const dy = (1 - easeInOut(rise)) * 46, wob = Math.sin(t * 18) * 1.2, sq = .86 + .14 * rise;
+    ctx.translate(x + wob, y + dy); ctx.scale(1, sq); ctx.translate(-x, -y);
+    drawPerson(ctx, look, x, y, t, I.end[1] > y + 1 ? Math.PI / 2 : G.p.face, 1.12, false);
+    ctx.restore();
+  }
+  // grate / lid: rattles, pops off, then slides back once you're out
+  const sh = T < .45 ? Math.sin(t * 60) * 1.6 : 0;
+  ctx.save(); ctx.translate(x + open * 24 + sh, y - open * 6); ctx.rotate(open * .5);
+  if (vent) { rr(ctx, -13, -11, 26, 22, 3); fs(ctx, '#8a93a0', OL, 2); ctx.fillStyle = '#2b2f36'; for (let i = 0; i < 4; i++) ctx.fillRect(-9, -7 + i * 4.6, 18, 2.4); }
+  else { circ(ctx, 0, 0, 12); fs(ctx, '#55565e', OL, 2); ctx.strokeStyle = '#3a3b42'; ctx.lineWidth = 1.5; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(-8, i * 4.5); ctx.lineTo(8, i * 4.5); ctx.stroke(); } }
+  ctx.restore();
   ctx.restore();
 }
