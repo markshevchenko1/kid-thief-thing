@@ -3173,7 +3173,7 @@ function menuScene(W, H) { // precompute skyline, stars, windows for this size
   MS.far = layer(0, H * .18, H * .42, 11); MS.near = layer(0, H * .1, H * .3, 23);
   // halftone dots for the red slab, drawn once (dots grow toward the bottom-left)
   const D = Math.min(devicePixelRatio || 1, 2), ht = MS.ht || (MS.ht = document.createElement('canvas')); ht.width = Math.round(W * D); ht.height = Math.round(H * D);
-  const h = ht.getContext('2d'); h.setTransform(D, 0, 0, D, 0, 0); h.fillStyle = '#000';
+  const h = ht.getContext('2d'); h.setTransform(D, 0, 0, D, 0, 0); h.fillStyle = '#2a3170';
   for (let y = 0, r = 0; y < H + 14; y += 11, r++) for (let x = (r % 2) * 5.5; x < W + 14; x += 11) { const k = Math.max(0, Math.min(1, (y / H) * .9 + (1 - x / W) * .5 - .45)); if (k > .03) { h.beginPath(); h.arc(x, y, k * 5.2, 0, 6.283); h.fill(); } }
   MS.shards = Array.from({ length: 9 }, (_, i) => ({ x: hsh(i, 31), y: hsh(i, 32), s: 10 + hsh(i, 33) * 26, v: .3 + hsh(i, 34), r: hsh(i, 35) * 6 }));
 }
@@ -3209,13 +3209,13 @@ function drawMenuArt(t) {
   const tab = port && W / H > .6, slab = port ? [[0, H * .15], [W, H * .06], [W, H * .38], [0, tab ? H * .78 : H * .68]] : [[0, 0], [W * .52, 0], [W * .4, H], [0, H]];
   const path = (pts, dx) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x + dx, y) : c.moveTo(x + dx, y)); c.closePath(); };
   c.save(); c.translate(port ? 0 : 14, port ? 12 : 0); path(slab, slide); c.fillStyle = '#000'; c.fill(); c.restore(); // hard black drop shadow
-  c.save(); path(slab, slide); c.fillStyle = '#e3001b'; c.fill(); c.clip();
-  g = c.createLinearGradient(0, 0, W * .5, H); g.addColorStop(0, 'rgba(255,90,90,.35)'); g.addColorStop(1, 'rgba(60,0,10,.45)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.save(); path(slab, slide); c.fillStyle = '#0b0d1c'; c.fill(); c.clip();
+  g = c.createLinearGradient(0, 0, W * .5, H); g.addColorStop(0, 'rgba(60,70,140,.35)'); g.addColorStop(1, 'rgba(0,0,0,.5)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   const bx0 = port ? W * .32 : W * .22, by0 = port ? H * (tab ? .5 : .4) : H * .55; // spinning rays behind the thief
-  c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); for (let i = 0; i < 16; i++) { const a = t * .12 + i * Math.PI / 8, R = Math.max(W, H) * 1.5; c.moveTo(bx0, by0); c.lineTo(bx0 + Math.cos(a) * R, by0 + Math.sin(a) * R); c.lineTo(bx0 + Math.cos(a + .1) * R, by0 + Math.sin(a + .1) * R); c.closePath(); } c.fill();
-  c.globalAlpha = .3; c.drawImage(MS.ht, slide, 0, W, H); c.globalAlpha = 1;
+  c.fillStyle = 'rgba(140,150,255,.05)'; c.beginPath(); for (let i = 0; i < 16; i++) { const a = t * .12 + i * Math.PI / 8, R = Math.max(W, H) * 1.5; c.moveTo(bx0, by0); c.lineTo(bx0 + Math.cos(a) * R, by0 + Math.sin(a) * R); c.lineTo(bx0 + Math.cos(a + .1) * R, by0 + Math.sin(a + .1) * R); c.closePath(); } c.fill();
+  c.globalAlpha = .55; c.drawImage(MS.ht, slide, 0, W, H); c.globalAlpha = 1;
   c.restore();
-  c.save(); path(slab, slide); c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke(); c.restore();
+  c.save(); path(slab, slide); c.strokeStyle = '#e3001b'; c.lineWidth = 3; c.stroke(); c.restore();
   // floating black shards
   for (const sh of MS.shards) { const x = ((sh.x * W + t * 14 * sh.v) % (W + 80)) - 40, y = sh.y * H + Math.sin(t * sh.v + sh.r) * 10, a = t * sh.v * .6 + sh.r;
     c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(0, -sh.s); c.lineTo(sh.s * .7, sh.s * .6); c.lineTo(-sh.s * .5, sh.s * .3); c.closePath(); c.fillStyle = '#000'; c.fill(); c.lineWidth = 2; c.strokeStyle = sh.r > 3 ? '#e3001b' : '#fff'; c.stroke(); c.restore(); }
