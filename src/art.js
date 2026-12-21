@@ -64,7 +64,7 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
   if (o.ghost) c.globalAlpha *= .75;
   const fat = o.body === 'fat' || o.body === 'fatty', skinny = o.body === 'skinny';
   const bw = fat ? 1.85 : skinny ? .55 : 1, tall = skinny ? 6 : fat ? -1.5 : 0;
-  ell(c, 0, 0, 10 * (fat ? 1.6 : 1), 3.8); c.fillStyle = 'rgba(0,0,0,.28)'; c.fill();
+  if (!o.noShadow) { ell(c, 0, 0, 10 * (fat ? 1.6 : 1), 3.8); c.fillStyle = 'rgba(0,0,0,.28)'; c.fill(); }
   c.translate(0, -bob);
   if (moving) c.rotate(st * (fat ? .09 : .05)); // little waddle
   const lw = 1.7;
