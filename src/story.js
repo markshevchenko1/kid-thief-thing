@@ -1,4 +1,4 @@
-// ===== STORY MODE: "The Great Candy Caper" =====
+// ===== STORY MODE: "Mr. Sprinkles" =====
 let STORY_ON = null; // chapter index while a story chapter is being played
 const GUM_LOOK = { skin: '#e8b48a', hair: '#5a3825', hs: 'short', shirt: '#7a5a3a', pants: '#3a2c20', hat: 'police', hatC: '#ff6fae', badge: true, stache: true, eye: '#111', body: 'skinny' };
 const CHAIR_LOOK = { skin: '#f3d1b5', hair: '#b0b0c8', hs: 'bun', shirt: '#4a148c', pants: '#2a0a52', hat: 'tophat', hatC: '#ffd21f', glasses: true, eye: '#111', cape: '#ffd21f' };

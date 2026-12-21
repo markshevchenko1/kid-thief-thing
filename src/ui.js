@@ -56,13 +56,23 @@ function applyAbBtn() {
   if (!L.x && L.x !== 0) { b.classList.remove('free'); b.style.left = b.style.top = ''; }
 }
 addEventListener('resize', () => applyAbBtn());
+// ===== MINI-MAP: size from settings, tap it to open a big map (tap again to close) =====
+const MINI_W = { small: 110, medium: 150, large: 210 };
+function applyMini(big) {
+  const m = $('mini'); if (!m) return; if (big != null) m.classList.toggle('big', big);
+  const isBig = m.classList.contains('big'), w = isBig ? Math.min(innerWidth * .86, (innerHeight - 120) * (MW / MH)) : (MINI_W[SAVE.mini] || MINI_W.medium);
+  const D = Math.min(devicePixelRatio || 1, 2), cw = Math.round(w * D), ch = Math.round(cw * MH / MW);
+  m.style.width = w + 'px'; if (m.width !== cw) { m.width = cw; m.height = ch; }
+}
+addEventListener('resize', () => applyMini());
+$('mini').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); applyMini(!$('mini').classList.contains('big')); SFX.click(); });
 const HUD = {
   paused: false, bT: 0, hintGone: false,
   start() {
     show(null); $('hud').classList.add('on'); this.paused = false; running = true; this.bT = 0; $('banner').className = '';
     $('hMap').textContent = G.map.name; $('hDiff').textContent = G.tut ? 'TUTORIAL' : DIFFS[G.diff] + ' · ' + G.map.sub;
     $('coach').classList.toggle('on', !!G.tut); $('hint').style.display = G.tut ? 'none' : ''; if (G.tut) this.coach();
-    $('abName').textContent = G.ch.abil.name; drawAbIcon($('abIcon'), G.ch.abil.id); drawAbIcon($('abNoteI'), G.ch.abil.id); applyAbBtn(); this.abWas = 0;
+    $('abName').textContent = G.ch.abil.name; drawAbIcon($('abIcon'), G.ch.abil.id); drawAbIcon($('abNoteI'), G.ch.abil.id); applyAbBtn(); applyMini(false); this.abWas = 0;
     this.hintGone = false; $('hint').style.opacity = 1; setTimeout(() => this.hideHint(), 6000);
     this.tick(0);
   },
@@ -140,22 +150,32 @@ const UI = {
   },
   wallet() { for (const e of document.querySelectorAll('.wv')) e.textContent = SAVE.candy.toLocaleString(); },
   renderSettings() {
-    const cur = SAVE.introStyle || 'plan';
-    $('setBody').innerHTML = `<div class="slot"><h3>LEVEL INTRO</h3><p class="st" style="margin:0 0 6px">How each heist starts.</p><div class="sb">
-      <button class="btn ${cur === 'plan' ? 'yel' : ''}" data-intro="plan">BLUEPRINT</button><button class="btn ${cur === 'vs' ? 'yel' : ''}" data-intro="vs">FIGHTER 3-2-1</button><button class="btn ${cur === 'walk' ? 'yel' : ''}" data-intro="walk">WALK-IN</button><button class="btn ${cur === 'none' ? 'yel' : ''}" data-intro="none">NONE</button></div></div>
-      <div class="slot"><h3>GRAPHICS</h3><p class="st" style="margin:0 0 6px">${FX.ok ? 'Shaders add dynamic coloured lighting, glow and shadows. Built to run smoothly on tablets.' : 'Shaders are not supported on this device.'}</p><div class="sb"><button class="btn ${FX.ok && SAVE.fx !== false ? 'yel' : ''}" data-fx="1" ${FX.ok ? '' : 'disabled'}>SHADERS ON</button><button class="btn ${!FX.ok || SAVE.fx === false ? 'yel' : ''}" data-fx="0">SHADERS OFF</button></div></div>
-      <div class="slot"><h3>SHADOWS</h3><p class="st" style="margin:0 0 6px">Only matters with shaders on. Lower shadows run smoother; the lighting stays the same.</p><div class="sb">${['high', 'low', 'off'].map(k => `<button class="btn ${(SAVE.shadows || 'low') === k ? 'yel' : ''}" data-shq="${k}">${k.toUpperCase()}</button>`).join('')}</div></div>
-      <div class="slot"><h3>ABILITY BUTTON</h3><p class="st" style="margin:0 0 6px">Move it and change its size${SAVE.abBtn ? ' (custom layout on)' : ''}.</p><div class="sb"><button class="btn yel" id="abEditGo">EDIT LAYOUT</button><button class="btn" id="abResetGo">RESET</button></div>
-</div>
-      <div class="slot"><h3>"ABILITY AVAILABLE" MESSAGE</h3><p class="st" style="margin:0 0 6px">A pop-up at the top of the screen for 1 second (with a little chime) when your ability recharges.</p><div class="sb"><button class="btn ${SAVE.abNote !== false ? 'yel' : ''}" data-abn="1">ON</button><button class="btn ${SAVE.abNote === false ? 'yel' : ''}" data-abn="0">OFF</button></div></div>
-      <div class="slot"><h3>SOUND</h3><div class="sb"><button class="btn ${SAVE.snd ? 'yel' : ''}" data-snd="1">ON</button><button class="btn ${SAVE.snd ? '' : 'yel'}" data-snd="0">OFF</button></div></div>`;
-    for (const b of $('setBody').querySelectorAll('[data-intro]')) b.onclick = () => { SAVE.introStyle = b.dataset.intro; SAVE.introPicked = true; persist(); SFX.click(); this.renderSettings(); };
-    for (const b of $('setBody').querySelectorAll('[data-fx]')) b.onclick = () => { if (b.disabled) return; SAVE.fx = b.dataset.fx === '1'; SAVE.fxPicked = true; persist(); SFX.click(); this.renderSettings(); };
-    for (const b of $('setBody').querySelectorAll('[data-shq]')) b.onclick = () => { SAVE.shadows = b.dataset.shq; persist(); SFX.click(); this.renderSettings(); };
-    for (const b of $('setBody').querySelectorAll('[data-abn]')) b.onclick = () => { SAVE.abNote = b.dataset.abn === '1'; persist(); SFX.click(); this.renderSettings(); };
-    $('abEditGo').onclick = () => { SFX.click(); abEditor(); };
-    $('abResetGo').onclick = () => { SAVE.abBtn = null; persist(); SFX.click(); applyAbBtn(); this.renderSettings(); toast('Ability button reset'); };
-    for (const b of $('setBody').querySelectorAll('[data-snd]')) b.onclick = () => { SAVE.snd = b.dataset.snd === '1'; $('mute').textContent = SAVE.snd ? 'SOUND' : 'MUTED'; persist(); SFX.init(); SFX.click(); this.renderSettings(); };
+    const tab = this.setTab || 'sound', on = (v, x) => v === x ? 'yel' : '';
+    const TABS = [['sound', 'SOUND'], ['controls', 'CONTROLS'], ['gameplay', 'GAMEPLAY'], ['graphics', 'GRAPHICS']];
+    const row = (title, desc, btns) => `<div class="srow"><div class="stx"><h3>${title}</h3>${desc ? `<p>${desc}</p>` : ''}</div><div class="sb">${btns}</div></div>`;
+    const intro = SAVE.introStyle || 'plan', mini = SAVE.mini || 'medium';
+    const body = {
+      sound: row('SOUND', 'Music and sound effects.', `<button class="btn ${on(!!SAVE.snd, true)}" data-snd="1">ON</button><button class="btn ${on(!!SAVE.snd, false)}" data-snd="0">OFF</button>`),
+      controls: row('ABILITY BUTTON', `Move it and change its size${SAVE.abBtn ? ' (your own layout is on)' : ''}.`, `<button class="btn yel" id="abEditGo">EDIT LAYOUT</button><button class="btn" id="abResetGo">RESET</button>`)
+        + row('MINI-MAP SIZE', 'The little map in the corner. Tap it in a level to make it big.', ['small', 'medium', 'large'].map(k => `<button class="btn ${on(mini, k)}" data-mini="${k}">${k.toUpperCase()}</button>`).join('')),
+      gameplay: row('LEVEL INTRO', 'How each heist starts.', [['plan', 'BLUEPRINT'], ['vs', 'FIGHTER 3-2-1'], ['walk', 'WALK-IN'], ['none', 'NONE']].map(([k, l]) => `<button class="btn ${on(intro, k)}" data-intro="${k}">${l}</button>`).join(''))
+        + row('GETAWAY REPLAY', 'After you win, watch a fast replay of your route before the candy stash.', `<button class="btn ${on(SAVE.replay !== false, true)}" data-rep="1">ON</button><button class="btn ${on(SAVE.replay !== false, false)}" data-rep="0">OFF</button>`)
+        + row('"ABILITY AVAILABLE" MESSAGE', 'A quick pop-up and chime when your ability is ready again.', `<button class="btn ${on(SAVE.abNote !== false, true)}" data-abn="1">ON</button><button class="btn ${on(SAVE.abNote !== false, false)}" data-abn="0">OFF</button>`),
+      graphics: row('SHADERS', FX.ok ? 'Coloured lighting, glow and shadows. Built to run smoothly on tablets.' : 'Shaders are not supported on this device.', `<button class="btn ${FX.ok && SAVE.fx !== false ? 'yel' : ''}" data-fx="1" ${FX.ok ? '' : 'disabled'}>ON</button><button class="btn ${!FX.ok || SAVE.fx === false ? 'yel' : ''}" data-fx="0">OFF</button>`)
+        + row('SHADOWS', 'Only matters with shaders on. Lower runs smoother.', ['high', 'low', 'off'].map(k => `<button class="btn ${on(SAVE.shadows || 'low', k)}" data-shq="${k}">${k.toUpperCase()}</button>`).join('')),
+    };
+    $('setBody').innerHTML = `<div class="stabs" role="tablist">${TABS.map(([k, l]) => `<button class="stab ${k === tab ? 'on' : ''}" data-tab="${k}" role="tab">${l}</button>`).join('')}</div><div class="spanel">${body[tab]}</div>`;
+    const Q = sel => $('setBody').querySelectorAll(sel), redo = () => { persist(); SFX.click(); this.renderSettings(); };
+    for (const b of Q('[data-tab]')) b.onclick = () => { this.setTab = b.dataset.tab; SFX.click(); this.renderSettings(); };
+    for (const b of Q('[data-intro]')) b.onclick = () => { SAVE.introStyle = b.dataset.intro; SAVE.introPicked = true; redo(); };
+    for (const b of Q('[data-fx]')) b.onclick = () => { if (b.disabled) return; SAVE.fx = b.dataset.fx === '1'; SAVE.fxPicked = true; redo(); };
+    for (const b of Q('[data-shq]')) b.onclick = () => { SAVE.shadows = b.dataset.shq; redo(); };
+    for (const b of Q('[data-abn]')) b.onclick = () => { SAVE.abNote = b.dataset.abn === '1'; redo(); };
+    for (const b of Q('[data-mini]')) b.onclick = () => { SAVE.mini = b.dataset.mini; applyMini(false); redo(); };
+    for (const b of Q('[data-rep]')) b.onclick = () => { SAVE.replay = b.dataset.rep === '1'; redo(); };
+    for (const b of Q('[data-snd]')) b.onclick = () => { SAVE.snd = b.dataset.snd === '1'; $('mute').textContent = SAVE.snd ? 'SOUND' : 'MUTED'; persist(); SFX.init(); SFX.click(); this.renderSettings(); };
+    if ($('abEditGo')) $('abEditGo').onclick = () => { SFX.click(); abEditor(); };
+    if ($('abResetGo')) $('abResetGo').onclick = () => { SAVE.abBtn = null; persist(); SFX.click(); applyAbBtn(); this.renderSettings(); toast('Ability button reset'); };
   },
   renderSaves() {
     $('slotRow').innerHTML = [1, 2, 3].map(n => {
@@ -622,6 +642,62 @@ const Scenes = {
     $('sMaps').onclick = () => { G = null; UI.go('sel'); };
     $('sMenu').onclick = () => { G = null; UI.go('menu'); };
     if (G.story != null) storyLose();
+  },
+  // ===== GETAWAY REPLAY: a sped-up night-vision replay of your whole route, then the stash scene =====
+  replay() {
+    const R = G.rec, n = R.length, map = MAPS[G.mi], look = Object.assign({}, G.ch.look, { sack: true });
+    const real = n * .12, dur = clamp(real / 9, 3.2, 6.5), HOLD = .9; // play ~9x faster, 3-6.5 seconds
+    const vanXY = G.viaExit && G.exit2 ? [G.exit2.x, G.exit2.y] : G.van ? [G.van.x, G.van.y] : null;
+    let mapC = null, mapS = 0, done = false;
+    const next = () => { if (done) return; done = true; setTimeout(() => { if (G) this.van(); }, 0); };
+    const fired = {}, once = (k, f) => { if (!fired[k]) { fired[k] = 1; if (!Scenes.quiet) f(); } };
+    let lastSteal = -1;
+    this.run((c, W, H, t) => {
+      if (done) return;
+      const top = Math.max(70, H * .11), bot = 56, s = Math.min((W - 24) / (MW * TILE), (H - top - bot) / (MH * TILE));
+      const D = Math.min(devicePixelRatio || 1, 2);
+      if (!mapC || Math.abs(mapS - s) > .01) { mapS = s; mapC = drawMapCanvas(map, Math.min(2, Math.max(.5, s * D))); }
+      const ox = (W - MW * TILE * s) / 2, oy = top + (H - top - bot - MH * TILE * s) / 2, X = x => ox + x * s, Y = y => oy + y * s;
+      c.fillStyle = '#07081a'; c.fillRect(0, 0, W, H);
+      const pad = mapC.pad || 3, sc = mapC.scale;
+      c.drawImage(mapC.cv, pad * TILE * sc, pad * TILE * sc, MW * TILE * sc, MH * TILE * sc, ox, oy, MW * TILE * s, MH * TILE * s);
+      c.fillStyle = 'rgba(8,10,40,.58)'; c.fillRect(ox, oy, MW * TILE * s, MH * TILE * s); // night tint
+      c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(ox, oy, MW * TILE * s, MH * TILE * s);
+      const k = clamp(t / dur, 0, 1), fi = k * (n - 1), i = Math.floor(fi), f = fi - i, A = R[i], B = R[Math.min(n - 1, i + 1)];
+      const jump = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > TILE * 2.5; // vents: break the line
+      // the trail: soft glow + bright core
+      for (const [w, col] of [[9 * Math.max(.6, s), 'rgba(255,210,31,.18)'], [3 * Math.max(.6, s), '#ffd21f']]) {
+        c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(R[0].x), Y(R[0].y));
+        for (let j = 1; j <= i; j++) { if (jump(R[j - 1], R[j])) c.moveTo(X(R[j].x), Y(R[j].y)); else c.lineTo(X(R[j].x), Y(R[j].y)); }
+        if (!jump(A, B)) c.lineTo(X(A.x + (B.x - A.x) * f), Y(A.y + (B.y - A.y) * f)); c.stroke();
+      }
+      // vent jumps: dashed hop
+      c.save(); c.setLineDash([4, 6]); c.strokeStyle = '#9fd0ff'; c.lineWidth = 2; c.beginPath();
+      for (let j = 1; j <= i; j++) if (jump(R[j - 1], R[j])) { c.moveTo(X(R[j - 1].x), Y(R[j - 1].y)); c.lineTo(X(R[j].x), Y(R[j].y)); } c.stroke(); c.restore();
+      // getaway spot
+      if (vanXY) { const pul = 1 + Math.sin(t * 6) * .15; c.fillStyle = G.viaExit ? '#7dff8a' : '#b388ff'; c.strokeStyle = '#000'; c.lineWidth = 2; rr(c, X(vanXY[0]) - 9 * pul, Y(vanXY[1]) - 9 * pul, 18 * pul, 18 * pul, 4); c.fill(); c.stroke(); }
+      // kids (vanish with a candy pop when snatched)
+      const r = Math.max(4, 6 * s);
+      A.k.forEach((kp, j) => {
+        if (kp) { c.fillStyle = '#ff4f8b'; circ(c, X(kp[0]), Y(kp[1]), r); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); return; }
+        let st = 0; while (st < n && R[st].k[j]) st++; const since = (i - st) * .12 / (real / dur); // seconds since snatch (replay time)
+        if (since >= 0 && since < .6) { const q = since / .6; c.save(); c.globalAlpha = 1 - q; drawCandy(c, CANDY_TYPES[j % 4], X(R[Math.max(0, st - 1)].k[j][0]), Y(R[Math.max(0, st - 1)].k[j][1]) - q * 30, 22 * Math.max(.7, s) * (1 + q * .5), q * 6); c.restore(); if (st > lastSteal) { lastSteal = st; once('snatch' + j, () => SFX.tone(700 + j * 60, .07, 'square', .04)); } }
+      });
+      // police: dots with a little torch glow, red when chasing
+      for (const [cx2, cy2, ch] of A.c) { const x = X(cx2), y = Y(cy2); const g = c.createRadialGradient(x, y, 0, x, y, r * 4); g.addColorStop(0, ch ? 'rgba(255,60,60,.45)' : 'rgba(110,160,255,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; circ(c, x, y, r * 4); c.fill(); c.fillStyle = ch ? '#ff2a2a' : '#4d8bff'; circ(c, x, y, r * .9); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.5; c.stroke(); }
+      // you
+      const px = jump(A, B) ? A.x : A.x + (B.x - A.x) * f, py = jump(A, B) ? A.y : A.y + (B.y - A.y) * f;
+      c.save(); c.globalAlpha = A.h ? .45 : 1; drawPerson(c, look, X(px), Y(py) + 6 * Math.max(.5, s), t * 1.5, B.x < A.x ? Math.PI : 0, Math.max(.55, s * .9), k < 1); c.restore();
+      // header: title, clock, speed tag
+      const TS = Math.min(46, W / 13); c.save(); c.translate(W / 2, top * .45 + 4); c.rotate(-.04); ransom(c, 'GETAWAY REPLAY', TS); c.restore();
+      const secs = Math.round(k * real), clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+      c.font = `700 ${Math.round(clamp(W / 50, 13, 17))}px Rubik`; c.textAlign = 'left'; c.textBaseline = 'middle';
+      c.fillStyle = '#000c'; rr(c, ox, H - bot + 10, 150, 32, 6); c.fill(); c.fillStyle = '#ffd21f'; c.fillText(`⏱ ${clock}  ▶▶ x${Math.round(real / dur)}`, ox + 12, H - bot + 26);
+      c.textAlign = 'right'; c.fillStyle = '#e8eaffaa'; c.fillText('Tap to skip', ox + MW * TILE * s, H - bot + 26);
+      if (k >= 1) { const e = t - dur; once('end', () => SFX.tone(660, .25, 'triangle', .07, 300)); c.save(); c.globalAlpha = clamp(e / .2, 0, 1); const gs = Math.min(40, W / 16), gw = gs * 5.2; c.translate(clamp(X(px), gw / 2 + 8, W - gw / 2 - 8), clamp(Y(py) - 40, top + gs, H - bot - gs)); c.rotate(-.08); ransom(c, G.viaExit ? 'DOWN THE HATCH!' : 'GOT AWAY!', gs); c.restore(); if (e > HOLD) next(); }
+      const v = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .8); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
+    }, '', 999);
+    $('scv').onclick = () => next(); // tap: straight to the stash
   },
   van() {
     if (G.tut) return this.tutDone();
