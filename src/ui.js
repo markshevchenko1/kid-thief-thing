@@ -295,10 +295,15 @@ function drawUpIcon(c, id, t) {
 const LOGO = 'KID THIEF';
 function buildLogo() {
   const fonts = ['Anton', 'Bangers', 'Archivo Black', 'Permanent Marker'], styles = [['#f3efe4', '#111'], ['#111', '#f3efe4'], ['#c8102e', '#fff'], ['#ffe66d', '#111']];
-  $('logo').innerHTML = [...LOGO].map((ch, i) => { if (ch === ' ') return '<i class="sp"></i>'; const [bg, fg] = styles[(i * 3 + 1) % 4]; return `<i style="background:${bg};color:${fg};font-family:'${fonts[(i * 5) % 4]}';transform:rotate(${((i * 37) % 17) - 8}deg) translateY(${((i * 13) % 9) - 4}px)">${ch}</i>`; }).join('');
+  $('logo').innerHTML = [...LOGO].map((ch, i) => { if (ch === ' ') return '<i class="sp"></i>'; const [bg, fg] = styles[(i * 3 + 1) % 4]; return `<i style="--k:${i};background:${bg};color:${fg};font-family:'${fonts[(i * 5) % 4]}';transform:rotate(${((i * 37) % 17) - 8}deg) translateY(${((i * 13) % 9) - 4}px)">${ch}</i>`; }).join('');
 }
 const menuItems = [...document.querySelectorAll('.mi')]; let menuSel = 0;
-function setSel(i) { menuSel = (i + menuItems.length) % menuItems.length; menuItems.forEach((m, j) => m.classList.toggle('sel', j === menuSel)); const d = $('mdesc'); d.style.opacity = 0; setTimeout(() => { d.textContent = menuItems[menuSel].dataset.d; d.style.opacity = 1; }, 90); }
+function setSel(i) {
+  menuSel = (i + menuItems.length) % menuItems.length; menuItems.forEach((m, j) => m.classList.toggle('sel', j === menuSel));
+  const m = menuItems[menuSel], d = $('mdesc'), r = m.getBoundingClientRect();
+  MS.flash = performance.now() / 1000; MS.fx = r.left + r.width / 2; MS.fy = r.top + r.height / 2;
+  d.innerHTML = `<b>${m.textContent}</b><span>${m.dataset.d}</span>`; d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop');
+}
 let wiping = false;
 function wipe(fn) { if (wiping) { setTimeout(fn, 60); return; } wiping = true; const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); setTimeout(fn, 230); setTimeout(() => { w.classList.remove('go'); wiping = false; }, 560); }
 menuItems.forEach((m, i) => { m.onpointerenter = e => { if (e.pointerType === 'mouse' && menuSel !== i) { setSel(i); SFX.click(); } }; m.onfocus = () => { if (menuSel !== i) setSel(i); }; m.onclick = () => { SFX.init(); if (menuSel !== i) setSel(i); m.animate([{ filter: 'brightness(2)' }, { filter: 'none' }], 250); if (m.dataset.go === 'howto') return startTutorial(); if (m.dataset.go === 'sel' && !SAVE.tutDone) return startTutorial(); UI.go(m.dataset.go); }; });
@@ -312,6 +317,11 @@ function menuScene(W, H) { // precompute skyline, stars, windows for this size
   MS.w = W; MS.h = H; MS.stars = Array.from({ length: 140 }, (_, i) => [hsh(i, 1) * W, hsh(i, 2) * H * .6, hsh(i, 3) * 1.6 + .3, hsh(i, 4) * 6]);
   const layer = (n, minH, maxH, seed) => { const b = []; let x = -20; while (x < W + 40) { const w = 30 + hsh(x | 0, seed) * 70, hh = minH + hsh(x | 0, seed + 1) * (maxH - minH); const win = []; for (let wy = 10; wy < hh - 10; wy += 14) for (let wx = 6; wx < w - 8; wx += 12) if (hsh(x + wx, wy + seed) < .22) win.push([wx, wy, hsh(wx + x, wy, 9) < .1]); b.push({ x, w, h: hh, win, ant: hsh(x | 0, seed + 3) < .2 }); x += w + 2 + hsh(x | 0, seed + 2) * 8; } return b; };
   MS.far = layer(0, H * .18, H * .42, 11); MS.near = layer(0, H * .1, H * .3, 23);
+  // halftone dots for the red slab, drawn once (dots grow toward the bottom-left)
+  const D = Math.min(devicePixelRatio || 1, 2), ht = MS.ht || (MS.ht = document.createElement('canvas')); ht.width = Math.round(W * D); ht.height = Math.round(H * D);
+  const h = ht.getContext('2d'); h.setTransform(D, 0, 0, D, 0, 0); h.fillStyle = '#000';
+  for (let y = 0, r = 0; y < H + 14; y += 11, r++) for (let x = (r % 2) * 5.5; x < W + 14; x += 11) { const k = Math.max(0, Math.min(1, (y / H) * .9 + (1 - x / W) * .5 - .45)); if (k > .03) { h.beginPath(); h.arc(x, y, k * 5.2, 0, 6.283); h.fill(); } }
+  MS.shards = Array.from({ length: 9 }, (_, i) => ({ x: hsh(i, 31), y: hsh(i, 32), s: 10 + hsh(i, 33) * 26, v: .3 + hsh(i, 34), r: hsh(i, 35) * 6 }));
 }
 function drawMenuArt(t) {
   const cv = $('menuArt'), D = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
@@ -338,9 +348,30 @@ function drawMenuArt(t) {
   city(MS.far, H * .86, '#0a0d1d', '#ffd26a40', 0); city(MS.near, H * .95, '#05060d', '#ffd26a99', 0);
   // fog
   for (let i = 0; i < 3; i++) { const fx = ((t * (10 + i * 6) + i * W / 3) % (W * 1.6)) - W * .3; g = c.createRadialGradient(fx, H * (.82 + i * .05), 10, fx, H * (.82 + i * .05), W * .4); g.addColorStop(0, 'rgba(120,110,170,.12)'); g.addColorStop(1, 'rgba(120,110,170,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
-  // rooftop ledge + the thief silhouette
-  const port = W / H < .8, S = Math.min(W, H) / (port ? 80 : 85), lx = port ? W * .34 : W * .26, ly = port ? H * .5 : H * .9;
-  c.fillStyle = '#020306'; c.fillRect(0, ly, port ? W * .42 : W * .5, port ? 26 : H); c.fillStyle = '#11131f'; c.fillRect(0, ly, port ? W * .42 : W * .5, 3);
+  const port = W / H < .8;
+  // ---- bold comic layer: red slab, spinning burst, halftone, shards ----
+  if (!MS.last || t - MS.last > .4) MS.t0 = t; MS.last = t;
+  const intro = Math.min(1, (t - MS.t0) / .45), ein = 1 - Math.pow(1 - intro, 3), slide = (1 - ein) * -W * .7;
+  const tab = port && W / H > .6, slab = port ? [[0, H * .15], [W, H * .06], [W, H * .38], [0, tab ? H * .78 : H * .68]] : [[0, 0], [W * .52, 0], [W * .4, H], [0, H]];
+  const path = (pts, dx) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x + dx, y) : c.moveTo(x + dx, y)); c.closePath(); };
+  c.save(); c.translate(port ? 0 : 14, port ? 12 : 0); path(slab, slide); c.fillStyle = '#000'; c.fill(); c.restore(); // hard black drop shadow
+  c.save(); path(slab, slide); c.fillStyle = '#e3001b'; c.fill(); c.clip();
+  g = c.createLinearGradient(0, 0, W * .5, H); g.addColorStop(0, 'rgba(255,90,90,.35)'); g.addColorStop(1, 'rgba(60,0,10,.45)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const bx0 = port ? W * .32 : W * .22, by0 = port ? H * (tab ? .5 : .4) : H * .55; // spinning rays behind the thief
+  c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); for (let i = 0; i < 16; i++) { const a = t * .12 + i * Math.PI / 8, R = Math.max(W, H) * 1.5; c.moveTo(bx0, by0); c.lineTo(bx0 + Math.cos(a) * R, by0 + Math.sin(a) * R); c.lineTo(bx0 + Math.cos(a + .1) * R, by0 + Math.sin(a + .1) * R); c.closePath(); } c.fill();
+  c.globalAlpha = .3; c.drawImage(MS.ht, slide, 0, W, H); c.globalAlpha = 1;
+  c.restore();
+  c.save(); path(slab, slide); c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke(); c.restore();
+  // floating black shards
+  for (const sh of MS.shards) { const x = ((sh.x * W + t * 14 * sh.v) % (W + 80)) - 40, y = sh.y * H + Math.sin(t * sh.v + sh.r) * 10, a = t * sh.v * .6 + sh.r;
+    c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(0, -sh.s); c.lineTo(sh.s * .7, sh.s * .6); c.lineTo(-sh.s * .5, sh.s * .3); c.closePath(); c.fillStyle = '#000'; c.fill(); c.lineWidth = 2; c.strokeStyle = sh.r > 3 ? '#e3001b' : '#fff'; c.stroke(); c.restore(); }
+  // speed-line flash when you pick a menu item
+  if (MS.flash != null) { const ft = performance.now() / 1000 - MS.flash; if (ft < .35) { const a = 1 - ft / .35; c.save(); c.globalAlpha = a * .8; c.fillStyle = '#fff'; c.beginPath();
+    for (let i = 0; i < 26; i++) { const an = i * .2417 * 6.283 + MS.flash * 7, r0 = 50 + ft * 260, r1 = r0 + 60 + hsh(i, 7) * 160, w = .02; c.moveTo(MS.fx + Math.cos(an) * r0, MS.fy + Math.sin(an) * r0); c.lineTo(MS.fx + Math.cos(an - w) * r1, MS.fy + Math.sin(an - w) * r1); c.lineTo(MS.fx + Math.cos(an + w) * r1, MS.fy + Math.sin(an + w) * r1); c.closePath(); }
+    c.fill(); c.restore(); } }
+  // rooftop ledge + the thief cut-out
+  const S = Math.min(W, H) / (port ? 68 : 74), lx = (port ? W * .3 : W * .22) + slide, ly = port ? (tab ? H * .66 : H * .53) : H * .93;
+  c.fillStyle = '#020306'; c.fillRect(0, ly, port ? W * .42 : W * .42, port ? 26 : H); c.fillStyle = '#fff'; c.fillRect(0, ly, port ? W * .42 : W * .42, 3);
   const ch = CHARS.find(x => x.id === SAVE.eq.char) || CHARS[0];
   const sil = Object.assign({}, ch.look, { skin: '#07080e', hair: '#07080e', shirt: '#07080e', pants: '#07080e', stripe: null, hatC: '#07080e', pom: '#07080e', glove: '#07080e', cape: ch.look.cape ? '#07080e' : null, sack: false, ghost: false, mask: '#07080e', vest: null, badge: false });
   c.save(); c.translate(lx, ly); c.scale(S, S); const bob = Math.sin(t * 1.6) * .4;
@@ -352,27 +383,27 @@ function drawMenuArt(t) {
   const oc = MS.oc || (MS.oc = document.createElement('canvas')), os = S * D, ow = Math.ceil(60 * os), ohh = Math.ceil(60 * os);
   if (oc.width !== ow) { oc.width = ow; oc.height = ohh; }
   const o = oc.getContext('2d'); o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, ow, ohh); o.globalCompositeOperation = 'source-over';
-  o.setTransform(os, 0, 0, os, 30 * os, 52 * os); drawPerson(o, Object.assign({}, ch.look, { sack: false, ghost: false, cry: false }), 0, 0, t, Math.PI / 2 + .55, 1, false);
+  o.setTransform(os, 0, 0, os, 30 * os, 52 * os); drawPerson(o, Object.assign({}, ch.look, { sack: false, ghost: false, cry: false, noShadow: true }), 0, 0, t, Math.PI / 2 + .55, 1, false);
   o.setTransform(1, 0, 0, 1, 0, 0);
   // keep a full-colour copy, so you can see who you're playing as
   const cc = MS.cc || (MS.cc = document.createElement('canvas')); if (cc.width !== ow || cc.height !== ohh) { cc.width = ow; cc.height = ohh; }
   const k = cc.getContext('2d'); k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, ow, ohh); k.drawImage(oc, 0, 0);
-  k.globalCompositeOperation = 'source-atop'; k.fillStyle = 'rgba(14,18,52,.32)'; k.fillRect(0, 0, ow, ohh); // moonlit tint
+  k.globalCompositeOperation = 'source-atop'; k.fillStyle = 'rgba(14,18,52,.12)'; k.fillRect(0, 0, ow, ohh); // moonlit tint
   const mg = k.createLinearGradient(ow, 0, 0, ohh); mg.addColorStop(0, 'rgba(160,180,255,.28)'); mg.addColorStop(.5, 'rgba(0,0,0,0)'); k.fillStyle = mg; k.fillRect(0, 0, ow, ohh); k.globalCompositeOperation = 'source-over';
   o.globalCompositeOperation = 'source-in';
   c.save(); c.setTransform(D, 0, 0, D, 0, 0); const px = lx - 30 * S, py = ly - 52 * S + bob * S;
-  o.fillStyle = '#7d8aff'; o.fillRect(0, 0, ow, ohh); c.globalAlpha = .85; c.drawImage(oc, px + 1.6, py - 1.6, ow / D, ohh / D);
-  c.globalAlpha = 1; c.drawImage(cc, px, py, ow / D, ohh / D); c.restore();
+  o.fillStyle = '#000'; o.fillRect(0, 0, ow, ohh); c.drawImage(oc, px + 10, py + 8, ow / D, ohh / D); // comic drop shadow
+  o.fillStyle = '#fff'; o.fillRect(0, 0, ow, ohh); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.drawImage(oc, px + Math.cos(a) * 4, py + Math.sin(a) * 4, ow / D, ohh / D); } // sticker outline
+  c.drawImage(cc, px, py, ow / D, ohh / D); c.restore();
   // name tag on the ledge: who you're playing as
-  { const nm = ch.name.toUpperCase(), fsz = Math.max(13, Math.min(22, S * 3.4)), tx = port ? lx - 8 * S : lx + 30 * S, ty = port ? ly - 2 * S + fsz * .2 : ly - 26 * S;
+  { const nm = ch.name.toUpperCase(), fsz = Math.max(13, Math.min(22, S * 3.4)), tx = port ? lx - 8 * S : lx + 12 * S, ty = port ? ly - 2 * S + fsz * .2 : ly - 6 * S;
     c.save(); c.font = `${fsz}px Bangers, Anton, sans-serif`; const w = c.measureText(nm).width + fsz * 1.2, h = fsz * 1.75;
     c.translate(Math.max(8 + w / 2, Math.min(W - w / 2 - 8, tx)), ty); c.rotate(-.04);
-    c.fillStyle = '#000'; c.fillRect(-w / 2 + 4, 4, w, h); c.fillStyle = '#ffd21f'; c.fillRect(-w / 2, 0, w, h);
-    c.fillStyle = '#c8102e'; c.font = `${fsz * .55}px Bangers, Anton, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText('PLAYING AS', 0, fsz * .12);
-    c.fillStyle = '#111'; c.font = `${fsz}px Bangers, Anton, sans-serif`; c.fillText(nm, 0, fsz * .62);
-    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-fsz * .9, -fsz * .3, fsz * 1.8, fsz * .5); c.restore(); }
+    c.fillStyle = '#e3001b'; c.fillRect(-w / 2 + 5, 5, w, h); c.fillStyle = '#fff'; c.fillRect(-w / 2 - 3, -3, w + 6, h + 6); c.fillStyle = '#0b0b0f'; c.fillRect(-w / 2, 0, w, h);
+    c.fillStyle = '#e3001b'; c.font = `${fsz * .55}px Bangers, Anton, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText('PLAYING AS', 0, fsz * .12);
+    c.fillStyle = '#fff'; c.font = `${fsz}px Bangers, Anton, sans-serif`; c.fillText(nm, 0, fsz * .62); c.restore(); }
   // vignette
-  g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.65)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
 }
 
 function startTutorial() { SFX.init(); wipe(() => { startLevel(-1, 0); UI.cur = 'game'; }); }
