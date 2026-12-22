@@ -745,16 +745,15 @@ const Scenes = {
       const bx = cx + 285 * S, bj = t > T_DIVE + .6 ? Math.abs(Math.sin(t * 6)) * 10 * S : 0;
       drawPerson(c, t > T_DIVE + .6 ? bossCheer : BOSS, bx, fy - bj, t, Math.PI, K * 1.05, false);
       // ----- van or manhole -----
-      let vanX = cx - 230 * S;
+      let vanX = cx - 208 * S;
       if (!viaExit) {
-        vanX = t < .5 ? -260 * S : t < 1.1 ? -260 * S + (cx - 230 * S + 260 * S) * easeOut((t - .5) / .6) : cx - 230 * S;
-        const tilt = t > 1.05 && t < 1.35 ? Math.sin((t - 1.05) / .3 * Math.PI) * .06 : 0;
-        c.save(); c.translate(vanX, fy - 2 * S); c.rotate(tilt); c.scale(S * 1.5, S * 1.5);
-        rr(c, -70, -62, 140, 58, 10); fs(c, '#7b2ff7', '#000', 4); rr(c, 32, -56, 32, 26, 6); fs(c, '#9fd8ff', '#000', 3);
-        const doorO = clamp((t - 1.25) / .2, 0, 1); c.fillStyle = '#120a1c'; c.fillRect(-42, -56, 32 * doorO, 50);
-        c.fillStyle = '#fff'; c.font = '17px Bangers'; c.textAlign = 'center'; c.fillText('TOTALLY NOT', 0, -38); c.fillText('CANDY CO.', 0, -20); drawCandy(c, 'wrap', -56, -30, 22);
-        c.fillStyle = '#ffe9a6'; rr(c, 64, -24, 8, 9, 3); c.fill();
-        const spin = t < 1.1 ? t * 30 : 33; for (const wx of [-42, 42]) { circ(c, wx, -2, 15); fs(c, '#222', '#000', 3); c.save(); c.translate(wx, -2); c.rotate(spin); c.fillStyle = '#aaa'; c.fillRect(-7, -1.5, 14, 3); c.fillRect(-1.5, -7, 3, 14); c.restore(); }
+        vanX = t < .5 ? -260 * S : t < 1.1 ? -260 * S + (cx - 208 * S + 260 * S) * easeOut((t - .5) / .6) : cx - 208 * S;
+        // drives in, brakes hard (nose dips, tail lights flare), rocks back on its springs, then the side door rolls open
+        const br = clamp((t - .72) / .2, 0, 1) * (1 - clamp((t - 1.1) / .1, 0, 1)), rock = t > 1.1 ? Math.exp(-(t - 1.1) * 4.2) * Math.cos((t - 1.1) * 17) : 0;
+        const hop1 = t > 1.35 ? Math.exp(-(t - 1.35) * 6) * Math.sin((t - 1.35) * 20) * 2.4 : 0, dist0 = (vanX - (cx - 208 * S)) / (S * 1.45);
+        c.save(); c.translate(vanX, fy + 2 * S); c.scale(S * 1.45, S * 1.45);
+        drawVanSide(c, { t, spin: dist0 / 12.8, door: easeOut(clamp((t - 1.18) / .28, 0, 1)), pitch: br * .045 - rock * .035, drop: br * 1.5 + rock * 1.6 - hop1, brake: Math.max(br, t > 1.1 ? .35 : 0), shake: t < 1.1 ? .5 : .16, lights: t < T_DIVE ? 1 : .8 });
+        if (t > 1.1) for (let i = 0; i < 3; i++) { const q = (t * .55 + i / 3) % 1; c.fillStyle = `rgba(205,200,225,${.22 * (1 - q)})`; circ(c, -78 - q * 24, -12 - q * 20, 3 + q * 8); c.fill(); }
         c.restore();
         if (t > .9 && t < 1.8) for (let i = 0; i < 5; i++) { const q = clamp((t - .9) / .9, 0, 1); c.fillStyle = `rgba(210,210,220,${.45 * (1 - q)})`; circ(c, vanX - (60 + i * 30) * S * (.5 + q), fy - 8 * S - i * 4 * S - q * 20 * S, (10 + i * 5 + q * 20) * S); c.fill(); }
         if (t > .95 && t < 1.25) { c.strokeStyle = '#000a'; c.lineWidth = 4 * S; c.beginPath(); c.moveTo(vanX - 200 * S, fy + 1); c.lineTo(vanX - 40 * S, fy + 1); c.stroke(); }

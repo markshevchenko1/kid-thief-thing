@@ -181,10 +181,11 @@ function startLevel(mi, diff, entry = 'front') {
   const ch = CHARS.find(c => c.id === SAVE.eq.char) || CHARS[0];
   const up = SAVE.up, S = diff * .6 + Math.max(0, mi - 1) * .35;
   const g = map.grid.map(r => [...r]);
+  const plants = [];
   G = {
-    mi, diff, map, th, grid: g, S, ch, t: 0, over: null, overT: 0, stolen: 0, kids: [], cops: [], hides: [], wps: [], parts: [], floats: [], items: [], decoys: [],
+    plants, mi, diff, map, th, grid: g, S, ch, t: 0, over: null, overT: 0, stolen: 0, kids: [], cops: [], hides: [], wps: [], parts: [], floats: [], items: [], decoys: [],
     policeIn: false, alertT: 0, backupT: -1, vanT: -1, vanArr: 0, blackT: 0, shake: 0, flash: 0, slow: 1, chasedT: 0, rustleA: 0,
-    abCd: 0, pr: drawMapCanvas(map, Math.min(3, Math.max(2, Math.ceil(ZOOM * DPR)))),
+    abCd: 0, pr: drawMapCanvas(map, Math.min(3, Math.max(2, Math.ceil(ZOOM * DPR))), plants),
     mods: {
       speed: 1 + up.speed * .04 + (ch.mods.speed || 0), reach: 1 + up.reach * .12 + (ch.mods.reach || 0),
       reward: 1 + up.reward * .1 + (ch.mods.reward || 0), stealth: 1 - up.stealth * .05 - (ch.mods.stealth || 0),
@@ -814,6 +815,7 @@ function render() {
   const t = G.t;
   // animated water shimmer
   if (G.th.W === 'pool' || G.th.W === 'pond' || G.th.W === 'fountain') { ctx.save(); ctx.globalAlpha = .35; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W' && (x + y) % 2 === 0) { const ox = Math.sin(t * 1.5 + x + y) * 4; ctx.beginPath(); ctx.moveTo(x * TILE + 6 + ox, y * TILE + 14); ctx.quadraticCurveTo(x * TILE + 12 + ox, y * TILE + 10, x * TILE + 18 + ox, y * TILE + 14); ctx.stroke(); } ctx.restore(); }
+  drawPlants(t);
   // vents: pulse when you're near
   for (const c of G.cops) if (c.state === 'seal' && c.sealJob && c.sealJob.t >= 0) { const J = c.sealJob, k = Math.min(1, J.t / J.dur); drawTape(J.x, J.y, k); ctx.save(); ctx.fillStyle = '#000b'; circ(ctx, J.x, J.y - 52, 13); ctx.fill(); ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(J.x, J.y - 52, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); }
   for (const v of G.vents) for (const e of [v.a, v.b]) { if (v.sealed) { drawTape(e[0], e[1], 1); continue; } const d = dist(p.x, p.y, e[0], e[1]); if (d < 130 && !p.crawl) { ctx.save(); ctx.globalAlpha = (1 - d / 130) * (.5 + .3 * Math.sin(t * 5)); ctx.strokeStyle = p.ventCd > 0 ? '#888' : '#9fd0ff'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]); ctx.strokeRect(e[0] - 15, e[1] - 13, 30, 26); ctx.restore(); } }
@@ -847,13 +849,14 @@ function render() {
   drawScent();
   // vision cones
   for (const c of G.cops) if (c.enterDelay <= 0 || c.enterDelay === undefined) drawCone(c);
+  drawCastShadows();
   // entities sorted
   const ents = [];
   for (const k of G.kids) ents.push({ y: k.y, f: () => drawKid(ctx, k, t, SAVE.eq.cry) });
   for (const c of G.cops) if (!(c.enterDelay > 0)) ents.push({ y: c.y, f: () => swimDraw(c, () => drawCopEnt(c)) });
   if (G.dog && !(G.dog.wait > 0)) ents.push({ y: G.dog.y, f: () => drawDogEnt(G.dog) });
   for (const d of G.decoys) ents.push({ y: d.y, f: () => { ctx.save(); ctx.globalAlpha = .85; drawPerson(ctx, d.look, d.x, d.y, t, d.face, 1.12, true); ctx.restore(); } });
-  if (p.hidden && G.over !== 'win') ents.push({ y: p.hidden.h.y + 20, f: () => { const h = p.hidden.h; ctx.save(); ctx.globalAlpha = .5; drawPerson(ctx, G.ch.look, p.x, p.y, t, p.face, 1.12, p.moving); ctx.restore(); ctx.save(); const w = p.moving || p.hidden.rustled ? Math.sin(t * 40) * 1.5 : 0; ctx.translate(w, 0); ctx.globalAlpha = .8; drawHide(ctx, h.kind, h.tx * TILE, h.ty * TILE, h.tx, h.ty); ctx.restore(); } });
+  if (p.hidden && G.over !== 'win') ents.push({ y: p.hidden.h.y + 20, f: () => { const h = p.hidden.h; ctx.save(); ctx.globalAlpha = .5; drawPerson(ctx, G.ch.look, p.x, p.y, t, p.face, 1.12, p.moving); ctx.restore(); ctx.save(); const w = p.moving || p.hidden.rustled ? Math.sin(t * 40) * 1.5 : 0; ctx.translate(w, 0); ctx.globalAlpha = .8; if (h.kind === 'bush') drawPlant(ctx, { kind: 'bush', x: h.tx * TILE, y: h.ty * TILE, s: hsh(h.tx, h.ty) }, t, Math.min(3, G.pr.scale), p.moving || p.hidden.rustled ? 1 : .15); else drawHide(ctx, h.kind, h.tx * TILE, h.ty * TILE, h.tx, h.ty); ctx.restore(); } });
   if (p.crawl && p.crawl.phase === 'in' && G.over !== 'win') ents.push({ y: p.y, f: () => drawClimb(p, t) });
   const EI = G.intro && G.intro.mode === 'enter' ? G.intro : null;
   if (EI && EI.kind !== 'van') ents.push({ y: EI.at[1], f: () => drawEmerge(EI, t) });
