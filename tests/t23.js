@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   await p.goto('file://' + require("path").resolve(__dirname, "../index.html") + ''); await p.waitForTimeout(700);
   await p.evaluate(() => KT.UI.goNow ? KT.UI.goNow('settings') : KT.UI.go('settings')); await p.waitForTimeout(900);
   await p.screenshot({ path: '/home/claude/shots/set1.png', fullPage: true });
-  await p.click('#abEditGo'); await p.waitForTimeout(300);
+  await p.click('[data-tab="controls"]'); await p.click('#abEditGo'); await p.waitForTimeout(300);
   const r = await p.$eval('#aeBtn', e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.mouse.move(400, 500, { steps: 10 }); await p.mouse.move(150, 600, { steps: 10 }); await p.mouse.up();
   await p.$eval('#aeSize', e => { e.value = 120; e.dispatchEvent(new Event('input')); });
