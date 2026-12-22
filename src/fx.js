@@ -31,22 +31,21 @@ const FX = {
       if (this.slow >= 2 && this.q < 2) { this.q++; this.slow = 0; }
       else if (this.slow >= 6 && this.q >= 2) { SAVE.fx = false; persist(); this.show(false); toast('Lighting off for smoother play (Settings)'); } }
   },
-  level() { // precompute static lamps with shadows for this map
+  level() { // precompute static lamps for this map. Lamps only glow: the sun shadows in scenery.js are the only shadows on the floor
     const L = LIGHTS[G.map.theme] || LIGHTS.park, lamps = [], wps = G.wps.slice(0, 18);
-    for (let i = 0; i < wps.length && lamps.length < L.n; i += 2) { const w = wps[i]; if (lamps.some(l => dist(l.x, l.y, w.x, w.y) < 150)) continue; lamps.push({ x: w.x, y: w.y, r: L.r, col: L.lamp, ph: Math.random() * 6, poly: lightPoly(w.x, w.y, L.r, 0, Math.PI, 72) }); }
+    for (let i = 0; i < wps.length && lamps.length < L.n; i += 2) { const w = wps[i]; if (lamps.some(l => dist(l.x, l.y, w.x, w.y) < 150)) continue; lamps.push({ x: w.x, y: w.y, r: L.r, col: L.lamp, ph: Math.random() * 6 }); }
     G.lamps = lamps; G.lightCfg = L;
     // bake everything that never moves (lamps + water glow) into one small world-space light layer
-    const k = .45, sc = document.createElement('canvas'); sc.width = Math.ceil(MW * TILE * k); sc.height = Math.ceil(MH * TILE * k);
+    const k = .3, sc = document.createElement('canvas'); sc.width = Math.ceil(MW * TILE * k); sc.height = Math.ceil(MH * TILE * k);
     const c = sc.getContext('2d'); c.globalCompositeOperation = 'lighter'; c.scale(k, k);
-    // each lamp is baked from 7 points on its bulb: shadows start sharp at the object and get softer further away
-    for (const l of lamps) for (let i = 0; i < 7; i++) { const a = i * 1.047, o = i ? 5 : 0, x = l.x + Math.cos(a) * o, y = l.y + Math.sin(a) * o; paintLight(c, lightPoly(x, y, l.r, 0, Math.PI, 150), x, y, l.r, l.col, .62 / 7); }
+    for (const l of lamps) paintLight(c, null, l.x, l.y, l.r, l.col, .55);
     const th = G.th.W;
     if (th) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W') {
       if (th === 'pool' || th === 'fountain' || th === 'pond') { c.fillStyle = 'rgba(60,190,255,.24)'; c.fillRect(x * TILE - 6, y * TILE - 6, TILE + 12, TILE + 12); }
       else if (th === 'screen') { c.fillStyle = 'rgba(255,240,200,.5)'; c.fillRect(x * TILE, y * TILE, TILE, TILE * 3); }
     }
     if (th === 'screen') { const g = c.createLinearGradient(0, TILE, 0, TILE * 9); g.addColorStop(0, 'rgba(255,235,190,.45)'); g.addColorStop(1, 'rgba(255,235,190,0)'); c.fillStyle = g; c.fillRect(TILE, TILE, (MW - 2) * TILE, TILE * 8); }
-    G.staticLight = sc; bakeShade();
+    G.staticLight = sc;
   },
   frame() {
     const c = ctx, W = VW, H = VH;
@@ -93,10 +92,7 @@ function drawLightmap(c, s) {
   if (G.staticLight) { c.globalAlpha = .97 + Math.sin(t * 7) * .03; c.drawImage(G.staticLight, 0, 0, MW * TILE, MH * TILE); c.globalAlpha = 1; }
   const q = SHQ();
   if (!p.hidden && seen(p.x, p.y, 150)) {
-    let poly = null;
-    if (q === 'high') poly = lightPoly(p.x, p.y - 8, 150, 0, Math.PI, 28);
-    else if (q === 'low') { const pc = G.pLP; if (!pc || Math.abs(pc.x - p.x) > 6 || Math.abs(pc.y - p.y) > 6) G.pLP = { x: p.x, y: p.y, poly: lightPoly(p.x, p.y - 8, 150, 0, Math.PI, 12) }; poly = G.pLP.poly; }
-    paintLight(c, poly, p.x, p.y - 8, 150, [255, 230, 200], (p.invis > 0 ? .15 : .42) * (1 - .65 * (p.shadeK || 0)));
+    paintLight(c, null, p.x, p.y - 8, 150, [255, 230, 200], (p.invis > 0 ? .15 : .42) * (1 - .65 * (p.shadeK || 0)));
   }
   for (const k of G.kids) if (!k.stolen && seen(k.x, k.y, 50)) paintLight(c, null, k.x, k.y - 16, 46 + Math.sin(t * 4 + k.ph) * 6, [255, 120, 200], .5);
   for (const cop of G.cops) {

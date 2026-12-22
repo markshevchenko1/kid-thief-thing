@@ -183,7 +183,7 @@ function startLevel(mi, diff, entry = 'front') {
   const g = map.grid.map(r => [...r]);
   const plants = [];
   G = {
-    plants, mi, diff, map, th, grid: g, S, ch, t: 0, over: null, overT: 0, stolen: 0, kids: [], cops: [], hides: [], wps: [], parts: [], floats: [], items: [], decoys: [],
+    plants, shade: null, mi, diff, map, th, grid: g, S, ch, t: 0, over: null, overT: 0, stolen: 0, kids: [], cops: [], hides: [], wps: [], parts: [], floats: [], items: [], decoys: [],
     policeIn: false, alertT: 0, backupT: -1, vanT: -1, vanArr: 0, blackT: 0, shake: 0, flash: 0, slow: 1, chasedT: 0, rustleA: 0,
     abCd: 0, pr: drawMapCanvas(map, Math.min(3, Math.max(2, Math.ceil(ZOOM * DPR))), plants),
     mods: {
@@ -192,6 +192,7 @@ function startLevel(mi, diff, entry = 'front') {
       hide: 1 + up.hide * .1 + (ch.mods.hide || 0), hideCd: 10 - (ch.mods.hideCd || 0), cd: 1 - up.cd * .06, backup: 10 + (ch.mods.backup || 0),
     },
   };
+  G.shade = plants.shade;
   G.mini = drawMapCanvas(map, .6); // sharp enough for the big (tapped) mini-map
   G.cop = { // brain stats grow with S
     // harder = fewer extra bodies, but each officer sees further/wider, runs a bit faster and re-plans paths quicker
@@ -314,7 +315,7 @@ function canSee(c, x, y, ignoreHide) {
   if (c.stun > 0 || c.blind > 0) return false;
   if (!ignoreHide && (p.hidden || p.invis > 0 || (p.crawl && p.crawl.phase === 'tunnel'))) return false;
   const d = dist(c.x, c.y, x, y);
-  const R = G.cop.viewR * G.mods.stealth * (G.blackT > 0 ? .4 : 1) * (c.eatT > 0 ? .6 : 1) * (p.disg && !G.exposed && c.state !== 'chase' && x === p.x ? .65 : 1) * (p.shade && c.state !== 'chase' && x === p.x ? SHADE_RANGE : 1);
+  const R = G.cop.viewR * G.mods.stealth * (G.blackT > 0 ? .4 : 1) * (c.eatT > 0 ? .6 : 1) * (p.disg && !G.exposed && c.state !== 'chase' && x === p.x ? .65 : 1) * (p.shade && x === p.x ? (c.state === 'chase' ? SHADE_CHASE : SHADE_RANGE) : 1);
   if (d < G.cop.near * (G.blackT > 0 ? .5 : 1) && los(c.x, c.y, x, y)) return true;
   if (d > R) return false;
   const a = Math.atan2(y - c.y, x - c.x); let da = Math.abs(((a - c.face + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
@@ -564,7 +565,7 @@ function update(dt) {
     if (p.moving && Math.random() < dt * 12) G.parts.push({ x: p.x + rnd(-12, 12), y: p.y + rnd(-14, 4), vx: rnd(-30, 30), vy: rnd(-50, -15), g: 120, life: .5, max: .5, col: G.th.H === 'bush' ? '#4caf50' : '#bbb', s: 2.5, k: 'dot' });
   } else {
     const reach = 30 * G.mods.reach * (p.swim || p.crawl || G.swap ? 0 : 1);
-    for (const k of G.kids) if (!k.stolen && !k.noCandy && dist(k.x, k.y - 6, p.x, p.y) < reach && !(G.tut && G.tut.step < 6 && G.stolen >= 1)) steal(k);
+    for (const k of G.kids) if (!k.stolen && !k.noCandy && dist(k.x, k.y - 6, p.x, p.y) < reach && !(G.tut && G.tut.step < TUT_SNATCH2 && G.stolen >= 1)) steal(k);
     const atExit = (G.exit2 && dist(p.x, p.y, G.exit2.x, G.exit2.y) < 24); G.viaExit = atExit && dist(p.x, p.y, G.van.x, G.van.y) >= 26;
     if (G.vanT > 0 && G.vanArr >= 1 && (dist(p.x, p.y, G.van.x, G.van.y) < 26 || atExit)) { if (!G.hot) escaped(); else if (G.t - (G.vanNag || -9) > 1.5) { G.vanNag = G.t; G.floats.push({ x: p.x, y: p.y - 46, txt: 'LOSE THE COPS FIRST!', col: '#ff4040', life: 1.3, big: 1 }); SFX.horn(); } }
   }
@@ -1037,20 +1038,23 @@ const TUT_STEPS = [
   { say: 'Walk into the kid to <em>snatch their candy!</em>', tag: 'SNATCH!' },
   { say: 'A cop is coming! Run into the <em>BUSH</em> to hide.', tag: 'HIDE HERE', danger: true },
   { say: '<em>Keep still</em> inside the bush. Moving makes it rustle. Wait for the cop to give up.', tag: 'STAY STILL' },
-  { say: 'He lost you! Vents are <em>secret tunnels</em>. Step on the <em>VENT GRATE</em> to crawl across the map.', tag: 'VENT' },
+  { say: '<em>Shadows hide you too!</em> Stand in the <em>shadow of the tree</em>.', tag: 'STAND IN THE SHADOW' },
+  { say: 'Vents are <em>secret tunnels</em>. Step on the <em>VENT GRATE</em> to crawl across the map.', tag: 'VENT' },
   { say: 'Now steal an outfit! Stand <em>next to the kid</em> and tap <em>SWAP</em>. Hold still 5 seconds where no cop can see.', tag: 'SWAP HERE' },
   { say: "You're in disguise! Cops <em>barely notice you</em> now. Snatch the candy!", tag: 'SNATCH!' },
   { say: 'Coast is clear! <em>Run to the VAN</em> to escape.', tag: 'GET IN!' },
 ];
-const TUT_VENT = 4, TUT_SWAP = 5, TUT_VAN = 7;
+const TUT_SHADE = 4, TUT_VENT = 5, TUT_SWAP = 6, TUT_SNATCH2 = 7, TUT_VAN = 8;
+const TUT_SHADE_IN = 'See the <em>closed eye?</em> Cops must come <em>twice as close</em> to spot you in any shadow. Stay a moment!';
 const TUT_VAN_HOT = '<em>VAN LOCKED!</em> You can NOT escape while a cop is chasing you. Break line of sight or hide in a bush until he gives up.';
 function tutTarget() {
   const T = G.tut, b = G.hides[0], k = G.kids.find(k => !k.stolen);
   const p = G.p, free = G.hides.filter(h => h.cd <= 0 || (p.hidden && p.hidden.h === h)).sort((a, c) => dist(a.x, a.y, p.x, p.y) - dist(c.x, c.y, p.x, p.y))[0] || b;
   switch (T.step) {
     case 0: return [9 * TILE + 16, 5 * TILE + 16];
-    case 1: case 6: return k ? [k.x, k.y - 10] : null;
+    case 1: case TUT_SNATCH2: return k ? [k.x, k.y - 10] : null;
     case 2: case 3: return [free.x, free.y];
+    case TUT_SHADE: return T.shade || (T.shade = tutShadeSpot());
     case TUT_VENT: { if (p.crawl) return null; const v = G.vents[0]; return v ? v.a : null; }
     case TUT_SWAP: return k ? [k.x, k.y - 10] : null;
     case TUT_VAN: return [G.van.x, G.van.y];
@@ -1067,15 +1071,19 @@ function tutUpdate(dt) {
     if (!p.hidden) { T.step = 2; T.msg = 'Whoa! That spot now needs 10 SECONDS to recharge. Follow the arrow to the OTHER bush!'; G.floats.push({ x: p.x, y: p.y - 50, txt: '! 10 SEC RECHARGE !', col: '#ffd21f', life: 2, big: 1 }); SFX.alert(); HUD.coach(); return; }
     const busy = G.cops.some(c => c.state === 'chase' || c.state === 'bsearch' || c.enterDelay > 0);
     T.calm = busy ? 0 : (T.calm || 0) + dt;
-    if (T.calm > .8 && T.t > 2) { next(); T.safe = [p.x, p.y + 40]; }
+    if (T.calm > .8 && T.t > 2) { next('HE LOST YOU!'); T.safe = [p.x, p.y + 40]; }
+  }
+  else if (T.step === TUT_SHADE) { // hold still in a real shadow for a moment
+    if (!!T.inSh !== !!p.shade) { T.inSh = p.shade; if (p.shade || (T.sh || 0) > .4) { T.msg = p.shade ? TUT_SHADE_IN : null; HUD.coach(); } }
+    T.sh = p.shade ? (T.sh || 0) + dt : 0; if (T.sh > 4) { next('HIDDEN IN THE DARK!'); T.safe = [p.x, p.y]; }
   }
   else if (T.step === TUT_VENT) { if (G.stat.vent > 0 && !p.crawl) { next('POP! OUT THE OTHER SIDE'); T.safe = [p.x + (p.x < MW * TILE / 2 ? 40 : -40), p.y]; } }
   else if (T.step === TUT_SWAP) { if (G.swap && T.msg) { T.msg = null; HUD.coach(); } if (p.disg) next('DISGUISED!'); }
-  else if (T.step === 6) { if (G.stolen >= 2) next(); }
+  else if (T.step === TUT_SNATCH2) { if (G.stolen >= 2) next(); }
   else if (T.step === TUT_VAN) { const hot = !!G.hot; if (hot !== T.wasHot) { T.wasHot = hot; T.msg = hot ? TUT_VAN_HOT : null; HUD.coach(); if (!hot) G.floats.push({ x: p.x, y: p.y - 50, txt: 'COAST IS CLEAR!', col: '#7dff8a', life: 1.4, big: 1 }); } }
 }
 function tutDraw(cx, cy, t) {
-  const tg = tutTarget(); if (!tg) return;
+  const tg = tutTarget(); if (!tg || (G.tut.step === TUT_SHADE && G.p.shade)) return; // in the shadow: let the closed eye be seen
   const st = G.tut.step, locked = st === TUT_VAN && G.hot;
   const tag = locked ? 'LOCKED' : (st === 3 && G.p.hidden ? 'STAY STILL' : TUT_STEPS[st].tag), col = locked ? '#ff3b3b' : '#ffd21f';
   const sx = (tg[0] - cx) * ZOOM + VW / 2, sy = (tg[1] - cy) * ZOOM + VH / 2, m = 50, b = Math.abs(Math.sin(t * 5)) * 12;
