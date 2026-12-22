@@ -283,17 +283,15 @@ function paintMap(map, scale) {
     const ch = at(x, y); const alt = ch === ',' || (ch !== '.' && ch !== '#' && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => at(x + a, y + b) === ',').length >= 2);
     const f = alt ? th.alt : th.floor; drawFloor(c, f[0], f[1], f[2], x * TILE, y * TILE, x, y);
   }
-  // soft edge shadows next to walls
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (at(x, y) !== '#' && at(x, y - 1) === '#') { const gr = c.createLinearGradient(0, y * TILE, 0, y * TILE + 10); gr.addColorStop(0, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(x * TILE, y * TILE, TILE, 10); }
   decorFloor(c, map, th, at);
   // water
   drawWater(c, map, th, at);
-  bakeSunShadows(c, map, th, at);
-  const objects = () => paintObjects(c, map, th, at); objects();
-  return { cv, pad: PAD, scale, objects };
+  paintSunShadows(c, map, th, at, scale);
+  paintObjects(c, map, th, at);
+  return { cv, pad: PAD, scale };
 }
 function paintObjects(c, map, th, at) { // everything that stands on the floor
-  c.textAlign = 'center'; c.textBaseline = 'alphabetic'; // same start state every time, so a repaint lands exactly on top
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   // low obstacles & hide spots & tall obstacles sorted by row for overlap
   const comps = components(at, 'T');
   const compDone = new Set();
@@ -325,10 +323,7 @@ function components(at, ch) {
   return { id, list };
 }
 function blockShape(c, comp, lift, fill, side, r = 6) {
-  // draws a raised block over all cells of a component: shadow, side face, top face
-  c.save(); c.fillStyle = 'rgba(0,0,0,.22)';
-  for (const [x, y] of comp.cells) c.fillRect(x * TILE + 4, y * TILE + 4, TILE, TILE);
-  c.restore();
+  // draws a raised block over all cells of a component: side face, top face
   for (const [x, y] of comp.cells) { if (!comp.set.has(x + ',' + (y + 1))) { c.fillStyle = side; rr(c, x * TILE + (comp.set.has((x - 1) + ',' + y) ? 0 : 1), y * TILE + TILE - lift - 2, TILE - (comp.set.has((x - 1) + ',' + y) ? 0 : 1) - (comp.set.has((x + 1) + ',' + y) ? 0 : 1), lift + 2, comp.set.has((x - 1) + ',' + y) || comp.set.has((x + 1) + ',' + y) ? 0 : 4); c.fill(); } }
   for (const [x, y] of comp.cells) {
     const n = d => comp.set.has((x + d[0]) + ',' + (y + d[1]));
@@ -405,21 +400,19 @@ function drawTall(c, kind, comp, at) {
 }
 function drawLow(c, kind, X, Y, x, y, at) {
   c.save(); c.lineJoin = 'round';
-  const sh = () => { c.fillStyle = 'rgba(0,0,0,.2)'; rr(c, X + 6, Y + 8, 24, 22, 4); c.fill(); };
-  if (kind === 'bench') { sh(); rr(c, X + 3, Y + 8, 26, 14, 3); fs(c, '#b5773e', OL, 2); c.fillStyle = '#8a5629'; c.fillRect(X + 4, Y + 13, 24, 1.5); c.fillRect(X + 4, Y + 17, 24, 1.5); rr(c, X + 3, Y + 5, 26, 4, 2); fs(c, '#6d4320', OL, 1.6); }
-  else if (kind === 'sdesk') { sh(); rr(c, X + 4, Y + 4, 24, 16, 2); fs(c, '#e8c48e', OL, 2); c.fillStyle = '#fff'; c.fillRect(X + 8, Y + 7, 9, 7); c.fillStyle = '#e53935'; c.fillRect(X + 20, Y + 8, 2, 8); rr(c, X + 9, Y + 21, 14, 8, 3); fs(c, '#4f7bd1', OL, 1.6); }
-  else if (kind === 'lounge') { sh(); rr(c, X + 9, Y + 2, 14, 28, 4); fs(c, '#fff', OL, 2); c.fillStyle = ['#2ec4f0', '#ff6f91', '#ffd21f'][Math.floor(hsh(x, y) * 3)]; for (let i = 0; i < 5; i++) c.fillRect(X + 11, Y + 5 + i * 5, 10, 2.5); }
-  else if (kind === 'planter') { sh(); rr(c, X + 4, Y + 8, 24, 20, 4); fs(c, '#9c8c7a', OL, 2); plant(c, 'planter', X, Y, hsh(x, y)); }
-  else if (kind === 'cart') { sh(); rr(c, X + 6, Y + 6, 20, 18, 2); fs(c, '#d7dde3', OL, 2); c.strokeStyle = '#8b97a3'; c.lineWidth = 1; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(X + 6 + i * 5, Y + 7); c.lineTo(X + 6 + i * 5, Y + 23); c.stroke(); } rr(c, X + 4, Y + 24, 24, 3, 1); fs(c, '#e53935', OL, 1.2); }
-  else if (kind === 'table' || kind === 'odesk') { sh(); rr(c, X + 2, Y + 4, 28, 22, 3); fs(c, kind === 'odesk' ? '#eceff1' : '#a8743f', OL, 2); if (kind === 'odesk') { rr(c, X + 8, Y + 6, 16, 10, 1); fs(c, '#263238', OL, 1.4); c.fillStyle = '#4fc3f7'; c.fillRect(X + 10, Y + 8, 12, 6); c.fillStyle = '#90a4ae'; c.fillRect(X + 10, Y + 18, 12, 4); } else { c.fillStyle = '#fff'; c.save(); c.translate(X + 16, Y + 15); c.rotate(hsh(x, y) - .5); c.fillRect(-6, -4, 12, 8); c.restore(); } }
-  else if (kind === 'seat') { const col = '#b71c1c'; sh(); rr(c, X + 3, Y + 6, 26, 20, 5); fs(c, c.__seat || col, OL, 2); rr(c, X + 3, Y + 4, 26, 6, 3); fs(c, shade(c.__seat || col, -.35), OL, 1.6); c.fillStyle = '#ffffff22'; c.fillRect(X + 15, Y + 10, 2, 14); }
+  if (kind === 'bench') { rr(c, X + 3, Y + 8, 26, 14, 3); fs(c, '#b5773e', OL, 2); c.fillStyle = '#8a5629'; c.fillRect(X + 4, Y + 13, 24, 1.5); c.fillRect(X + 4, Y + 17, 24, 1.5); rr(c, X + 3, Y + 5, 26, 4, 2); fs(c, '#6d4320', OL, 1.6); }
+  else if (kind === 'sdesk') { rr(c, X + 4, Y + 4, 24, 16, 2); fs(c, '#e8c48e', OL, 2); c.fillStyle = '#fff'; c.fillRect(X + 8, Y + 7, 9, 7); c.fillStyle = '#e53935'; c.fillRect(X + 20, Y + 8, 2, 8); rr(c, X + 9, Y + 21, 14, 8, 3); fs(c, '#4f7bd1', OL, 1.6); }
+  else if (kind === 'lounge') { rr(c, X + 9, Y + 2, 14, 28, 4); fs(c, '#fff', OL, 2); c.fillStyle = ['#2ec4f0', '#ff6f91', '#ffd21f'][Math.floor(hsh(x, y) * 3)]; for (let i = 0; i < 5; i++) c.fillRect(X + 11, Y + 5 + i * 5, 10, 2.5); }
+  else if (kind === 'planter') { rr(c, X + 4, Y + 8, 24, 20, 4); fs(c, '#9c8c7a', OL, 2); plant(c, 'planter', X, Y, hsh(x, y)); }
+  else if (kind === 'cart') { rr(c, X + 6, Y + 6, 20, 18, 2); fs(c, '#d7dde3', OL, 2); c.strokeStyle = '#8b97a3'; c.lineWidth = 1; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(X + 6 + i * 5, Y + 7); c.lineTo(X + 6 + i * 5, Y + 23); c.stroke(); } rr(c, X + 4, Y + 24, 24, 3, 1); fs(c, '#e53935', OL, 1.2); }
+  else if (kind === 'table' || kind === 'odesk') { rr(c, X + 2, Y + 4, 28, 22, 3); fs(c, kind === 'odesk' ? '#eceff1' : '#a8743f', OL, 2); if (kind === 'odesk') { rr(c, X + 8, Y + 6, 16, 10, 1); fs(c, '#263238', OL, 1.4); c.fillStyle = '#4fc3f7'; c.fillRect(X + 10, Y + 8, 12, 6); c.fillStyle = '#90a4ae'; c.fillRect(X + 10, Y + 18, 12, 4); } else { c.fillStyle = '#fff'; c.save(); c.translate(X + 16, Y + 15); c.rotate(hsh(x, y) - .5); c.fillRect(-6, -4, 12, 8); c.restore(); } }
+  else if (kind === 'seat') { const col = '#b71c1c'; rr(c, X + 3, Y + 6, 26, 20, 5); fs(c, c.__seat || col, OL, 2); rr(c, X + 3, Y + 4, 26, 6, 3); fs(c, shade(c.__seat || col, -.35), OL, 1.6); c.fillStyle = '#ffffff22'; c.fillRect(X + 15, Y + 10, 2, 14); }
   else if (kind === 'rope') { c.strokeStyle = '#b71c1c'; c.lineWidth = 3; c.beginPath(); c.moveTo(X + 2, Y + 16); c.quadraticCurveTo(X + 16, Y + 24, X + 30, Y + 16); c.stroke(); for (const px of [X + 3, X + 29]) { circ(c, px, Y + 14, 4); fs(c, '#ffd21f', OL, 1.6); } }
-  else if (kind === 'fence') { c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(X + 2, Y + 18, 30, 5); for (let i = 0; i < 4; i++) { rr(c, X + 2 + i * 8, Y + 6, 5, 14, 2); fs(c, '#fff', OL, 1.6); } c.fillStyle = '#ddd'; c.fillRect(X, Y + 10, TILE, 3); }
+  else if (kind === 'fence') { for (let i = 0; i < 4; i++) { rr(c, X + 2 + i * 8, Y + 6, 5, 14, 2); fs(c, '#fff', OL, 1.6); } c.fillStyle = '#ddd'; c.fillRect(X, Y + 10, TILE, 3); }
   c.restore();
 }
 function drawHide(c, kind, X, Y, x, y) {
   c.save(); c.lineJoin = 'round'; const cx = X + 16, cy = Y + 16;
-  if (kind !== 'bush') { c.fillStyle = 'rgba(0,0,0,.2)'; ell(c, cx + 2, cy + 9, 14, 6); c.fill(); }
   if (kind === 'bush') plant(c, 'bush', X, Y, hsh(x, y));
   else if (kind === 'locker') { rr(c, X + 6, Y + 1, 20, 28, 2); fs(c, ['#3f6fd8', '#e53935', '#43a047'][(x + y) % 3], OL, 2); c.fillStyle = '#0003'; for (let i = 0; i < 3; i++) c.fillRect(X + 10, Y + 5 + i * 3, 12, 1.4); c.fillStyle = '#ddd'; c.fillRect(X + 21, Y + 15, 2, 5); }
   else if (kind === 'trash') { rr(c, X + 7, Y + 6, 18, 22, 3); fs(c, '#6f8a98', OL, 2); c.fillStyle = '#0002'; c.fillRect(X + 11, Y + 10, 2, 16); c.fillRect(X + 15, Y + 10, 2, 16); c.fillRect(X + 19, Y + 10, 2, 16); ell(c, cx, Y + 7, 11, 4); fs(c, '#8aa5b4', OL, 2); rr(c, cx - 3, Y + 1, 6, 4, 2); fs(c, '#556', OL, 1.4); }

@@ -1,10 +1,13 @@
 // ===== SCENERY: shader-style shadows, swaying plants, the getaway van =====
 
-// ---------- sun shadows (painted into the floor once per level, so they are free while you play) ----------
-// Every wall, tree, desk and locker throws a long shadow away from the sun. Eight slightly different sun angles are
-// layered, so each shadow is sharp where it touches its object and goes soft further away, like in a shader pack.
-const SUN = { x: .84, y: .54 }; // direction shadows fall
+// ---------- sun shadows ----------
+// One sun, one direction, one darkness. Only solid things cast a shadow, and overlapping shadows merge instead of
+// stacking up. The very same picture decides where you are hidden (G.shade), so what you see is what hides you.
+const SUN = { x: .74, y: .67 }; // direction shadows fall
 const OUTDOOR = { park: 1, pool: 1, fair: 1 };
+const SHADOW_COL = 'rgba(62,54,112,.76)'; // multiplied over the floor, so grass stays green and sand stays sandy
+const TALL = { shelf: 36, books: 30, grocery: 24, cubicle: 30, counter: 26, pillar: 54, exhibit: 28, ride: 44, kiosk: 36, tower: 52, checkin: 28 };
+const TALL_HIDE = { locker: 42, cabin: 42, cabinet: 38, armor: 38 };
 function hullPts(p) { // convex hull, always the same winding so overlapping shadows merge in one fill
   p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const half = q => { const h = []; for (const v of q) { while (h.length > 1 && cr(h[h.length - 2], h[h.length - 1], v) <= 0) h.pop(); h.push(v); } h.pop(); return h; };
@@ -12,63 +15,68 @@ function hullPts(p) { // convex hull, always the same winding so overlapping sha
 }
 const boxPts = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 const ovalPts = (x, y, a, b) => [...Array(12)].map((_, i) => [x + Math.cos(i * .5236) * a, y + Math.sin(i * .5236) * b]);
-function casters(map, th, at) { // [footprint points, height]
+function casters(th, at) { // everything solid except plants: [footprint points, height]
   const out = [], add = (p, h) => out.push([p, h]);
-  const wallK = th.wall[0], tallH = { tree: 0, shelf: 22, books: 24, grocery: 22, cubicle: 17, counter: 15, pillar: 34, exhibit: 14, ride: 30, kiosk: 20, tower: 36, checkin: 16 }[th.T] || 16;
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     const ch = at(x, y), X = x * TILE, Y = y * TILE;
-    if (ch === '#') {
-      if (at(x + 1, y) === '#' && at(x, y + 1) === '#' && at(x + 1, y + 1) === '#') continue; // buried in the wall
-      if (wallK === 'glass') { add(boxPts(X, Y, 4, TILE), 30); add(boxPts(X, Y + TILE - 4, TILE, 4), 7); add(boxPts(X + 14, Y + 4, 3, TILE - 4), 30); } // window frames
-      else if (wallK === 'fence') for (let i = 0; i < 4; i++) add(boxPts(X + 2 + i * 8, Y + 4, 5, TILE - 4), 20); // pickets
-      else add(boxPts(X, Y, TILE, TILE), wallK === 'hedge' ? 20 : 27);
-    } else if (ch === 'T') { if (th.T !== 'tree') add(th.T === 'pillar' ? ovalPts(X + 16, Y + 16, 13, 13) : boxPts(X + 1, Y + 1, TILE - 2, TILE - 2), tallH); else add(boxPts(X + 13, Y + 18, 6, 9), 20); }
-    else if (ch === 't') {
-      const k = th.t;
-      if (k === 'fence') for (let i = 0; i < 4; i++) add(boxPts(X + 2 + i * 8, Y + 15, 5, 5), 12);
-      else if (k === 'rope') { add(ovalPts(X + 3, Y + 15, 3, 3), 11); add(ovalPts(X + 29, Y + 15, 3, 3), 11); add(boxPts(X + 4, Y + 18, 24, 2), 3); }
-      else if (k === 'bench') { add(boxPts(X + 4, Y + 18, 3, 4), 11); add(boxPts(X + 25, Y + 18, 3, 4), 11); add(boxPts(X + 3, Y + 12, 26, 9), 6); }
-      else if (k === 'seat') { add(boxPts(X + 3, Y + 6, 26, 20), 7); add(boxPts(X + 3, Y + 5, 26, 5), 13); }
-      else if (k === 'planter') add(boxPts(X + 4, Y + 9, 24, 19), 8);
-      else add(boxPts(X + 4, Y + 6, 24, 20), 9);
-    } else if (ch === 'H') {
-      if (th.H === 'bush') continue; // sways, so it is drawn live
-      if (th.H === 'trash' || th.H === 'popcorn') add(ovalPts(X + 16, Y + 22, 10, 6), 17);
-      else if (th.H === 'armor') { add(boxPts(X + 9, Y + 20, 14, 8), 18); add(ovalPts(X + 16 + SUN.x * 19, Y + 21 + SUN.y * 19, 6, 6), 5); }
-      else add(boxPts(X + 5, Y + 8, 22, 20), th.H === 'locker' || th.H === 'cabin' || th.H === 'cabinet' ? 24 : 12);
-    }
+    if (ch === '#') { if (!(at(x + 1, y) === '#' && at(x, y + 1) === '#' && at(x + 1, y + 1) === '#')) add(boxPts(X, Y, TILE, TILE), th.wall[0] === 'hedge' || th.wall[0] === 'fence' ? 32 : 33); }
+    else if (ch === 'T' && th.T !== 'tree') add(th.T === 'pillar' ? ovalPts(X + 16, Y + 16, 13, 13) : boxPts(X + 1, Y + 1, TILE - 2, TILE - 2), TALL[th.T] || 34);
+    else if (ch === 't' && th.t !== 'rope' && th.t !== 'planter') add(th.t === 'lounge' ? boxPts(X + 9, Y + 5, 14, 24) : boxPts(X + 4, Y + 8, 24, th.t === 'fence' ? 12 : 18), 10); // low things: just a short one
+    else if (ch === 'H' && th.H !== 'bush') add(th.H === 'trash' || th.H === 'popcorn' ? ovalPts(X + 16, Y + 21, 10, 7) : boxPts(X + 6, Y + 10, 20, 18), TALL_HIDE[th.H] || 16);
   }
   return out;
 }
-function bakeSunShadows(c, map, th, at) {
-  const list = casters(map, th, at), N = 8;
-  c.save(); c.beginPath(); c.rect(0, 0, MW * TILE, MH * TILE); c.clip();
-  // contact shade: a dark crease where anything solid meets the floor
-  const solid = (x, y) => '#TtH'.includes(at(x, y));
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { if (solid(x, y)) continue; const X = x * TILE, Y = y * TILE;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const n = at(x + dx, y + dy); if (n !== '#' && n !== 'T') continue; if (n === 'T' && th.T === 'tree') continue;
-      const gx = dx < 0 ? X : dx > 0 ? X + TILE : 0, gy = dy < 0 ? Y : dy > 0 ? Y + TILE : 0, g = c.createLinearGradient(gx, gy, gx - dx * 9, gy - dy * 9);
-      g.addColorStop(0, 'rgba(14,12,46,.26)'); g.addColorStop(.4, 'rgba(14,12,46,.1)'); g.addColorStop(1, 'rgba(14,12,46,0)'); c.fillStyle = g; c.fillRect(X, Y, TILE, TILE); } }
-  c.fillStyle = OUTDOOR[map.theme] ? 'rgba(14,20,78,.068)' : 'rgba(16,14,58,.058)';
-  for (let i = 0; i < N; i++) {
-    const j = (i + .5) / N - .5, a = Math.atan2(SUN.y, SUN.x) + j * .34, ln = 1 + Math.abs(j) * .28, dx = Math.cos(a) * ln, dy = Math.sin(a) * ln;
-    c.beginPath();
-    for (const [p, h] of list) { const q = hullPts(p.concat(p.map(([x, y]) => [x + dx * h, y + dy * h]))); q.forEach(([x, y], n) => n ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
-    c.fill();
+function softFill(c, path) { // five almost identical suns: crisp next to the object, a little softer at the far end
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(0,0,0,.2)';
+  for (let i = -2; i <= 2; i++) { const a = Math.atan2(SUN.y, SUN.x) + i * .022, l = 1 + i * .02; c.beginPath(); path(Math.cos(a) * l, Math.sin(a) * l, i); c.fill(); }
+  c.globalCompositeOperation = 'source-over';
+}
+const tintShadow = (c, w, h) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = SHADOW_COL; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; };
+const leafSquares = (x, y, rx, ry, seed, n, f) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + hsh(i, seed, 2) * .5, d = .84 + hsh(i, seed, 3) * .3, q = 3 + hsh(i, seed, 4) * 4.5; f(x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d, q); } };
+function plantShadowPath(c, kind, X, Y, seed, dx, dy) { // a trunk and a leafy crown with a ragged edge
+  const T = kind === 'tree', h = T ? 46 : kind === 'bush' ? 17 : 14, r = T ? 23 : kind === 'bush' ? 15 : 12, bx = X + 16, by = Y + (T ? 25 : 21), cx = bx + dx * h, cy = by + dy * h;
+  hullPts(ovalPts(bx, by, T ? 4 : r * .8, T ? 3 : r * .5).concat(ovalPts(cx, cy, T ? 4 : r * .8, T ? 4 : r * .6))).forEach(([x, y], n) => n ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
+  c.moveTo(cx + r, cy); c.ellipse(cx, cy, r, r * .88, 0, 0, 7);
+  leafSquares(cx, cy, r, r * .88, seed * 99 | 0, T ? 22 : 14, (x, y, q) => c.rect(x - q, y - q, q * 2, q * 2));
+}
+function sunShadows(map, th, at, k) { // -> { cv: walls and furniture, plants: one small picture per clump so it can sway }
+  const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * k)); cv.height = Math.max(1, Math.ceil(h * k)); return cv; };
+  const W = MW * TILE, H = MH * TILE, cv = mk(W, H), c = cv.getContext('2d'), list = casters(th, at); c.scale(k, k);
+  softFill(c, (dx, dy) => { for (const [p, h] of list) { hullPts(p.concat(p.map(([x, y]) => [x + dx * h, y + dy * h]))).forEach(([x, y], n) => n ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); } });
+  for (let x = 0; x < MW; x++) if (at(x, MH - 1) === '#') c.clearRect(x * TILE, H - TILE, TILE, TILE); // nothing outside the bottom wall
+  const groups = []; if (th.T === 'tree') for (const g of components(at, 'T').list) groups.push(['tree', g.cells]);
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { if (th.H === 'bush' && at(x, y) === 'H') groups.push(['bush', [[x, y]]]); if (th.t === 'planter' && at(x, y) === 't') groups.push(['planter', [[x, y]]]); }
+  const plants = [];
+  for (const [kind, cells] of groups) {
+    const x0 = Math.min(...cells.map(q => q[0])) * TILE - 8, y0 = Math.min(...cells.map(q => q[1])) * TILE - 4, w = Math.max(...cells.map(q => q[0])) * TILE + 100 - x0, h = Math.max(...cells.map(q => q[1])) * TILE + 96 - y0;
+    const pc = mk(w, h), q = pc.getContext('2d'); q.scale(k, k); q.translate(-x0, -y0);
+    softFill(q, (dx, dy) => { for (const [x, y] of cells) plantShadowPath(q, kind, x * TILE, y * TILE, hsh(x, y), dx, dy); });
+    q.globalCompositeOperation = 'destination-out'; q.fillStyle = 'rgba(0,0,0,.8)'; // a few gaps between the leaves near the rim
+    if (kind === 'tree') for (const [x, y] of cells) leafSquares(x * TILE + 16 + SUN.x * 46, y * TILE + 25 + SUN.y * 46, 16, 14, (hsh(x, y) * 99 | 0) + 7, 5, (a, b, s) => { ell(q, a, b, s * .5, s * .28, s); q.fill(); });
+    q.fillStyle = '#000'; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (at(x, y) === '#') q.fillRect(x * TILE, y * TILE, TILE, TILE); // never on top of a wall
+    q.drawImage(cv, 0, 0, W, H); for (const o of plants) q.drawImage(o.cv, o.x, o.y, o.w, o.h); // where another shadow already is, don't darken twice
+    plants.push({ cv: pc, x: x0, y: y0, w, h, kind });
   }
+  return { cv, plants };
+}
+function shadeGrid(sh) { // 4px cells: how dark is the floor here (0-255)
+  const g = document.createElement('canvas'); g.width = MW * 8; g.height = MH * 8; const c = g.getContext('2d', { willReadFrequently: true }); c.scale(.25, .25); c.imageSmoothingQuality = 'high';
+  c.drawImage(sh.cv, 0, 0, MW * TILE, MH * TILE); for (const o of sh.plants) c.drawImage(o.cv, o.x, o.y, o.w, o.h);
+  const d = c.getImageData(0, 0, g.width, g.height).data, a = new Uint8Array(g.width * g.height); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]; return a;
+}
+function paintSunShadows(c, map, th, at, scale) {
+  const W = MW * TILE, H = MH * TILE, sh = sunShadows(map, th, at, Math.min(2, scale));
+  if (LIVE) LIVE.shade = shadeGrid(sh);
+  for (const o of [sh, ...sh.plants]) tintShadow(o.cv.getContext('2d'), W, H);
+  c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
+  if (OUTDOOR[map.theme]) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,176,60,.34)'; c.fillRect(0, 0, W, H); } // warm late sun on the ground
+  c.globalCompositeOperation = 'multiply'; c.drawImage(sh.cv, 0, 0, W, H);
+  if (LIVE) LIVE.shadows = sh.plants; else for (const o of sh.plants) c.drawImage(o.cv, o.x, o.y, o.w, o.h);
   c.restore();
 }
 
-// ---------- shadows of everyone who moves: the real body shape, stretched away from the nearest lamp ----------
-function castVec(e, dt) { // lighting on: away from the closest lamp that can see you. Otherwise: away from the sun
-  if (!e.sv) e.sv = { x: SUN.x * .95, y: SUN.y * .95, k: 1, t: 0, tx: SUN.x * .95, ty: SUN.y * .95, tk: 1 }; const v = e.sv;
-  if ((v.t -= dt) <= 0) {
-    v.t = .12 + hsh(e.x | 0, e.y | 0) * .08; v.tx = SUN.x * .95; v.ty = SUN.y * .95; v.tk = .85;
-    if (FX.on && G.lamps) { let b = null, bd = 1; for (const l of G.lamps) { const d = dist(l.x, l.y, e.x, e.y) / l.r; if (d < bd && los(l.x, l.y, e.x, e.y)) { bd = d; b = l; } }
-      if (b) { const d = Math.max(6, dist(b.x, b.y, e.x, e.y)), L = .3 + bd * .95; v.tx = (e.x - b.x) / d * L; v.ty = (e.y - b.y) / d * L; v.tk = 1.25 - bd * .4; } else v.tk = .55; }
-  }
-  const q = Math.min(1, dt * 7); v.x += (v.tx - v.x) * q; v.y += (v.ty - v.y) * q; v.k += (v.tk - v.k) * q; return v;
-}
+// ---------- shadows of everyone who moves: the real body shape, laid down in the same direction as every other shadow ----------
+const BODY_SUN = { x: SUN.x * .95, y: SUN.y * .95 };
 function castPerson(c, x, y, v, s, step, wide, sack, alpha) {
   const L = Math.hypot(v.x, v.y) || 1, nx = -v.y / L, ny = v.x / L, f = nx < 0 ? -1 : 1; // lay the body down along the shadow direction
   c.save(); c.transform(nx * f * .85, ny * f * .85, -v.x, -v.y, x, y); c.scale(s, s); c.fillStyle = `rgba(13,14,56,${alpha})`;
@@ -78,14 +86,14 @@ function castPerson(c, x, y, v, s, step, wide, sack, alpha) {
   c.restore();
 }
 function drawCastShadows() {
-  const now = G.t, dt = Math.min(.1, Math.max(0, now - (G.cvT ?? now))); G.cvT = now; const c = ctx, on = (e, m = 60) => onScreen(e.x, e.y, m), p = G.p;
-  const one = (e, s, wide, sack, a = 1) => { if (!on(e) || e.swim) return; const v = castVec(e, dt); castPerson(c, e.x, e.y, v, s, e.moving ? Math.sin((G.t + (e.ph || 0)) * 12) : 0, wide, sack, .15 * v.k * a); };
+  const c = ctx, on = (e, m = 60) => onScreen(e.x, e.y, m), p = G.p;
+  const one = (e, s, wide, sack, a = 1) => { if (!on(e) || e.swim) return; castPerson(c, e.x, e.y, BODY_SUN, s, e.moving ? Math.sin((G.t + (e.ph || 0)) * 12) : 0, wide, sack, .17 * a * (e !== p && inShade(e.x, e.y) ? .2 : 1)); };
   const tiny = G.mode && G.mode.mut.tiny ? .62 : 1;
   for (const k of G.kids) one(k, 1, .9, false);
   for (const o of G.cops) if (!(o.enterDelay > 0)) one(o, 1.18 * tiny, o.trait === 'fat' || o.trait === 'fatty' ? 1.7 : o.trait === 'skinny' ? .7 : 1.05, false);
   for (const d of G.decoys) one(d, 1.12, 1, false, .8);
-  if (!p.hidden && !p.crawl && !(G.intro && G.intro.hideP) && G.over !== 'win') one(p, 1.12, 1, !p.disg, (p.invis > 0 ? .3 : 1) * (1 - .7 * (p.shadeK || 0)));
-  const D = G.dog; if (D && !(D.wait > 0) && on(D)) { const v = castVec(D, dt); c.save(); c.fillStyle = `rgba(13,14,56,${.24 * v.k})`; c.beginPath(); const X = D.x, Y = D.y; hullPts(ovalPts(X, Y - 1, 14 * tiny, 3).concat(ovalPts(X + v.x * 17, Y + v.y * 17, 13 * tiny, 4))).forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); const hx = X + D.side * 14 + v.x * 23, hy = Y + v.y * 23; c.moveTo(hx + 7, hy); c.arc(hx, hy, 7 * tiny, 0, 7); c.fill('nonzero'); c.restore(); }
+  if (!p.hidden && !p.crawl && !(G.intro && G.intro.hideP) && G.over !== 'win') one(p, 1.12, 1, !p.disg, (p.invis > 0 ? .3 : 1) * (1 - .85 * (p.shadeK || 0)));
+  const D = G.dog; if (D && !(D.wait > 0) && on(D)) { const v = BODY_SUN; c.save(); c.fillStyle = `rgba(13,14,56,${inShade(D.x, D.y) ? .05 : .26})`; c.beginPath(); const X = D.x, Y = D.y; hullPts(ovalPts(X, Y - 1, 14 * tiny, 3).concat(ovalPts(X + v.x * 17, Y + v.y * 17, 13 * tiny, 4))).forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); const hx = X + D.side * 14 + v.x * 23, hy = Y + v.y * 23; c.moveTo(hx + 7, hy); c.arc(hx, hy, 7 * tiny, 0, 7); c.fill('nonzero'); c.restore(); }
 }
 function onScreen(x, y, m) { const [cx, cy, Z] = G.camInfo; return Math.abs(x - cx) < VW / 2 / Z + m && Math.abs(y - cy) < VH / 2 / Z + m; }
 
@@ -106,13 +114,6 @@ function leafSprite(kind, r, seed, k, fruit) {
   for (const [x, y, a] of L) { const l = clamp(.5 - (x + y) / (r * 2.3) + (hsh(x * 9 | 0, y * 9 | 0, seed) - .5) * .5, 0, .999); c.save(); c.translate(x, y); c.rotate(a + .6); c.fillStyle = cols[Math.floor(l * 5)]; c.beginPath(); c.moveTo(-2.9, 0); c.quadraticCurveTo(0, -2.1, 2.9, 0); c.quadraticCurveTo(0, 2.1, -2.9, 0); c.fill(); c.restore(); }
   const g = c.createRadialGradient(-r * .4, -r * .5, 0, -r * .4, -r * .5, r * 1.7); g.addColorStop(0, 'rgba(255,255,170,.24)'); g.addColorStop(.45, 'rgba(255,255,170,0)'); g.addColorStop(1, 'rgba(10,12,60,.42)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
   if (fruit) for (let i = 0; i < 4; i++) { const x = (hsh(i, seed, 6) - .5) * r * 1.3, y = (hsh(i, seed, 7) - .5) * r * 1.3; circ(c, x, y, fruit === 'apple' ? 2.5 : 1.8); fs(c, fruit === 'apple' ? '#e53935' : ['#ff6f9c', '#ffd1e0'][i % 2], OL, .8); circ(c, x - .7, y - .8, .7); c.fillStyle = '#fff'; c.fill(); }
-  const o = { cv, R }; SPR.set(key, o); return o;
-}
-function leafShadow(r, k) { // dappled: small gaps where the sun gets through
-  const key = 'sh' + r + ',' + k; if (SPR.has(key)) return SPR.get(key);
-  const R = r + 4, cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(R * 2 * k); const c = cv.getContext('2d'); c.scale(k, k); c.translate(R, R); c.fillStyle = 'rgba(12,18,70,.13)';
-  for (const g of [2.4, 1.2, 0]) { c.beginPath(); c.arc(0, 0, r * .74 + g, 0, 7); for (let i = 0; i < 10; i++) { const x = Math.cos(i * .628) * r * .72, y = Math.sin(i * .628) * r * .72, q = r * (.22 + hsh(i, r, 5) * .12) + g; c.moveTo(x + q, y); c.arc(x, y, q, 0, 7); } c.fill(); }
-  c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < r * .9; i++) { const a = hsh(i, r, 8) * 6.28, d = (.25 + hsh(i, r, 9) * .7) * r; c.fillStyle = `rgba(0,0,0,${.4 + hsh(i, r) * .45})`; ell(c, Math.cos(a) * d, Math.sin(a) * d, 1 + hsh(i, r, 3) * 1.7, .8 + hsh(i, r, 4)); c.fill(); }
   const o = { cv, R }; SPR.set(key, o); return o;
 }
 function hedgeSprite(v, k) { // two tufts in one picture, because a hedge has a lot of tiles
@@ -141,16 +142,12 @@ function drawPlant(c, P, t, k, push = 0) { // P: {kind, x, y (tile corner), s: s
     c.fillStyle = '#43a047'; c.strokeStyle = OL; c.lineWidth = .8; for (let i = 0; i < 5; i++) { c.save(); c.translate(X, Y - 1); c.rotate(-1.3 + i * .65 + w * .1 + Math.sin(t * 2.4 + i * 1.7 + s * 9) * .045); c.fillStyle = i % 2 ? '#43a047' : '#5cb860'; ell(c, 0, -6, 2.2, 6); c.fill(); c.stroke(); c.restore(); }
   }
 }
-function drawPlantShadow(c, P, t, k) {
-  const w = windAt(P.x, P.y, t);
-  if (P.kind === 'tree') putLeaf(c, leafShadow(20, k), P.x + 16 + SUN.x * 24 + w * 2.6, P.y + 22 + SUN.y * 24);
-  else if (P.kind === 'bush') putLeaf(c, leafShadow(15, k), P.x + 16 + SUN.x * 10 + w * 1.5, P.y + 20 + SUN.y * 9);
-  else if (P.kind === 'planter') putLeaf(c, leafShadow(11, k), P.x + 16 + SUN.x * 13 + w * 1.2, P.y + 20 + SUN.y * 11);
-}
-function plant(c, kind, X, Y, seed) { const P = { kind, x: X, y: Y, s: seed }; if (LIVE) LIVE.push(P); else { const k = 2; drawPlantShadow(c, P, 0, k); drawPlant(c, P, 0, k); } }
+function plant(c, kind, X, Y, seed) { const P = { kind, x: X, y: Y, s: seed }; if (LIVE) LIVE.push(P); else { drawPlant(c, P, 0, 2); } }
 function drawPlants(t) {
   if (!G.plants || !G.plants.length) return; const p = G.p, k = Math.min(3, G.pr.scale), vis = G.plants.filter(P => onScreen(P.x + 16, P.y + 16, P.kind === 'tree' ? 44 : 24));
-  for (const P of vis) drawPlantShadow(ctx, P, t, k);
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; // leaf shadows move with the same wind as the leaves
+  for (const o of G.plants.shadows) if (onScreen(o.x + o.w / 2, o.y + o.h / 2, Math.max(o.w, o.h) / 2)) { const w = windAt(o.x, o.y, t) * (o.kind === 'tree' ? 2.4 : 1.2); ctx.drawImage(o.cv, o.x + w, o.y + w * .3, o.w, o.h); }
+  ctx.restore();
   for (const P of vis) { // brushing past a plant shakes it
     const near = P.kind !== 'hedge' && !p.crawl && p.moving && dist(p.x, p.y, P.x + 16, P.y + 18) < 30; P.push = clamp((P.push || 0) + (near ? .12 : -.04), 0, 1); drawPlant(ctx, P, t, k, P.push);
   }

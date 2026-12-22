@@ -1149,17 +1149,15 @@ function paintMap(map, scale) {
     const ch = at(x, y); const alt = ch === ',' || (ch !== '.' && ch !== '#' && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => at(x + a, y + b) === ',').length >= 2);
     const f = alt ? th.alt : th.floor; drawFloor(c, f[0], f[1], f[2], x * TILE, y * TILE, x, y);
   }
-  // soft edge shadows next to walls
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (at(x, y) !== '#' && at(x, y - 1) === '#') { const gr = c.createLinearGradient(0, y * TILE, 0, y * TILE + 10); gr.addColorStop(0, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(x * TILE, y * TILE, TILE, 10); }
   decorFloor(c, map, th, at);
   // water
   drawWater(c, map, th, at);
-  bakeSunShadows(c, map, th, at);
-  const objects = () => paintObjects(c, map, th, at); objects();
-  return { cv, pad: PAD, scale, objects };
+  paintSunShadows(c, map, th, at, scale);
+  paintObjects(c, map, th, at);
+  return { cv, pad: PAD, scale };
 }
 function paintObjects(c, map, th, at) { // everything that stands on the floor
-  c.textAlign = 'center'; c.textBaseline = 'alphabetic'; // same start state every time, so a repaint lands exactly on top
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   // low obstacles & hide spots & tall obstacles sorted by row for overlap
   const comps = components(at, 'T');
   const compDone = new Set();
@@ -1191,10 +1189,7 @@ function components(at, ch) {
   return { id, list };
 }
 function blockShape(c, comp, lift, fill, side, r = 6) {
-  // draws a raised block over all cells of a component: shadow, side face, top face
-  c.save(); c.fillStyle = 'rgba(0,0,0,.22)';
-  for (const [x, y] of comp.cells) c.fillRect(x * TILE + 4, y * TILE + 4, TILE, TILE);
-  c.restore();
+  // draws a raised block over all cells of a component: side face, top face
   for (const [x, y] of comp.cells) { if (!comp.set.has(x + ',' + (y + 1))) { c.fillStyle = side; rr(c, x * TILE + (comp.set.has((x - 1) + ',' + y) ? 0 : 1), y * TILE + TILE - lift - 2, TILE - (comp.set.has((x - 1) + ',' + y) ? 0 : 1) - (comp.set.has((x + 1) + ',' + y) ? 0 : 1), lift + 2, comp.set.has((x - 1) + ',' + y) || comp.set.has((x + 1) + ',' + y) ? 0 : 4); c.fill(); } }
   for (const [x, y] of comp.cells) {
     const n = d => comp.set.has((x + d[0]) + ',' + (y + d[1]));
@@ -1271,21 +1266,19 @@ function drawTall(c, kind, comp, at) {
 }
 function drawLow(c, kind, X, Y, x, y, at) {
   c.save(); c.lineJoin = 'round';
-  const sh = () => { c.fillStyle = 'rgba(0,0,0,.2)'; rr(c, X + 6, Y + 8, 24, 22, 4); c.fill(); };
-  if (kind === 'bench') { sh(); rr(c, X + 3, Y + 8, 26, 14, 3); fs(c, '#b5773e', OL, 2); c.fillStyle = '#8a5629'; c.fillRect(X + 4, Y + 13, 24, 1.5); c.fillRect(X + 4, Y + 17, 24, 1.5); rr(c, X + 3, Y + 5, 26, 4, 2); fs(c, '#6d4320', OL, 1.6); }
-  else if (kind === 'sdesk') { sh(); rr(c, X + 4, Y + 4, 24, 16, 2); fs(c, '#e8c48e', OL, 2); c.fillStyle = '#fff'; c.fillRect(X + 8, Y + 7, 9, 7); c.fillStyle = '#e53935'; c.fillRect(X + 20, Y + 8, 2, 8); rr(c, X + 9, Y + 21, 14, 8, 3); fs(c, '#4f7bd1', OL, 1.6); }
-  else if (kind === 'lounge') { sh(); rr(c, X + 9, Y + 2, 14, 28, 4); fs(c, '#fff', OL, 2); c.fillStyle = ['#2ec4f0', '#ff6f91', '#ffd21f'][Math.floor(hsh(x, y) * 3)]; for (let i = 0; i < 5; i++) c.fillRect(X + 11, Y + 5 + i * 5, 10, 2.5); }
-  else if (kind === 'planter') { sh(); rr(c, X + 4, Y + 8, 24, 20, 4); fs(c, '#9c8c7a', OL, 2); plant(c, 'planter', X, Y, hsh(x, y)); }
-  else if (kind === 'cart') { sh(); rr(c, X + 6, Y + 6, 20, 18, 2); fs(c, '#d7dde3', OL, 2); c.strokeStyle = '#8b97a3'; c.lineWidth = 1; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(X + 6 + i * 5, Y + 7); c.lineTo(X + 6 + i * 5, Y + 23); c.stroke(); } rr(c, X + 4, Y + 24, 24, 3, 1); fs(c, '#e53935', OL, 1.2); }
-  else if (kind === 'table' || kind === 'odesk') { sh(); rr(c, X + 2, Y + 4, 28, 22, 3); fs(c, kind === 'odesk' ? '#eceff1' : '#a8743f', OL, 2); if (kind === 'odesk') { rr(c, X + 8, Y + 6, 16, 10, 1); fs(c, '#263238', OL, 1.4); c.fillStyle = '#4fc3f7'; c.fillRect(X + 10, Y + 8, 12, 6); c.fillStyle = '#90a4ae'; c.fillRect(X + 10, Y + 18, 12, 4); } else { c.fillStyle = '#fff'; c.save(); c.translate(X + 16, Y + 15); c.rotate(hsh(x, y) - .5); c.fillRect(-6, -4, 12, 8); c.restore(); } }
-  else if (kind === 'seat') { const col = '#b71c1c'; sh(); rr(c, X + 3, Y + 6, 26, 20, 5); fs(c, c.__seat || col, OL, 2); rr(c, X + 3, Y + 4, 26, 6, 3); fs(c, shade(c.__seat || col, -.35), OL, 1.6); c.fillStyle = '#ffffff22'; c.fillRect(X + 15, Y + 10, 2, 14); }
+  if (kind === 'bench') { rr(c, X + 3, Y + 8, 26, 14, 3); fs(c, '#b5773e', OL, 2); c.fillStyle = '#8a5629'; c.fillRect(X + 4, Y + 13, 24, 1.5); c.fillRect(X + 4, Y + 17, 24, 1.5); rr(c, X + 3, Y + 5, 26, 4, 2); fs(c, '#6d4320', OL, 1.6); }
+  else if (kind === 'sdesk') { rr(c, X + 4, Y + 4, 24, 16, 2); fs(c, '#e8c48e', OL, 2); c.fillStyle = '#fff'; c.fillRect(X + 8, Y + 7, 9, 7); c.fillStyle = '#e53935'; c.fillRect(X + 20, Y + 8, 2, 8); rr(c, X + 9, Y + 21, 14, 8, 3); fs(c, '#4f7bd1', OL, 1.6); }
+  else if (kind === 'lounge') { rr(c, X + 9, Y + 2, 14, 28, 4); fs(c, '#fff', OL, 2); c.fillStyle = ['#2ec4f0', '#ff6f91', '#ffd21f'][Math.floor(hsh(x, y) * 3)]; for (let i = 0; i < 5; i++) c.fillRect(X + 11, Y + 5 + i * 5, 10, 2.5); }
+  else if (kind === 'planter') { rr(c, X + 4, Y + 8, 24, 20, 4); fs(c, '#9c8c7a', OL, 2); plant(c, 'planter', X, Y, hsh(x, y)); }
+  else if (kind === 'cart') { rr(c, X + 6, Y + 6, 20, 18, 2); fs(c, '#d7dde3', OL, 2); c.strokeStyle = '#8b97a3'; c.lineWidth = 1; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(X + 6 + i * 5, Y + 7); c.lineTo(X + 6 + i * 5, Y + 23); c.stroke(); } rr(c, X + 4, Y + 24, 24, 3, 1); fs(c, '#e53935', OL, 1.2); }
+  else if (kind === 'table' || kind === 'odesk') { rr(c, X + 2, Y + 4, 28, 22, 3); fs(c, kind === 'odesk' ? '#eceff1' : '#a8743f', OL, 2); if (kind === 'odesk') { rr(c, X + 8, Y + 6, 16, 10, 1); fs(c, '#263238', OL, 1.4); c.fillStyle = '#4fc3f7'; c.fillRect(X + 10, Y + 8, 12, 6); c.fillStyle = '#90a4ae'; c.fillRect(X + 10, Y + 18, 12, 4); } else { c.fillStyle = '#fff'; c.save(); c.translate(X + 16, Y + 15); c.rotate(hsh(x, y) - .5); c.fillRect(-6, -4, 12, 8); c.restore(); } }
+  else if (kind === 'seat') { const col = '#b71c1c'; rr(c, X + 3, Y + 6, 26, 20, 5); fs(c, c.__seat || col, OL, 2); rr(c, X + 3, Y + 4, 26, 6, 3); fs(c, shade(c.__seat || col, -.35), OL, 1.6); c.fillStyle = '#ffffff22'; c.fillRect(X + 15, Y + 10, 2, 14); }
   else if (kind === 'rope') { c.strokeStyle = '#b71c1c'; c.lineWidth = 3; c.beginPath(); c.moveTo(X + 2, Y + 16); c.quadraticCurveTo(X + 16, Y + 24, X + 30, Y + 16); c.stroke(); for (const px of [X + 3, X + 29]) { circ(c, px, Y + 14, 4); fs(c, '#ffd21f', OL, 1.6); } }
-  else if (kind === 'fence') { c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(X + 2, Y + 18, 30, 5); for (let i = 0; i < 4; i++) { rr(c, X + 2 + i * 8, Y + 6, 5, 14, 2); fs(c, '#fff', OL, 1.6); } c.fillStyle = '#ddd'; c.fillRect(X, Y + 10, TILE, 3); }
+  else if (kind === 'fence') { for (let i = 0; i < 4; i++) { rr(c, X + 2 + i * 8, Y + 6, 5, 14, 2); fs(c, '#fff', OL, 1.6); } c.fillStyle = '#ddd'; c.fillRect(X, Y + 10, TILE, 3); }
   c.restore();
 }
 function drawHide(c, kind, X, Y, x, y) {
   c.save(); c.lineJoin = 'round'; const cx = X + 16, cy = Y + 16;
-  if (kind !== 'bush') { c.fillStyle = 'rgba(0,0,0,.2)'; ell(c, cx + 2, cy + 9, 14, 6); c.fill(); }
   if (kind === 'bush') plant(c, 'bush', X, Y, hsh(x, y));
   else if (kind === 'locker') { rr(c, X + 6, Y + 1, 20, 28, 2); fs(c, ['#3f6fd8', '#e53935', '#43a047'][(x + y) % 3], OL, 2); c.fillStyle = '#0003'; for (let i = 0; i < 3; i++) c.fillRect(X + 10, Y + 5 + i * 3, 12, 1.4); c.fillStyle = '#ddd'; c.fillRect(X + 21, Y + 15, 2, 5); }
   else if (kind === 'trash') { rr(c, X + 7, Y + 6, 18, 22, 3); fs(c, '#6f8a98', OL, 2); c.fillStyle = '#0002'; c.fillRect(X + 11, Y + 10, 2, 16); c.fillRect(X + 15, Y + 10, 2, 16); c.fillRect(X + 19, Y + 10, 2, 16); ell(c, cx, Y + 7, 11, 4); fs(c, '#8aa5b4', OL, 2); rr(c, cx - 3, Y + 1, 6, 4, 2); fs(c, '#556', OL, 1.4); }
@@ -1503,11 +1496,14 @@ function officeCity(c, PAD) {
 function pick2(a, r) { return a[Math.floor(r * a.length) % a.length]; }
 // ===== SCENERY: shader-style shadows, swaying plants, the getaway van =====
 
-// ---------- sun shadows (painted into the floor once per level, so they are free while you play) ----------
-// Every wall, tree, desk and locker throws a long shadow away from the sun. Eight slightly different sun angles are
-// layered, so each shadow is sharp where it touches its object and goes soft further away, like in a shader pack.
-const SUN = { x: .84, y: .54 }; // direction shadows fall
+// ---------- sun shadows ----------
+// One sun, one direction, one darkness. Only solid things cast a shadow, and overlapping shadows merge instead of
+// stacking up. The very same picture decides where you are hidden (G.shade), so what you see is what hides you.
+const SUN = { x: .74, y: .67 }; // direction shadows fall
 const OUTDOOR = { park: 1, pool: 1, fair: 1 };
+const SHADOW_COL = 'rgba(62,54,112,.76)'; // multiplied over the floor, so grass stays green and sand stays sandy
+const TALL = { shelf: 36, books: 30, grocery: 24, cubicle: 30, counter: 26, pillar: 54, exhibit: 28, ride: 44, kiosk: 36, tower: 52, checkin: 28 };
+const TALL_HIDE = { locker: 42, cabin: 42, cabinet: 38, armor: 38 };
 function hullPts(p) { // convex hull, always the same winding so overlapping shadows merge in one fill
   p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const half = q => { const h = []; for (const v of q) { while (h.length > 1 && cr(h[h.length - 2], h[h.length - 1], v) <= 0) h.pop(); h.push(v); } h.pop(); return h; };
@@ -1515,63 +1511,68 @@ function hullPts(p) { // convex hull, always the same winding so overlapping sha
 }
 const boxPts = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 const ovalPts = (x, y, a, b) => [...Array(12)].map((_, i) => [x + Math.cos(i * .5236) * a, y + Math.sin(i * .5236) * b]);
-function casters(map, th, at) { // [footprint points, height]
+function casters(th, at) { // everything solid except plants: [footprint points, height]
   const out = [], add = (p, h) => out.push([p, h]);
-  const wallK = th.wall[0], tallH = { tree: 0, shelf: 22, books: 24, grocery: 22, cubicle: 17, counter: 15, pillar: 34, exhibit: 14, ride: 30, kiosk: 20, tower: 36, checkin: 16 }[th.T] || 16;
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     const ch = at(x, y), X = x * TILE, Y = y * TILE;
-    if (ch === '#') {
-      if (at(x + 1, y) === '#' && at(x, y + 1) === '#' && at(x + 1, y + 1) === '#') continue; // buried in the wall
-      if (wallK === 'glass') { add(boxPts(X, Y, 4, TILE), 30); add(boxPts(X, Y + TILE - 4, TILE, 4), 7); add(boxPts(X + 14, Y + 4, 3, TILE - 4), 30); } // window frames
-      else if (wallK === 'fence') for (let i = 0; i < 4; i++) add(boxPts(X + 2 + i * 8, Y + 4, 5, TILE - 4), 20); // pickets
-      else add(boxPts(X, Y, TILE, TILE), wallK === 'hedge' ? 20 : 27);
-    } else if (ch === 'T') { if (th.T !== 'tree') add(th.T === 'pillar' ? ovalPts(X + 16, Y + 16, 13, 13) : boxPts(X + 1, Y + 1, TILE - 2, TILE - 2), tallH); else add(boxPts(X + 13, Y + 18, 6, 9), 20); }
-    else if (ch === 't') {
-      const k = th.t;
-      if (k === 'fence') for (let i = 0; i < 4; i++) add(boxPts(X + 2 + i * 8, Y + 15, 5, 5), 12);
-      else if (k === 'rope') { add(ovalPts(X + 3, Y + 15, 3, 3), 11); add(ovalPts(X + 29, Y + 15, 3, 3), 11); add(boxPts(X + 4, Y + 18, 24, 2), 3); }
-      else if (k === 'bench') { add(boxPts(X + 4, Y + 18, 3, 4), 11); add(boxPts(X + 25, Y + 18, 3, 4), 11); add(boxPts(X + 3, Y + 12, 26, 9), 6); }
-      else if (k === 'seat') { add(boxPts(X + 3, Y + 6, 26, 20), 7); add(boxPts(X + 3, Y + 5, 26, 5), 13); }
-      else if (k === 'planter') add(boxPts(X + 4, Y + 9, 24, 19), 8);
-      else add(boxPts(X + 4, Y + 6, 24, 20), 9);
-    } else if (ch === 'H') {
-      if (th.H === 'bush') continue; // sways, so it is drawn live
-      if (th.H === 'trash' || th.H === 'popcorn') add(ovalPts(X + 16, Y + 22, 10, 6), 17);
-      else if (th.H === 'armor') { add(boxPts(X + 9, Y + 20, 14, 8), 18); add(ovalPts(X + 16 + SUN.x * 19, Y + 21 + SUN.y * 19, 6, 6), 5); }
-      else add(boxPts(X + 5, Y + 8, 22, 20), th.H === 'locker' || th.H === 'cabin' || th.H === 'cabinet' ? 24 : 12);
-    }
+    if (ch === '#') { if (!(at(x + 1, y) === '#' && at(x, y + 1) === '#' && at(x + 1, y + 1) === '#')) add(boxPts(X, Y, TILE, TILE), th.wall[0] === 'hedge' || th.wall[0] === 'fence' ? 32 : 33); }
+    else if (ch === 'T' && th.T !== 'tree') add(th.T === 'pillar' ? ovalPts(X + 16, Y + 16, 13, 13) : boxPts(X + 1, Y + 1, TILE - 2, TILE - 2), TALL[th.T] || 34);
+    else if (ch === 't' && th.t !== 'rope' && th.t !== 'planter') add(th.t === 'lounge' ? boxPts(X + 9, Y + 5, 14, 24) : boxPts(X + 4, Y + 8, 24, th.t === 'fence' ? 12 : 18), 10); // low things: just a short one
+    else if (ch === 'H' && th.H !== 'bush') add(th.H === 'trash' || th.H === 'popcorn' ? ovalPts(X + 16, Y + 21, 10, 7) : boxPts(X + 6, Y + 10, 20, 18), TALL_HIDE[th.H] || 16);
   }
   return out;
 }
-function bakeSunShadows(c, map, th, at) {
-  const list = casters(map, th, at), N = 8;
-  c.save(); c.beginPath(); c.rect(0, 0, MW * TILE, MH * TILE); c.clip();
-  // contact shade: a dark crease where anything solid meets the floor
-  const solid = (x, y) => '#TtH'.includes(at(x, y));
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { if (solid(x, y)) continue; const X = x * TILE, Y = y * TILE;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const n = at(x + dx, y + dy); if (n !== '#' && n !== 'T') continue; if (n === 'T' && th.T === 'tree') continue;
-      const gx = dx < 0 ? X : dx > 0 ? X + TILE : 0, gy = dy < 0 ? Y : dy > 0 ? Y + TILE : 0, g = c.createLinearGradient(gx, gy, gx - dx * 9, gy - dy * 9);
-      g.addColorStop(0, 'rgba(14,12,46,.26)'); g.addColorStop(.4, 'rgba(14,12,46,.1)'); g.addColorStop(1, 'rgba(14,12,46,0)'); c.fillStyle = g; c.fillRect(X, Y, TILE, TILE); } }
-  c.fillStyle = OUTDOOR[map.theme] ? 'rgba(14,20,78,.068)' : 'rgba(16,14,58,.058)';
-  for (let i = 0; i < N; i++) {
-    const j = (i + .5) / N - .5, a = Math.atan2(SUN.y, SUN.x) + j * .34, ln = 1 + Math.abs(j) * .28, dx = Math.cos(a) * ln, dy = Math.sin(a) * ln;
-    c.beginPath();
-    for (const [p, h] of list) { const q = hullPts(p.concat(p.map(([x, y]) => [x + dx * h, y + dy * h]))); q.forEach(([x, y], n) => n ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
-    c.fill();
+function softFill(c, path) { // five almost identical suns: crisp next to the object, a little softer at the far end
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(0,0,0,.2)';
+  for (let i = -2; i <= 2; i++) { const a = Math.atan2(SUN.y, SUN.x) + i * .022, l = 1 + i * .02; c.beginPath(); path(Math.cos(a) * l, Math.sin(a) * l, i); c.fill(); }
+  c.globalCompositeOperation = 'source-over';
+}
+const tintShadow = (c, w, h) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = SHADOW_COL; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; };
+const leafSquares = (x, y, rx, ry, seed, n, f) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + hsh(i, seed, 2) * .5, d = .84 + hsh(i, seed, 3) * .3, q = 3 + hsh(i, seed, 4) * 4.5; f(x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d, q); } };
+function plantShadowPath(c, kind, X, Y, seed, dx, dy) { // a trunk and a leafy crown with a ragged edge
+  const T = kind === 'tree', h = T ? 46 : kind === 'bush' ? 17 : 14, r = T ? 23 : kind === 'bush' ? 15 : 12, bx = X + 16, by = Y + (T ? 25 : 21), cx = bx + dx * h, cy = by + dy * h;
+  hullPts(ovalPts(bx, by, T ? 4 : r * .8, T ? 3 : r * .5).concat(ovalPts(cx, cy, T ? 4 : r * .8, T ? 4 : r * .6))).forEach(([x, y], n) => n ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
+  c.moveTo(cx + r, cy); c.ellipse(cx, cy, r, r * .88, 0, 0, 7);
+  leafSquares(cx, cy, r, r * .88, seed * 99 | 0, T ? 22 : 14, (x, y, q) => c.rect(x - q, y - q, q * 2, q * 2));
+}
+function sunShadows(map, th, at, k) { // -> { cv: walls and furniture, plants: one small picture per clump so it can sway }
+  const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * k)); cv.height = Math.max(1, Math.ceil(h * k)); return cv; };
+  const W = MW * TILE, H = MH * TILE, cv = mk(W, H), c = cv.getContext('2d'), list = casters(th, at); c.scale(k, k);
+  softFill(c, (dx, dy) => { for (const [p, h] of list) { hullPts(p.concat(p.map(([x, y]) => [x + dx * h, y + dy * h]))).forEach(([x, y], n) => n ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); } });
+  for (let x = 0; x < MW; x++) if (at(x, MH - 1) === '#') c.clearRect(x * TILE, H - TILE, TILE, TILE); // nothing outside the bottom wall
+  const groups = []; if (th.T === 'tree') for (const g of components(at, 'T').list) groups.push(['tree', g.cells]);
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { if (th.H === 'bush' && at(x, y) === 'H') groups.push(['bush', [[x, y]]]); if (th.t === 'planter' && at(x, y) === 't') groups.push(['planter', [[x, y]]]); }
+  const plants = [];
+  for (const [kind, cells] of groups) {
+    const x0 = Math.min(...cells.map(q => q[0])) * TILE - 8, y0 = Math.min(...cells.map(q => q[1])) * TILE - 4, w = Math.max(...cells.map(q => q[0])) * TILE + 100 - x0, h = Math.max(...cells.map(q => q[1])) * TILE + 96 - y0;
+    const pc = mk(w, h), q = pc.getContext('2d'); q.scale(k, k); q.translate(-x0, -y0);
+    softFill(q, (dx, dy) => { for (const [x, y] of cells) plantShadowPath(q, kind, x * TILE, y * TILE, hsh(x, y), dx, dy); });
+    q.globalCompositeOperation = 'destination-out'; q.fillStyle = 'rgba(0,0,0,.8)'; // a few gaps between the leaves near the rim
+    if (kind === 'tree') for (const [x, y] of cells) leafSquares(x * TILE + 16 + SUN.x * 46, y * TILE + 25 + SUN.y * 46, 16, 14, (hsh(x, y) * 99 | 0) + 7, 5, (a, b, s) => { ell(q, a, b, s * .5, s * .28, s); q.fill(); });
+    q.fillStyle = '#000'; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (at(x, y) === '#') q.fillRect(x * TILE, y * TILE, TILE, TILE); // never on top of a wall
+    q.drawImage(cv, 0, 0, W, H); for (const o of plants) q.drawImage(o.cv, o.x, o.y, o.w, o.h); // where another shadow already is, don't darken twice
+    plants.push({ cv: pc, x: x0, y: y0, w, h, kind });
   }
+  return { cv, plants };
+}
+function shadeGrid(sh) { // 4px cells: how dark is the floor here (0-255)
+  const g = document.createElement('canvas'); g.width = MW * 8; g.height = MH * 8; const c = g.getContext('2d', { willReadFrequently: true }); c.scale(.25, .25); c.imageSmoothingQuality = 'high';
+  c.drawImage(sh.cv, 0, 0, MW * TILE, MH * TILE); for (const o of sh.plants) c.drawImage(o.cv, o.x, o.y, o.w, o.h);
+  const d = c.getImageData(0, 0, g.width, g.height).data, a = new Uint8Array(g.width * g.height); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]; return a;
+}
+function paintSunShadows(c, map, th, at, scale) {
+  const W = MW * TILE, H = MH * TILE, sh = sunShadows(map, th, at, Math.min(2, scale));
+  if (LIVE) LIVE.shade = shadeGrid(sh);
+  for (const o of [sh, ...sh.plants]) tintShadow(o.cv.getContext('2d'), W, H);
+  c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
+  if (OUTDOOR[map.theme]) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,176,60,.34)'; c.fillRect(0, 0, W, H); } // warm late sun on the ground
+  c.globalCompositeOperation = 'multiply'; c.drawImage(sh.cv, 0, 0, W, H);
+  if (LIVE) LIVE.shadows = sh.plants; else for (const o of sh.plants) c.drawImage(o.cv, o.x, o.y, o.w, o.h);
   c.restore();
 }
 
-// ---------- shadows of everyone who moves: the real body shape, stretched away from the nearest lamp ----------
-function castVec(e, dt) { // lighting on: away from the closest lamp that can see you. Otherwise: away from the sun
-  if (!e.sv) e.sv = { x: SUN.x * .95, y: SUN.y * .95, k: 1, t: 0, tx: SUN.x * .95, ty: SUN.y * .95, tk: 1 }; const v = e.sv;
-  if ((v.t -= dt) <= 0) {
-    v.t = .12 + hsh(e.x | 0, e.y | 0) * .08; v.tx = SUN.x * .95; v.ty = SUN.y * .95; v.tk = .85;
-    if (FX.on && G.lamps) { let b = null, bd = 1; for (const l of G.lamps) { const d = dist(l.x, l.y, e.x, e.y) / l.r; if (d < bd && los(l.x, l.y, e.x, e.y)) { bd = d; b = l; } }
-      if (b) { const d = Math.max(6, dist(b.x, b.y, e.x, e.y)), L = .3 + bd * .95; v.tx = (e.x - b.x) / d * L; v.ty = (e.y - b.y) / d * L; v.tk = 1.25 - bd * .4; } else v.tk = .55; }
-  }
-  const q = Math.min(1, dt * 7); v.x += (v.tx - v.x) * q; v.y += (v.ty - v.y) * q; v.k += (v.tk - v.k) * q; return v;
-}
+// ---------- shadows of everyone who moves: the real body shape, laid down in the same direction as every other shadow ----------
+const BODY_SUN = { x: SUN.x * .95, y: SUN.y * .95 };
 function castPerson(c, x, y, v, s, step, wide, sack, alpha) {
   const L = Math.hypot(v.x, v.y) || 1, nx = -v.y / L, ny = v.x / L, f = nx < 0 ? -1 : 1; // lay the body down along the shadow direction
   c.save(); c.transform(nx * f * .85, ny * f * .85, -v.x, -v.y, x, y); c.scale(s, s); c.fillStyle = `rgba(13,14,56,${alpha})`;
@@ -1581,14 +1582,14 @@ function castPerson(c, x, y, v, s, step, wide, sack, alpha) {
   c.restore();
 }
 function drawCastShadows() {
-  const now = G.t, dt = Math.min(.1, Math.max(0, now - (G.cvT ?? now))); G.cvT = now; const c = ctx, on = (e, m = 60) => onScreen(e.x, e.y, m), p = G.p;
-  const one = (e, s, wide, sack, a = 1) => { if (!on(e) || e.swim) return; const v = castVec(e, dt); castPerson(c, e.x, e.y, v, s, e.moving ? Math.sin((G.t + (e.ph || 0)) * 12) : 0, wide, sack, .15 * v.k * a); };
+  const c = ctx, on = (e, m = 60) => onScreen(e.x, e.y, m), p = G.p;
+  const one = (e, s, wide, sack, a = 1) => { if (!on(e) || e.swim) return; castPerson(c, e.x, e.y, BODY_SUN, s, e.moving ? Math.sin((G.t + (e.ph || 0)) * 12) : 0, wide, sack, .17 * a * (e !== p && inShade(e.x, e.y) ? .2 : 1)); };
   const tiny = G.mode && G.mode.mut.tiny ? .62 : 1;
   for (const k of G.kids) one(k, 1, .9, false);
   for (const o of G.cops) if (!(o.enterDelay > 0)) one(o, 1.18 * tiny, o.trait === 'fat' || o.trait === 'fatty' ? 1.7 : o.trait === 'skinny' ? .7 : 1.05, false);
   for (const d of G.decoys) one(d, 1.12, 1, false, .8);
-  if (!p.hidden && !p.crawl && !(G.intro && G.intro.hideP) && G.over !== 'win') one(p, 1.12, 1, !p.disg, (p.invis > 0 ? .3 : 1) * (1 - .7 * (p.shadeK || 0)));
-  const D = G.dog; if (D && !(D.wait > 0) && on(D)) { const v = castVec(D, dt); c.save(); c.fillStyle = `rgba(13,14,56,${.24 * v.k})`; c.beginPath(); const X = D.x, Y = D.y; hullPts(ovalPts(X, Y - 1, 14 * tiny, 3).concat(ovalPts(X + v.x * 17, Y + v.y * 17, 13 * tiny, 4))).forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); const hx = X + D.side * 14 + v.x * 23, hy = Y + v.y * 23; c.moveTo(hx + 7, hy); c.arc(hx, hy, 7 * tiny, 0, 7); c.fill('nonzero'); c.restore(); }
+  if (!p.hidden && !p.crawl && !(G.intro && G.intro.hideP) && G.over !== 'win') one(p, 1.12, 1, !p.disg, (p.invis > 0 ? .3 : 1) * (1 - .85 * (p.shadeK || 0)));
+  const D = G.dog; if (D && !(D.wait > 0) && on(D)) { const v = BODY_SUN; c.save(); c.fillStyle = `rgba(13,14,56,${inShade(D.x, D.y) ? .05 : .26})`; c.beginPath(); const X = D.x, Y = D.y; hullPts(ovalPts(X, Y - 1, 14 * tiny, 3).concat(ovalPts(X + v.x * 17, Y + v.y * 17, 13 * tiny, 4))).forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); const hx = X + D.side * 14 + v.x * 23, hy = Y + v.y * 23; c.moveTo(hx + 7, hy); c.arc(hx, hy, 7 * tiny, 0, 7); c.fill('nonzero'); c.restore(); }
 }
 function onScreen(x, y, m) { const [cx, cy, Z] = G.camInfo; return Math.abs(x - cx) < VW / 2 / Z + m && Math.abs(y - cy) < VH / 2 / Z + m; }
 
@@ -1609,13 +1610,6 @@ function leafSprite(kind, r, seed, k, fruit) {
   for (const [x, y, a] of L) { const l = clamp(.5 - (x + y) / (r * 2.3) + (hsh(x * 9 | 0, y * 9 | 0, seed) - .5) * .5, 0, .999); c.save(); c.translate(x, y); c.rotate(a + .6); c.fillStyle = cols[Math.floor(l * 5)]; c.beginPath(); c.moveTo(-2.9, 0); c.quadraticCurveTo(0, -2.1, 2.9, 0); c.quadraticCurveTo(0, 2.1, -2.9, 0); c.fill(); c.restore(); }
   const g = c.createRadialGradient(-r * .4, -r * .5, 0, -r * .4, -r * .5, r * 1.7); g.addColorStop(0, 'rgba(255,255,170,.24)'); g.addColorStop(.45, 'rgba(255,255,170,0)'); g.addColorStop(1, 'rgba(10,12,60,.42)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
   if (fruit) for (let i = 0; i < 4; i++) { const x = (hsh(i, seed, 6) - .5) * r * 1.3, y = (hsh(i, seed, 7) - .5) * r * 1.3; circ(c, x, y, fruit === 'apple' ? 2.5 : 1.8); fs(c, fruit === 'apple' ? '#e53935' : ['#ff6f9c', '#ffd1e0'][i % 2], OL, .8); circ(c, x - .7, y - .8, .7); c.fillStyle = '#fff'; c.fill(); }
-  const o = { cv, R }; SPR.set(key, o); return o;
-}
-function leafShadow(r, k) { // dappled: small gaps where the sun gets through
-  const key = 'sh' + r + ',' + k; if (SPR.has(key)) return SPR.get(key);
-  const R = r + 4, cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(R * 2 * k); const c = cv.getContext('2d'); c.scale(k, k); c.translate(R, R); c.fillStyle = 'rgba(12,18,70,.13)';
-  for (const g of [2.4, 1.2, 0]) { c.beginPath(); c.arc(0, 0, r * .74 + g, 0, 7); for (let i = 0; i < 10; i++) { const x = Math.cos(i * .628) * r * .72, y = Math.sin(i * .628) * r * .72, q = r * (.22 + hsh(i, r, 5) * .12) + g; c.moveTo(x + q, y); c.arc(x, y, q, 0, 7); } c.fill(); }
-  c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < r * .9; i++) { const a = hsh(i, r, 8) * 6.28, d = (.25 + hsh(i, r, 9) * .7) * r; c.fillStyle = `rgba(0,0,0,${.4 + hsh(i, r) * .45})`; ell(c, Math.cos(a) * d, Math.sin(a) * d, 1 + hsh(i, r, 3) * 1.7, .8 + hsh(i, r, 4)); c.fill(); }
   const o = { cv, R }; SPR.set(key, o); return o;
 }
 function hedgeSprite(v, k) { // two tufts in one picture, because a hedge has a lot of tiles
@@ -1644,16 +1638,12 @@ function drawPlant(c, P, t, k, push = 0) { // P: {kind, x, y (tile corner), s: s
     c.fillStyle = '#43a047'; c.strokeStyle = OL; c.lineWidth = .8; for (let i = 0; i < 5; i++) { c.save(); c.translate(X, Y - 1); c.rotate(-1.3 + i * .65 + w * .1 + Math.sin(t * 2.4 + i * 1.7 + s * 9) * .045); c.fillStyle = i % 2 ? '#43a047' : '#5cb860'; ell(c, 0, -6, 2.2, 6); c.fill(); c.stroke(); c.restore(); }
   }
 }
-function drawPlantShadow(c, P, t, k) {
-  const w = windAt(P.x, P.y, t);
-  if (P.kind === 'tree') putLeaf(c, leafShadow(20, k), P.x + 16 + SUN.x * 24 + w * 2.6, P.y + 22 + SUN.y * 24);
-  else if (P.kind === 'bush') putLeaf(c, leafShadow(15, k), P.x + 16 + SUN.x * 10 + w * 1.5, P.y + 20 + SUN.y * 9);
-  else if (P.kind === 'planter') putLeaf(c, leafShadow(11, k), P.x + 16 + SUN.x * 13 + w * 1.2, P.y + 20 + SUN.y * 11);
-}
-function plant(c, kind, X, Y, seed) { const P = { kind, x: X, y: Y, s: seed }; if (LIVE) LIVE.push(P); else { const k = 2; drawPlantShadow(c, P, 0, k); drawPlant(c, P, 0, k); } }
+function plant(c, kind, X, Y, seed) { const P = { kind, x: X, y: Y, s: seed }; if (LIVE) LIVE.push(P); else { drawPlant(c, P, 0, 2); } }
 function drawPlants(t) {
   if (!G.plants || !G.plants.length) return; const p = G.p, k = Math.min(3, G.pr.scale), vis = G.plants.filter(P => onScreen(P.x + 16, P.y + 16, P.kind === 'tree' ? 44 : 24));
-  for (const P of vis) drawPlantShadow(ctx, P, t, k);
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; // leaf shadows move with the same wind as the leaves
+  for (const o of G.plants.shadows) if (onScreen(o.x + o.w / 2, o.y + o.h / 2, Math.max(o.w, o.h) / 2)) { const w = windAt(o.x, o.y, t) * (o.kind === 'tree' ? 2.4 : 1.2); ctx.drawImage(o.cv, o.x + w, o.y + w * .3, o.w, o.h); }
+  ctx.restore();
   for (const P of vis) { // brushing past a plant shakes it
     const near = P.kind !== 'hedge' && !p.crawl && p.moving && dist(p.x, p.y, P.x + 16, P.y + 18) < 30; P.push = clamp((P.push || 0) + (near ? .12 : -.04), 0, 1); drawPlant(ctx, P, t, k, P.push);
   }
@@ -1930,7 +1920,7 @@ function startLevel(mi, diff, entry = 'front') {
   const g = map.grid.map(r => [...r]);
   const plants = [];
   G = {
-    plants, mi, diff, map, th, grid: g, S, ch, t: 0, over: null, overT: 0, stolen: 0, kids: [], cops: [], hides: [], wps: [], parts: [], floats: [], items: [], decoys: [],
+    plants, shade: null, mi, diff, map, th, grid: g, S, ch, t: 0, over: null, overT: 0, stolen: 0, kids: [], cops: [], hides: [], wps: [], parts: [], floats: [], items: [], decoys: [],
     policeIn: false, alertT: 0, backupT: -1, vanT: -1, vanArr: 0, blackT: 0, shake: 0, flash: 0, slow: 1, chasedT: 0, rustleA: 0,
     abCd: 0, pr: drawMapCanvas(map, Math.min(3, Math.max(2, Math.ceil(ZOOM * DPR))), plants),
     mods: {
@@ -1939,6 +1929,7 @@ function startLevel(mi, diff, entry = 'front') {
       hide: 1 + up.hide * .1 + (ch.mods.hide || 0), hideCd: 10 - (ch.mods.hideCd || 0), cd: 1 - up.cd * .06, backup: 10 + (ch.mods.backup || 0),
     },
   };
+  G.shade = plants.shade;
   G.mini = drawMapCanvas(map, .6); // sharp enough for the big (tapped) mini-map
   G.cop = { // brain stats grow with S
     // harder = fewer extra bodies, but each officer sees further/wider, runs a bit faster and re-plans paths quicker
@@ -2061,7 +2052,7 @@ function canSee(c, x, y, ignoreHide) {
   if (c.stun > 0 || c.blind > 0) return false;
   if (!ignoreHide && (p.hidden || p.invis > 0 || (p.crawl && p.crawl.phase === 'tunnel'))) return false;
   const d = dist(c.x, c.y, x, y);
-  const R = G.cop.viewR * G.mods.stealth * (G.blackT > 0 ? .4 : 1) * (c.eatT > 0 ? .6 : 1) * (p.disg && !G.exposed && c.state !== 'chase' && x === p.x ? .65 : 1) * (p.shade && c.state !== 'chase' && x === p.x ? SHADE_RANGE : 1);
+  const R = G.cop.viewR * G.mods.stealth * (G.blackT > 0 ? .4 : 1) * (c.eatT > 0 ? .6 : 1) * (p.disg && !G.exposed && c.state !== 'chase' && x === p.x ? .65 : 1) * (p.shade && x === p.x ? (c.state === 'chase' ? SHADE_CHASE : SHADE_RANGE) : 1);
   if (d < G.cop.near * (G.blackT > 0 ? .5 : 1) && los(c.x, c.y, x, y)) return true;
   if (d > R) return false;
   const a = Math.atan2(y - c.y, x - c.x); let da = Math.abs(((a - c.face + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
@@ -2311,7 +2302,7 @@ function update(dt) {
     if (p.moving && Math.random() < dt * 12) G.parts.push({ x: p.x + rnd(-12, 12), y: p.y + rnd(-14, 4), vx: rnd(-30, 30), vy: rnd(-50, -15), g: 120, life: .5, max: .5, col: G.th.H === 'bush' ? '#4caf50' : '#bbb', s: 2.5, k: 'dot' });
   } else {
     const reach = 30 * G.mods.reach * (p.swim || p.crawl || G.swap ? 0 : 1);
-    for (const k of G.kids) if (!k.stolen && !k.noCandy && dist(k.x, k.y - 6, p.x, p.y) < reach && !(G.tut && G.tut.step < 6 && G.stolen >= 1)) steal(k);
+    for (const k of G.kids) if (!k.stolen && !k.noCandy && dist(k.x, k.y - 6, p.x, p.y) < reach && !(G.tut && G.tut.step < TUT_SNATCH2 && G.stolen >= 1)) steal(k);
     const atExit = (G.exit2 && dist(p.x, p.y, G.exit2.x, G.exit2.y) < 24); G.viaExit = atExit && dist(p.x, p.y, G.van.x, G.van.y) >= 26;
     if (G.vanT > 0 && G.vanArr >= 1 && (dist(p.x, p.y, G.van.x, G.van.y) < 26 || atExit)) { if (!G.hot) escaped(); else if (G.t - (G.vanNag || -9) > 1.5) { G.vanNag = G.t; G.floats.push({ x: p.x, y: p.y - 46, txt: 'LOSE THE COPS FIRST!', col: '#ff4040', life: 1.3, big: 1 }); SFX.horn(); } }
   }
@@ -2784,20 +2775,23 @@ const TUT_STEPS = [
   { say: 'Walk into the kid to <em>snatch their candy!</em>', tag: 'SNATCH!' },
   { say: 'A cop is coming! Run into the <em>BUSH</em> to hide.', tag: 'HIDE HERE', danger: true },
   { say: '<em>Keep still</em> inside the bush. Moving makes it rustle. Wait for the cop to give up.', tag: 'STAY STILL' },
-  { say: 'He lost you! Vents are <em>secret tunnels</em>. Step on the <em>VENT GRATE</em> to crawl across the map.', tag: 'VENT' },
+  { say: '<em>Shadows hide you too!</em> Stand in the <em>shadow of the tree</em>.', tag: 'STAND IN THE SHADOW' },
+  { say: 'Vents are <em>secret tunnels</em>. Step on the <em>VENT GRATE</em> to crawl across the map.', tag: 'VENT' },
   { say: 'Now steal an outfit! Stand <em>next to the kid</em> and tap <em>SWAP</em>. Hold still 5 seconds where no cop can see.', tag: 'SWAP HERE' },
   { say: "You're in disguise! Cops <em>barely notice you</em> now. Snatch the candy!", tag: 'SNATCH!' },
   { say: 'Coast is clear! <em>Run to the VAN</em> to escape.', tag: 'GET IN!' },
 ];
-const TUT_VENT = 4, TUT_SWAP = 5, TUT_VAN = 7;
+const TUT_SHADE = 4, TUT_VENT = 5, TUT_SWAP = 6, TUT_SNATCH2 = 7, TUT_VAN = 8;
+const TUT_SHADE_IN = 'See the <em>closed eye?</em> Cops must come <em>twice as close</em> to spot you in any shadow. Stay a moment!';
 const TUT_VAN_HOT = '<em>VAN LOCKED!</em> You can NOT escape while a cop is chasing you. Break line of sight or hide in a bush until he gives up.';
 function tutTarget() {
   const T = G.tut, b = G.hides[0], k = G.kids.find(k => !k.stolen);
   const p = G.p, free = G.hides.filter(h => h.cd <= 0 || (p.hidden && p.hidden.h === h)).sort((a, c) => dist(a.x, a.y, p.x, p.y) - dist(c.x, c.y, p.x, p.y))[0] || b;
   switch (T.step) {
     case 0: return [9 * TILE + 16, 5 * TILE + 16];
-    case 1: case 6: return k ? [k.x, k.y - 10] : null;
+    case 1: case TUT_SNATCH2: return k ? [k.x, k.y - 10] : null;
     case 2: case 3: return [free.x, free.y];
+    case TUT_SHADE: return T.shade || (T.shade = tutShadeSpot());
     case TUT_VENT: { if (p.crawl) return null; const v = G.vents[0]; return v ? v.a : null; }
     case TUT_SWAP: return k ? [k.x, k.y - 10] : null;
     case TUT_VAN: return [G.van.x, G.van.y];
@@ -2814,15 +2808,19 @@ function tutUpdate(dt) {
     if (!p.hidden) { T.step = 2; T.msg = 'Whoa! That spot now needs 10 SECONDS to recharge. Follow the arrow to the OTHER bush!'; G.floats.push({ x: p.x, y: p.y - 50, txt: '! 10 SEC RECHARGE !', col: '#ffd21f', life: 2, big: 1 }); SFX.alert(); HUD.coach(); return; }
     const busy = G.cops.some(c => c.state === 'chase' || c.state === 'bsearch' || c.enterDelay > 0);
     T.calm = busy ? 0 : (T.calm || 0) + dt;
-    if (T.calm > .8 && T.t > 2) { next(); T.safe = [p.x, p.y + 40]; }
+    if (T.calm > .8 && T.t > 2) { next('HE LOST YOU!'); T.safe = [p.x, p.y + 40]; }
+  }
+  else if (T.step === TUT_SHADE) { // hold still in a real shadow for a moment
+    if (!!T.inSh !== !!p.shade) { T.inSh = p.shade; if (p.shade || (T.sh || 0) > .4) { T.msg = p.shade ? TUT_SHADE_IN : null; HUD.coach(); } }
+    T.sh = p.shade ? (T.sh || 0) + dt : 0; if (T.sh > 4) { next('HIDDEN IN THE DARK!'); T.safe = [p.x, p.y]; }
   }
   else if (T.step === TUT_VENT) { if (G.stat.vent > 0 && !p.crawl) { next('POP! OUT THE OTHER SIDE'); T.safe = [p.x + (p.x < MW * TILE / 2 ? 40 : -40), p.y]; } }
   else if (T.step === TUT_SWAP) { if (G.swap && T.msg) { T.msg = null; HUD.coach(); } if (p.disg) next('DISGUISED!'); }
-  else if (T.step === 6) { if (G.stolen >= 2) next(); }
+  else if (T.step === TUT_SNATCH2) { if (G.stolen >= 2) next(); }
   else if (T.step === TUT_VAN) { const hot = !!G.hot; if (hot !== T.wasHot) { T.wasHot = hot; T.msg = hot ? TUT_VAN_HOT : null; HUD.coach(); if (!hot) G.floats.push({ x: p.x, y: p.y - 50, txt: 'COAST IS CLEAR!', col: '#7dff8a', life: 1.4, big: 1 }); } }
 }
 function tutDraw(cx, cy, t) {
-  const tg = tutTarget(); if (!tg) return;
+  const tg = tutTarget(); if (!tg || (G.tut.step === TUT_SHADE && G.p.shade)) return; // in the shadow: let the closed eye be seen
   const st = G.tut.step, locked = st === TUT_VAN && G.hot;
   const tag = locked ? 'LOCKED' : (st === 3 && G.p.hidden ? 'STAY STILL' : TUT_STEPS[st].tag), col = locked ? '#ff3b3b' : '#ffd21f';
   const sx = (tg[0] - cx) * ZOOM + VW / 2, sy = (tg[1] - cy) * ZOOM + VH / 2, m = 50, b = Math.abs(Math.sin(t * 5)) * 12;
@@ -3528,41 +3526,22 @@ function modeScene(c, W, H, t, ok, title, look, col) {
 // ===== SNEAKING EXTRAS: hiding in the shadows + the police dog =====
 
 // ---------- shadows ----------
-// The darkest corners of each map (far from the lamps, or with a wall in the way) are real hiding places.
-// Drawn as soft dark patches with lighting on or off, so what looks dark is exactly what hides you.
-const SHADE_RANGE = .6, SHADE_RATE = .3; // in a dark patch: cops see you from 60% of the distance and need ~3x longer
-function bakeShade() { // called once per level, after the lamps are placed
-  const spots = [], lit = (x, y) => { let l = 0; for (const o of G.lamps) { const d = dist(o.x, o.y, x, y); if (d < o.r && los(o.x, o.y, x, y)) l = Math.max(l, 1 - d / o.r); } return l; };
-  let floor = 0;
-  for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) if (!solidAt(x, y)) { floor++; const l = lit(x * TILE + 16, y * TILE + 16); if (l < .16) spots.push({ x, y, l: l + hsh(x >> 1, y >> 1, G.mi) * .05 }); }
-  spots.sort((a, b) => a.l - b.l); // never more than about a quarter of the floor
-  let set = new Set(spots.slice(0, Math.round(floor * .26)).map(s => s.y * MW + s.x));
-  const nb = i => [i - 1, i + 1, i - MW, i + MW].filter(j => set.has(j)).length;
-  set = new Set([...set].filter(i => nb(i) >= 1)); set = new Set([...set].filter(i => nb(i) >= 1)); // no lonely specks
-  G.shadeSet = set;
-  // the picture: a smooth, uneven edge instead of blurry squares, darker in the middle, with sunlight dappling the rim
-  // (leaf spots outdoors, slanted window-blind stripes indoors)
-  const k = .75, w = Math.round(MW * TILE * k), h = Math.round(MH * TILE * k), a = document.createElement('canvas'); a.width = w; a.height = h;
-  const c = a.getContext('2d'), im = c.createImageData(w, h), px = im.data, out = OUTDOOR[G.map.theme], F = new Float32Array(MW * MH);
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { let v = set.has(y * MW + x) ? 1 : 0; if (!v && solidAt(x, y)) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) if (x + e >= 0 && x + e < MW && set.has((y + b) * MW + x + e)) v = 1; F[y * MW + x] = v; } // run right up to the walls
-  const at = (x, y) => F[clamp(y, 0, MH - 1) * MW + clamp(x, 0, MW - 1)], sm = v => v * v * (3 - 2 * v);
-  const noise = (x, y, s) => { const X = Math.floor(x), Y = Math.floor(y), u = sm(x - X), v = sm(y - Y), p = hsh(X, Y, s), q = hsh(X + 1, Y, s), r = hsh(X, Y + 1, s), t = hsh(X + 1, Y + 1, s); return p + (q - p) * u + (r - p) * v + (p - q - r + t) * u * v; };
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const wx = i / k, wy = j / k, gx = wx / TILE - .5, gy = wy / TILE - .5, X = Math.floor(gx), Y = Math.floor(gy), p = at(X, Y), q = at(X + 1, Y), r = at(X, Y + 1), t = at(X + 1, Y + 1); if (!(p || q || r || t)) continue;
-    const u = gx - X, v = gy - Y, m = p + (q - p) * u + (r - p) * v + (p - q - r + t) * u * v, e = m + (noise(wx / 11, wy / 11, 3) - .5) * .26 + (noise(wx / 4, wy / 4, 5) - .5) * .1;
-    let d = sm(clamp((e - .4) / .16, 0, 1)); if (d <= 0) continue; const rim = 1 - clamp((e - .5) / .45, 0, 1);
-    const spot = out ? sm(clamp((noise(wx / 5.5, wy / 5.5, 9) - .62) / .12, 0, 1)) : sm(clamp((Math.sin((wx * .5 + wy) * .62) - .35) / .3, 0, 1)) * .8; d *= 1 - spot * rim * .62;
-    const o = (j * w + i) * 4; px[o] = 9; px[o + 1] = 9 + rim * 9; px[o + 2] = 42 + rim * 34; px[o + 3] = d * (.62 - rim * .13) * 255;
-  }
-  c.putImageData(im, 0, 0);
-  // painted into the floor picture once, so it costs nothing per frame (a separate full-screen layer doubled the frame time)
-  if (!G.tut) { const q = G.pr.cv.getContext('2d'); q.save(); q.setTransform(G.pr.scale, 0, 0, G.pr.scale, G.pr.pad * TILE * G.pr.scale, G.pr.pad * TILE * G.pr.scale); q.imageSmoothingEnabled = true; q.drawImage(a, 0, 0, MW * TILE, MH * TILE); q.restore(); LIVE = []; try { G.pr.objects(); } finally { LIVE = null; } /* walls and furniture go back on top of the dark (the plants are already in G.plants) */ }
-}
-const inShade = (x, y) => !!G.shadeSet && G.shadeSet.has(Math.floor(y / TILE) * MW + Math.floor(x / TILE));
+// Standing in the shadow of a wall, tree, locker or shelf hides you. The shadows themselves are drawn in scenery.js.
+const SHADE_RANGE = .5, SHADE_RATE = .25, SHADE_CHASE = .75; // cops must come twice as close and need 4x longer; mid-chase it still helps you slip away
+const inShade = (x, y) => { const g = G.shade; return !!g && x >= 0 && y >= 0 && x < MW * TILE && y < MH * TILE && g[(y >> 2) * MW * 8 + (x >> 2)] > 120; };
 function shadeUpdate(dt) {
-  const p = G.p; p.shade = !G.tut && !p.hidden && !p.crawl && !p.swim && inShade(p.x, p.y);
+  const p = G.p; p.shade = !p.hidden && !p.crawl && !p.swim && inShade(p.x, p.y);
   p.shadeK = clamp((p.shadeK || 0) + (p.shade ? dt : -dt) * 5, 0, 1);
-  if (p.shade && !G.shadeTip) { G.shadeTip = true; G.floats.push({ x: p.x, y: p.y - 66, txt: 'IN THE SHADOWS', col: '#a9b8ff', life: 1.5, big: 1 }); }
+  if (p.shade && !G.shadeTip && !G.tut) { G.shadeTip = true; G.floats.push({ x: p.x, y: p.y - 66, txt: 'IN THE SHADOWS', col: '#a9b8ff', life: 1.5, big: 1 }); }
+}
+function tutShadeSpot() { // the middle of the nearest tree shadow you can walk to
+  const p = G.p; let b = null, bs = 1e9;
+  for (let y = 40; y < MH * TILE - 40; y += 8) for (let x = 40; x < MW * TILE - 40; x += 8) {
+    if (solidPx(x, y) || ![[0, 0], [13, 0], [-13, 0], [0, 11], [0, -11]].every(([a, e]) => inShade(x + a, y + e) && !solidPx(x + a, y + e))) continue;
+    let tree = false; for (let i = 0; i < 3; i++) if (G.grid[(y - 8 >> 5) - (i > 0 ? 1 : 0)]?.[(x >> 5) - (i > 1 ? 1 : 0)] === 'T') tree = true; if (!tree) continue;
+    const d = dist(p.x, p.y, x, y); if (d < bs && d > 50 && astar(p.x, p.y, x, y)) { bs = d; b = [x, y]; }
+  }
+  return b || [p.x, p.y];
 }
 function drawShadeEye() { // closed eye over your head = hard to see; hidden while cops already know where you are
   const p = G.p, k = p.shadeK || 0; if (k <= 0 || p.hidden || p.crawl || G.hot || G.over || G.intro) return;
@@ -3703,22 +3682,21 @@ const FX = {
       if (this.slow >= 2 && this.q < 2) { this.q++; this.slow = 0; }
       else if (this.slow >= 6 && this.q >= 2) { SAVE.fx = false; persist(); this.show(false); toast('Lighting off for smoother play (Settings)'); } }
   },
-  level() { // precompute static lamps with shadows for this map
+  level() { // precompute static lamps for this map. Lamps only glow: the sun shadows in scenery.js are the only shadows on the floor
     const L = LIGHTS[G.map.theme] || LIGHTS.park, lamps = [], wps = G.wps.slice(0, 18);
-    for (let i = 0; i < wps.length && lamps.length < L.n; i += 2) { const w = wps[i]; if (lamps.some(l => dist(l.x, l.y, w.x, w.y) < 150)) continue; lamps.push({ x: w.x, y: w.y, r: L.r, col: L.lamp, ph: Math.random() * 6, poly: lightPoly(w.x, w.y, L.r, 0, Math.PI, 72) }); }
+    for (let i = 0; i < wps.length && lamps.length < L.n; i += 2) { const w = wps[i]; if (lamps.some(l => dist(l.x, l.y, w.x, w.y) < 150)) continue; lamps.push({ x: w.x, y: w.y, r: L.r, col: L.lamp, ph: Math.random() * 6 }); }
     G.lamps = lamps; G.lightCfg = L;
     // bake everything that never moves (lamps + water glow) into one small world-space light layer
-    const k = .45, sc = document.createElement('canvas'); sc.width = Math.ceil(MW * TILE * k); sc.height = Math.ceil(MH * TILE * k);
+    const k = .3, sc = document.createElement('canvas'); sc.width = Math.ceil(MW * TILE * k); sc.height = Math.ceil(MH * TILE * k);
     const c = sc.getContext('2d'); c.globalCompositeOperation = 'lighter'; c.scale(k, k);
-    // each lamp is baked from 7 points on its bulb: shadows start sharp at the object and get softer further away
-    for (const l of lamps) for (let i = 0; i < 7; i++) { const a = i * 1.047, o = i ? 5 : 0, x = l.x + Math.cos(a) * o, y = l.y + Math.sin(a) * o; paintLight(c, lightPoly(x, y, l.r, 0, Math.PI, 150), x, y, l.r, l.col, .62 / 7); }
+    for (const l of lamps) paintLight(c, null, l.x, l.y, l.r, l.col, .55);
     const th = G.th.W;
     if (th) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W') {
       if (th === 'pool' || th === 'fountain' || th === 'pond') { c.fillStyle = 'rgba(60,190,255,.24)'; c.fillRect(x * TILE - 6, y * TILE - 6, TILE + 12, TILE + 12); }
       else if (th === 'screen') { c.fillStyle = 'rgba(255,240,200,.5)'; c.fillRect(x * TILE, y * TILE, TILE, TILE * 3); }
     }
     if (th === 'screen') { const g = c.createLinearGradient(0, TILE, 0, TILE * 9); g.addColorStop(0, 'rgba(255,235,190,.45)'); g.addColorStop(1, 'rgba(255,235,190,0)'); c.fillStyle = g; c.fillRect(TILE, TILE, (MW - 2) * TILE, TILE * 8); }
-    G.staticLight = sc; bakeShade();
+    G.staticLight = sc;
   },
   frame() {
     const c = ctx, W = VW, H = VH;
@@ -3765,10 +3743,7 @@ function drawLightmap(c, s) {
   if (G.staticLight) { c.globalAlpha = .97 + Math.sin(t * 7) * .03; c.drawImage(G.staticLight, 0, 0, MW * TILE, MH * TILE); c.globalAlpha = 1; }
   const q = SHQ();
   if (!p.hidden && seen(p.x, p.y, 150)) {
-    let poly = null;
-    if (q === 'high') poly = lightPoly(p.x, p.y - 8, 150, 0, Math.PI, 28);
-    else if (q === 'low') { const pc = G.pLP; if (!pc || Math.abs(pc.x - p.x) > 6 || Math.abs(pc.y - p.y) > 6) G.pLP = { x: p.x, y: p.y, poly: lightPoly(p.x, p.y - 8, 150, 0, Math.PI, 12) }; poly = G.pLP.poly; }
-    paintLight(c, poly, p.x, p.y - 8, 150, [255, 230, 200], (p.invis > 0 ? .15 : .42) * (1 - .65 * (p.shadeK || 0)));
+    paintLight(c, null, p.x, p.y - 8, 150, [255, 230, 200], (p.invis > 0 ? .15 : .42) * (1 - .65 * (p.shadeK || 0)));
   }
   for (const k of G.kids) if (!k.stolen && seen(k.x, k.y, 50)) paintLight(c, null, k.x, k.y - 16, 46 + Math.sin(t * 4 + k.ph) * 6, [255, 120, 200], .5);
   for (const cop of G.cops) {

@@ -1,41 +1,22 @@
 // ===== SNEAKING EXTRAS: hiding in the shadows + the police dog =====
 
 // ---------- shadows ----------
-// The darkest corners of each map (far from the lamps, or with a wall in the way) are real hiding places.
-// Drawn as soft dark patches with lighting on or off, so what looks dark is exactly what hides you.
-const SHADE_RANGE = .6, SHADE_RATE = .3; // in a dark patch: cops see you from 60% of the distance and need ~3x longer
-function bakeShade() { // called once per level, after the lamps are placed
-  const spots = [], lit = (x, y) => { let l = 0; for (const o of G.lamps) { const d = dist(o.x, o.y, x, y); if (d < o.r && los(o.x, o.y, x, y)) l = Math.max(l, 1 - d / o.r); } return l; };
-  let floor = 0;
-  for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) if (!solidAt(x, y)) { floor++; const l = lit(x * TILE + 16, y * TILE + 16); if (l < .16) spots.push({ x, y, l: l + hsh(x >> 1, y >> 1, G.mi) * .05 }); }
-  spots.sort((a, b) => a.l - b.l); // never more than about a quarter of the floor
-  let set = new Set(spots.slice(0, Math.round(floor * .26)).map(s => s.y * MW + s.x));
-  const nb = i => [i - 1, i + 1, i - MW, i + MW].filter(j => set.has(j)).length;
-  set = new Set([...set].filter(i => nb(i) >= 1)); set = new Set([...set].filter(i => nb(i) >= 1)); // no lonely specks
-  G.shadeSet = set;
-  // the picture: a smooth, uneven edge instead of blurry squares, darker in the middle, with sunlight dappling the rim
-  // (leaf spots outdoors, slanted window-blind stripes indoors)
-  const k = .75, w = Math.round(MW * TILE * k), h = Math.round(MH * TILE * k), a = document.createElement('canvas'); a.width = w; a.height = h;
-  const c = a.getContext('2d'), im = c.createImageData(w, h), px = im.data, out = OUTDOOR[G.map.theme], F = new Float32Array(MW * MH);
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { let v = set.has(y * MW + x) ? 1 : 0; if (!v && solidAt(x, y)) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) if (x + e >= 0 && x + e < MW && set.has((y + b) * MW + x + e)) v = 1; F[y * MW + x] = v; } // run right up to the walls
-  const at = (x, y) => F[clamp(y, 0, MH - 1) * MW + clamp(x, 0, MW - 1)], sm = v => v * v * (3 - 2 * v);
-  const noise = (x, y, s) => { const X = Math.floor(x), Y = Math.floor(y), u = sm(x - X), v = sm(y - Y), p = hsh(X, Y, s), q = hsh(X + 1, Y, s), r = hsh(X, Y + 1, s), t = hsh(X + 1, Y + 1, s); return p + (q - p) * u + (r - p) * v + (p - q - r + t) * u * v; };
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const wx = i / k, wy = j / k, gx = wx / TILE - .5, gy = wy / TILE - .5, X = Math.floor(gx), Y = Math.floor(gy), p = at(X, Y), q = at(X + 1, Y), r = at(X, Y + 1), t = at(X + 1, Y + 1); if (!(p || q || r || t)) continue;
-    const u = gx - X, v = gy - Y, m = p + (q - p) * u + (r - p) * v + (p - q - r + t) * u * v, e = m + (noise(wx / 11, wy / 11, 3) - .5) * .26 + (noise(wx / 4, wy / 4, 5) - .5) * .1;
-    let d = sm(clamp((e - .4) / .16, 0, 1)); if (d <= 0) continue; const rim = 1 - clamp((e - .5) / .45, 0, 1);
-    const spot = out ? sm(clamp((noise(wx / 5.5, wy / 5.5, 9) - .62) / .12, 0, 1)) : sm(clamp((Math.sin((wx * .5 + wy) * .62) - .35) / .3, 0, 1)) * .8; d *= 1 - spot * rim * .62;
-    const o = (j * w + i) * 4; px[o] = 9; px[o + 1] = 9 + rim * 9; px[o + 2] = 42 + rim * 34; px[o + 3] = d * (.62 - rim * .13) * 255;
-  }
-  c.putImageData(im, 0, 0);
-  // painted into the floor picture once, so it costs nothing per frame (a separate full-screen layer doubled the frame time)
-  if (!G.tut) { const q = G.pr.cv.getContext('2d'); q.save(); q.setTransform(G.pr.scale, 0, 0, G.pr.scale, G.pr.pad * TILE * G.pr.scale, G.pr.pad * TILE * G.pr.scale); q.imageSmoothingEnabled = true; q.drawImage(a, 0, 0, MW * TILE, MH * TILE); q.restore(); LIVE = []; try { G.pr.objects(); } finally { LIVE = null; } /* walls and furniture go back on top of the dark (the plants are already in G.plants) */ }
-}
-const inShade = (x, y) => !!G.shadeSet && G.shadeSet.has(Math.floor(y / TILE) * MW + Math.floor(x / TILE));
+// Standing in the shadow of a wall, tree, locker or shelf hides you. The shadows themselves are drawn in scenery.js.
+const SHADE_RANGE = .5, SHADE_RATE = .25, SHADE_CHASE = .75; // cops must come twice as close and need 4x longer; mid-chase it still helps you slip away
+const inShade = (x, y) => { const g = G.shade; return !!g && x >= 0 && y >= 0 && x < MW * TILE && y < MH * TILE && g[(y >> 2) * MW * 8 + (x >> 2)] > 120; };
 function shadeUpdate(dt) {
-  const p = G.p; p.shade = !G.tut && !p.hidden && !p.crawl && !p.swim && inShade(p.x, p.y);
+  const p = G.p; p.shade = !p.hidden && !p.crawl && !p.swim && inShade(p.x, p.y);
   p.shadeK = clamp((p.shadeK || 0) + (p.shade ? dt : -dt) * 5, 0, 1);
-  if (p.shade && !G.shadeTip) { G.shadeTip = true; G.floats.push({ x: p.x, y: p.y - 66, txt: 'IN THE SHADOWS', col: '#a9b8ff', life: 1.5, big: 1 }); }
+  if (p.shade && !G.shadeTip && !G.tut) { G.shadeTip = true; G.floats.push({ x: p.x, y: p.y - 66, txt: 'IN THE SHADOWS', col: '#a9b8ff', life: 1.5, big: 1 }); }
+}
+function tutShadeSpot() { // the middle of the nearest tree shadow you can walk to
+  const p = G.p; let b = null, bs = 1e9;
+  for (let y = 40; y < MH * TILE - 40; y += 8) for (let x = 40; x < MW * TILE - 40; x += 8) {
+    if (solidPx(x, y) || ![[0, 0], [13, 0], [-13, 0], [0, 11], [0, -11]].every(([a, e]) => inShade(x + a, y + e) && !solidPx(x + a, y + e))) continue;
+    let tree = false; for (let i = 0; i < 3; i++) if (G.grid[(y - 8 >> 5) - (i > 0 ? 1 : 0)]?.[(x >> 5) - (i > 1 ? 1 : 0)] === 'T') tree = true; if (!tree) continue;
+    const d = dist(p.x, p.y, x, y); if (d < bs && d > 50 && astar(p.x, p.y, x, y)) { bs = d; b = [x, y]; }
+  }
+  return b || [p.x, p.y];
 }
 function drawShadeEye() { // closed eye over your head = hard to see; hidden while cops already know where you are
   const p = G.p, k = p.shadeK || 0; if (k <= 0 || p.hidden || p.crawl || G.hot || G.over || G.intro) return;
