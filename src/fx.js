@@ -45,7 +45,7 @@ const FX = {
       else if (th === 'screen') { c.fillStyle = 'rgba(255,240,200,.5)'; c.fillRect(x * TILE, y * TILE, TILE, TILE * 3); }
     }
     if (th === 'screen') { const g = c.createLinearGradient(0, TILE, 0, TILE * 9); g.addColorStop(0, 'rgba(255,235,190,.45)'); g.addColorStop(1, 'rgba(255,235,190,0)'); c.fillStyle = g; c.fillRect(TILE, TILE, (MW - 2) * TILE, TILE * 8); }
-    G.staticLight = sc;
+    G.staticLight = sc; bakeShade();
   },
   frame() {
     const c = ctx, W = VW, H = VH;
@@ -95,7 +95,7 @@ function drawLightmap(c, s) {
     let poly = null;
     if (q === 'high') poly = lightPoly(p.x, p.y - 8, 150, 0, Math.PI, 28);
     else if (q === 'low') { const pc = G.pLP; if (!pc || Math.abs(pc.x - p.x) > 6 || Math.abs(pc.y - p.y) > 6) G.pLP = { x: p.x, y: p.y, poly: lightPoly(p.x, p.y - 8, 150, 0, Math.PI, 12) }; poly = G.pLP.poly; }
-    paintLight(c, poly, p.x, p.y - 8, 150, [255, 230, 200], p.invis > 0 ? .15 : .42);
+    paintLight(c, poly, p.x, p.y - 8, 150, [255, 230, 200], (p.invis > 0 ? .15 : .42) * (1 - .65 * (p.shadeK || 0)));
   }
   for (const k of G.kids) if (!k.stolen && seen(k.x, k.y, 50)) paintLight(c, null, k.x, k.y - 16, 46 + Math.sin(t * 4 + k.ph) * 6, [255, 120, 200], .5);
   for (const cop of G.cops) {

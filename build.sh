@@ -1,4 +1,4 @@
 #!/bin/sh
 # Builds index.html (the playable game) from the files in src/
 cd "$(dirname "$0")/src"
-{ cat head.html; echo '<script>'; echo '{'; cat maps.js art.js game.js story.js modes.js fx.js ui.js; echo '}'; echo '</script>'; echo '</body></html>'; } > ../index.html
+{ cat head.html; echo '<script>'; echo '{'; cat maps.js art.js game.js story.js modes.js sneak.js fx.js ui.js; echo '}'; echo '</script>'; echo '</body></html>'; } > ../index.html

@@ -39,6 +39,8 @@ const SFX = {
   rustle() { this.noise(.25, .12); },
   alarm() { this.noise(.4, .18); this.tone(300, .3, 'sawtooth', .06, -100); },
   ability() { this.tone(300, .18, 'triangle', .1, 600); },
+  bark() { for (const d of [0, .2]) { this.tone(430, .09, 'sawtooth', .1, -210, d); this.noise(.07, .09, d); } },
+  sniff() { for (const d of [0, .14, .28]) this.noise(.07, .05, d); },
   slip() { this.tone(700, .35, 'sine', .09, -500); },
   horn() { this.tone(233, .22, 'square', .07); this.tone(233, .3, 'square', .07, 0, .3); },
   busted() { [392, 370, 349, 311].forEach((f, i) => this.tone(f, i === 3 ? .9 : .35, 'sawtooth', .07, i === 3 ? -40 : 0, i * .38)); },
@@ -686,6 +688,7 @@ const Scenes = {
       });
       // police: dots with a little torch glow, red when chasing
       for (const [cx2, cy2, ch] of A.c) { const x = X(cx2), y = Y(cy2); const g = c.createRadialGradient(x, y, 0, x, y, r * 4); g.addColorStop(0, ch ? 'rgba(255,60,60,.45)' : 'rgba(110,160,255,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; circ(c, x, y, r * 4); c.fill(); c.fillStyle = ch ? '#ff2a2a' : '#4d8bff'; circ(c, x, y, r * .9); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.5; c.stroke(); }
+      if (A.g) { circ(c, X(A.g[0]), Y(A.g[1]), r * .7); c.fillStyle = '#c98a4b'; c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.5; c.stroke(); }
       // you
       const px = jump(A, B) ? A.x : A.x + (B.x - A.x) * f, py = jump(A, B) ? A.y : A.y + (B.y - A.y) * f;
       c.save(); c.globalAlpha = A.h ? .45 : 1; drawPerson(c, look, X(px), Y(py) + 6 * Math.max(.5, s), t * 1.5, B.x < A.x ? Math.PI : 0, Math.max(.55, s * .9), k < 1); c.restore();
