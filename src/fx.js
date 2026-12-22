@@ -36,9 +36,10 @@ const FX = {
     for (let i = 0; i < wps.length && lamps.length < L.n; i += 2) { const w = wps[i]; if (lamps.some(l => dist(l.x, l.y, w.x, w.y) < 150)) continue; lamps.push({ x: w.x, y: w.y, r: L.r, col: L.lamp, ph: Math.random() * 6, poly: lightPoly(w.x, w.y, L.r, 0, Math.PI, 72) }); }
     G.lamps = lamps; G.lightCfg = L;
     // bake everything that never moves (lamps + water glow) into one small world-space light layer
-    const k = .3, sc = document.createElement('canvas'); sc.width = Math.ceil(MW * TILE * k); sc.height = Math.ceil(MH * TILE * k);
+    const k = .45, sc = document.createElement('canvas'); sc.width = Math.ceil(MW * TILE * k); sc.height = Math.ceil(MH * TILE * k);
     const c = sc.getContext('2d'); c.globalCompositeOperation = 'lighter'; c.scale(k, k);
-    for (const l of lamps) paintLight(c, l.poly, l.x, l.y, l.r, l.col, .62);
+    // each lamp is baked from 7 points on its bulb: shadows start sharp at the object and get softer further away
+    for (const l of lamps) for (let i = 0; i < 7; i++) { const a = i * 1.047, o = i ? 5 : 0, x = l.x + Math.cos(a) * o, y = l.y + Math.sin(a) * o; paintLight(c, lightPoly(x, y, l.r, 0, Math.PI, 150), x, y, l.r, l.col, .62 / 7); }
     const th = G.th.W;
     if (th) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W') {
       if (th === 'pool' || th === 'fountain' || th === 'pond') { c.fillStyle = 'rgba(60,190,255,.24)'; c.fillRect(x * TILE - 6, y * TILE - 6, TILE + 12, TILE + 12); }

@@ -10,9 +10,10 @@ Mark plays and tests on an iPad (Safari). He can't install anything. He plays th
 5. ALSO update the claude.ai artifact — this is where Mark actually plays (github.io is blocked on his school iPad). Use the artifacts publish_files tool with slug `13c231bb-a2c0-447c-8d44-c09ddf0f4a80`, the built `index.html` served as `index.html`, `shared_live: "public"`, `artifact_title: "Kid Thief"`, and the current version as `base_version` (get it from get_artifact). Play link: https://claude.ai/artifact/3SWjRq4beA3okongkZUsEo
 
 ## Code structure
-- All source files are concatenated into one `<script>{ ... }</script>` block, in order: maps.js art.js game.js story.js modes.js sneak.js fx.js ui.js. They share one block scope.
+- All source files are concatenated into one `<script>{ ... }</script>` block, in order: maps.js art.js scenery.js game.js story.js modes.js sneak.js fx.js ui.js. They share one block scope.
 - `head.html`: HTML, CSS, HUD and screens.
 - `maps.js`: 12 tile maps. Legend: `#` wall, `.`/`,` floor, `W` water, `T` tall/`t` low obstacle, `H` hiding spot, `K` kid, `P` player, `V` van, `C` police door, `G` guard, `X` side exit, `O` vent.
+- `scenery.js`: visual only. Sun shadows baked into the level floor once (`bakeSunShadows`), character shadows (`drawCastShadows`), swaying trees/bushes/hedges (`drawPlants`, listed in `G.plants`; the mini-map and thumbnails keep them still), and the van (`drawVanTop` in levels, `drawVanSide` in the win scene). Test: `node t39.js`.
 - `game.js`: engine, police AI, vents, outfit swap, tattling kids.
 - `story.js`: Story Mode (12 chapters, cutscenes, objectives, Detective Gumdrop).
 - `modes.js`: Game Modes screen (8 modes, blue "i" how-to cards, first-play explanation), Daily Jobs (3 per day, unlocked maps only, the only mode that pays candy), mode hooks called from game.js (`modeSetup`, `modeUpdate`, `modeSteal`, `modeEnd`, `modeDark`). Modes never pay candy. Test: `node t37.js`.
