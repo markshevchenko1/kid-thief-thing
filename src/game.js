@@ -30,7 +30,7 @@ const CRY = [
   { id: 'flood', name: 'Tear Flood', cost: 5000, desc: 'Cries a puddle big enough for a rubber duck.' },
 ];
 const COPSKINS = [
-  { id: 'classic', name: 'Classic Blue', cost: 0, look: { shirt: '#3157b8', pants: '#1d2b5c', hat: 'police', hatC: '#1d2b5c', badge: true, belt: true } },
+  { id: 'classic', name: 'Classic Blue', cost: 0, look: { shirt: '#3157b8', pants: '#1d2b5c', hat: 'police', hatC: '#1d2b5c', badge: true, belt: true, tie: '#14204a', epaul: '#ffd21f', cuff: '#1d2b5c', shoe: '#111' } },
   { id: 'sheriff', name: 'Sheriff', cost: 250, look: { shirt: '#c8a165', pants: '#5a4630', hat: 'ranger', badge: true, belt: true } },
   { id: 'clown', name: 'Clown Patrol', cost: 450, look: { shirt: '#ffeb3b', stripe: '#e53935', pants: '#1e88e5', hat: 'cap', hatC: '#e53935', belt: true } },
   { id: 'mountie', name: 'Mountie', cost: 700, look: { shirt: '#c62828', pants: '#1a237e', hat: 'ranger', belt: true } },
@@ -269,6 +269,7 @@ function startLevel(mi, diff, entry = 'front') {
     else if (ist === 'vs') G.intro = { mode: 'vs', t: 0, beeps: 0 };
     else { const [sx, sy] = pts.shift(); G.intro = { mode: 'walk', t: 0, pts, end: [G.p.x, G.p.y] }; G.p.x = sx; G.p.y = sy; }
   }
+  folkSetup();
   if (G.mode) modeSetup();
   vaultSetup();
   HUD.start(); FX.level(); FX.show(FX.enabled());
@@ -464,6 +465,7 @@ function update(dt) {
   for (const h of G.hides) h.cd = Math.max(0, h.cd - dt);
   if (G.backupT >= 0) { G.backupT -= dt; if (G.backupT < 0) { spawnPolice(G.cop.backupN); HUD.banner('BACKUP ARRIVED|more cops on the scene', 1.8); G.backupT = -1; } }
   G.hot = (G.alertT > 0 && !p.hidden && p.invis <= 0) || G.cops.some(c => c.state === 'chase' && !c.decoy && c.stun <= 0 && !(c.enterDelay > 0) && c.lost < .6);
+  folkUpdate(G.intro ? 0 : dt);
   if (G.vanT >= 0) { G.vanArr = Math.min(1, G.vanArr + dt / 1.2); if (!G.hot) G.vanT -= dt; if (G.tut) G.vanT = Math.max(G.vanT, 9); if (G.vanT <= 0) { G.vanT = 0; busted('The getaway van left without you!'); } }
   if (G.intro && G.intro.mode === 'plan') { // blueprint fly-over
     const I = G.intro; I.t += dt; if (I.t >= 3.3) { G.intro = null; HUD.banner('GO!', .8, true); SFX.horn(); }
@@ -857,6 +859,7 @@ function render() {
   const ents = [];
   for (const k of G.kids) ents.push({ y: k.y, f: () => drawKid(ctx, k, t, SAVE.eq.cry) });
   for (const c of G.cops) if (!(c.enterDelay > 0)) ents.push({ y: c.y, f: () => swimDraw(c, () => drawCopEnt(c)) });
+  for (const f of G.folk) if (onScreen(f.x, f.y, 60)) ents.push({ y: f.y, f: () => drawFolk(f) });
   if (G.dog && !(G.dog.wait > 0)) ents.push({ y: G.dog.y, f: () => drawDogEnt(G.dog) });
   for (const d of G.decoys) ents.push({ y: d.y, f: () => { ctx.save(); ctx.globalAlpha = .85; drawPerson(ctx, d.look, d.x, d.y, t, d.face, 1.12, true); ctx.restore(); } });
   if (p.hidden && G.over !== 'win') ents.push({ y: p.hidden.h.y + 20, f: () => { const h = p.hidden.h; ctx.save(); ctx.globalAlpha = .5; drawPerson(ctx, G.ch.look, p.x, p.y, t, p.face, 1.12, p.moving); ctx.restore(); ctx.save(); const w = p.moving || p.hidden.rustled ? Math.sin(t * 40) * 1.5 : 0; ctx.translate(w, 0); ctx.globalAlpha = .8; if (h.kind === 'bush') drawPlant(ctx, { kind: 'bush', x: h.tx * TILE, y: h.ty * TILE, s: hsh(h.tx, h.ty) }, t, Math.min(3, G.pr.scale), p.moving || p.hidden.rustled ? 1 : .15); else drawHide(ctx, h.kind, h.tx * TILE, h.ty * TILE, h.tx, h.ty); ctx.restore(); } });

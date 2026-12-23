@@ -10,9 +10,12 @@ Mark plays and tests on an iPad (Safari). He can't install anything. He plays th
 5. ALSO update the claude.ai artifact — this is where Mark actually plays (github.io is blocked on his school iPad). Use the artifacts publish_files tool with slug `13c231bb-a2c0-447c-8d44-c09ddf0f4a80`, the built `index.html` served as `index.html`, `shared_live: "public"`, `artifact_title: "Kid Thief"`, and the current version as `base_version` (get it from get_artifact). Play link: https://claude.ai/artifact/3SWjRq4beA3okongkZUsEo
 
 ## Code structure
-- All source files are concatenated into one `<script>{ ... }</script>` block, in order: maps.js art.js scenery.js game.js story.js modes.js sneak.js vault.js fx.js music.js ui.js. They share one block scope.
+- All source files are concatenated into one `<script>{ ... }</script>` block, in order: maps.js art.js floors.js scenery.js game.js story.js modes.js sneak.js folk.js vault.js fx.js music.js ui.js. They share one block scope.
 - `head.html`: HTML, CSS, HUD and screens.
 - `maps.js`: 12 tile maps. Legend: `#` wall, `.`/`,` floor, `W` water, `T` tall/`t` low obstacle, `H` hiding spot, `K` kid, `P` player, `V` van, `C` police door, `G` guard, `X` side exit, `O` vent.
+- `art.js`: `drawPerson` (everyone: thief, kids, police, bystanders; runs every frame, so keep it cheap), `THEMES`, walls, obstacles (`drawTall`, `drawLow`), hiding spots (`drawHide`), floor litter (`decal`). Obstacles and floors are painted once per level, so gradients are fine there.
+- `floors.js`: floor textures per place (`drawFloor`), the seams between two floors (`floorEdges`), and the park's tall grass and flowers (`groundCover`; most tufts are baked into the floor, the rest sway via `G.plants`).
+- `folk.js`: bystanders who fit each place (`FOLK`: park visitors, teachers and a principal, swimmers, pilots...). They are harmless: they never see you, tattle or block. Five per level, none in the tutorial. Test: `node t41.js`.
 - `scenery.js`: visual only, except `G.shade`. One sun: `sunShadows` makes every cast shadow (walls, trees, lockers, shelves) from the real objects; `paintSunShadows` paints them into the level floor once and `shadeGrid` turns the same picture into `G.shade`, the map of where you are hidden. Never add shadows that no object casts (Mark disliked that). Also swaying plants and their shadows (`drawPlants`, `G.plants`), character shadows (`drawCastShadows`), and the van (`drawVanTop`, `drawVanSide`). Test: `node t39.js`.
 - `game.js`: engine, police AI, vents, outfit swap, tattling kids.
 - `story.js`: Story Mode (12 chapters, cutscenes, objectives, Detective Gumdrop).
