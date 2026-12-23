@@ -20,8 +20,8 @@ const { chromium } = require('playwright');
     const out = [], bad = (c, m) => { if (!c) out.push(m); }; KT.SAVE.introStyle = 'plan'; KT.SAVE.vaultTip = true;
     const go = (mi) => { KT.start(mi, 0, 'front'); KT.HUD.paused = true; KT.G.intro = null; };
     for (let mi = 0; mi < 12; mi++) for (let k = 0; k < 6; k++) { go(mi); const G = KT.G, V = G.vault; if (!V || V.notes.length !== 3) { out.push('no vault on map ' + (mi + 1)); continue; } for (const s of [V.safe, ...V.notes]) bad(KT.astar(G.p.x, G.p.y, s.x, s.y) && !KT.solid(s.x, s.y), 'unreachable on map ' + (mi + 1)); }
-    go(1); let G = KT.G, V = G.vault; const put = s => { G.cops = []; G.p.x = s.x; G.p.y = s.y; }, run = n => { for (let i = 0; i < n; i++) KT.step(1 / 60); };
-    put(V.safe); run(200); bad(!V.gold, 'opened without clues'); for (const n of V.notes) { put(n); run(2); } bad(V.got.length === 3, 'clues ' + V.got.length); put(V.safe); run(200); bad(V.gold, 'safe did not open');
+    go(1); let G = KT.G, V = G.vault; for (const k of G.kids) k.noCandy = true; /* no accidental snatch on the way */ const put = s => { G.cops = []; G.p.x = s.x; G.p.y = s.y; }, run = n => { for (let i = 0; i < n; i++) KT.step(1 / 60); };
+    put(V.safe); run(200); bad(!V.gold, 'opened without clues'); for (const n of V.notes) { put(n); run(8); } bad(V.got.length === 3, 'clues ' + V.got.length); put(V.safe); run(200); bad(V.gold, 'safe did not open');
     bad(KT.MUSIC.want() === 'sneak', 'mood ' + KT.MUSIC.want()); G.alertT = 3; bad(KT.MUSIC.want() === 'chase', 'chase mood'); G.alertT = 0;
     const c0 = KT.SAVE.candy; G.stolen = G.total; KT.Scenes ? KT.Scenes.van() : 0; if (KT.Scenes) { bad(KT.SAVE.vault[G.map.id], 'gold not saved'); bad(document.querySelector('#res .gold'), 'no pay line'); go(1); bad(KT.G.vault.done, 'vault paid twice'); } else out.push('no Scenes hook');
     return out;

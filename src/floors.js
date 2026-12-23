@@ -137,5 +137,5 @@ function groundCover(c, map, th, at, alt) {
     if (open && hsh(x, y, 90) < (bloom > .56 ? .62 : .1)) { const m = bloom > .56 && hsh(x, y, 91) < .4 ? 2 : 1; for (let i = 0; i < m; i++) list.push({ kind: 'flower', x: x * TILE + 4 + hsh(x, y, 92 + i) * 24, y: y * TILE + 10 + hsh(x, y, 94 + i) * 20, v: Math.floor((bloom > .56 ? vnoise(x * 32, y * 32, 60, 13) * 3 + hsh(x, y, 96 + i) * 1.6 : hsh(x, y, 96 + i) * 6)) % 6 + 8 * Math.floor(hsh(x, y, 98 + i) * 8), s: hsh(x, y, 99 + i) }); }
   }
   list.sort((a, b) => a.y - b.y);
-  for (const P of list) { P.dark = shadeAt(P.x | 0, P.y - 2 | 0); if (LIVE && (P.kind === 'flower' || P.s < .42)) LIVE.push(P); else { P.t0 = 1; drawCover(c, P, 0, 3, 0); } } // most tufts are painted into the floor, the rest sway (keeps the iPad smooth)
+  for (const P of list) { P.dark = shadeAt(P.x | 0, P.y - 2 | 0); if (LIVE && P.s < (P.kind === 'flower' ? .6 : .2)) LIVE.push(P); else { P.t0 = 1; drawCover(c, P, 0, 3, 0); } } // most tufts are painted into the floor, the rest sway (keeps the iPad smooth)
 }

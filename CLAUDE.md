@@ -15,7 +15,7 @@ Mark plays and tests on an iPad (Safari). He can't install anything. He plays th
 - `maps.js`: 12 tile maps. Legend: `#` wall, `.`/`,` floor, `W` water, `T` tall/`t` low obstacle, `H` hiding spot, `K` kid, `P` player, `V` van, `C` police door, `G` guard, `X` side exit, `O` vent.
 - `art.js`: `drawPerson` (everyone: thief, kids, police, bystanders; runs every frame, so keep it cheap), `THEMES`, walls, obstacles (`drawTall`, `drawLow`), hiding spots (`drawHide`), floor litter (`decal`). Obstacles and floors are painted once per level, so gradients are fine there.
 - `floors.js`: floor textures per place (`drawFloor`), the seams between two floors (`floorEdges`), and the park's tall grass and flowers (`groundCover`; most tufts are baked into the floor, the rest sway via `G.plants`).
-- `folk.js`: bystanders who fit each place (`FOLK`: park visitors, teachers and a principal, swimmers, pilots...). They are harmless: they never see you, tattle or block. Five per level, none in the tutorial. Test: `node t41.js`.
+- `folk.js`: bystanders who fit each place (`FOLK`: park visitors, teachers and a principal, swimmers, pilots...). They are harmless: they never see you, tattle or block. Four per level, none in the tutorial. Test: `node t41.js`.
 - `scenery.js`: visual only, except `G.shade`. One sun: `sunShadows` makes every cast shadow (walls, trees, lockers, shelves) from the real objects; `paintSunShadows` paints them into the level floor once and `shadeGrid` turns the same picture into `G.shade`, the map of where you are hidden. Never add shadows that no object casts (Mark disliked that). Also swaying plants and their shadows (`drawPlants`, `G.plants`), character shadows (`drawCastShadows`), and the van (`drawVanTop`, `drawVanSide`). Test: `node t39.js`.
 - `game.js`: engine, police AI, vents, outfit swap, tattling kids.
 - `story.js`: Story Mode (12 chapters, cutscenes, objectives, Detective Gumdrop).
@@ -25,6 +25,8 @@ Mark plays and tests on an iPad (Safari). He can't install anything. He plays th
 - `music.js`: all music is live Web Audio, no sound files. Moods menu/sneak/sus/chase chosen by `MUSIC.want()`. `SAVE.music` + `SAVE.musicVol` are separate from `SAVE.snd` (sound effects).
 - `fx.js`: 2D-canvas lighting (no WebGL — it lagged on iPad). Shadow quality setting is `SAVE.shadows`.
 - `ui.js`: menus, settings, shop, HUD, scenes. `window.KT` exposes test hooks.
+
+- Popups (Mark finds clutter annoying): the SPOTTED sign (`#spot`, `HUD.spot`) must stay visible for the whole `G.alertT`, whatever else happens; other `HUD.banner` messages become its small line meanwhile. Floating words go through `popTxt` (one at a time, small talk is dropped when busy), never `G.floats.push`. Test: `node t42.js`.
 
 ## Preferences
 - Mobile/touch-friendly is required for every feature.
