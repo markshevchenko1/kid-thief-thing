@@ -10,7 +10,7 @@ Mark plays and tests on an iPad (Safari). He can't install anything. He plays th
 5. ALSO update the claude.ai artifact — this is where Mark actually plays (github.io is blocked on his school iPad). Use the artifacts publish_files tool with slug `13c231bb-a2c0-447c-8d44-c09ddf0f4a80`, the built `index.html` served as `index.html`, `shared_live: "public"`, `artifact_title: "Kid Thief"`, and the current version as `base_version` (get it from get_artifact). Play link: https://claude.ai/artifact/3SWjRq4beA3okongkZUsEo
 
 ## Code structure
-- All source files are concatenated into one `<script>{ ... }</script>` block, in order: maps.js art.js scenery.js game.js story.js modes.js sneak.js fx.js ui.js. They share one block scope.
+- All source files are concatenated into one `<script>{ ... }</script>` block, in order: maps.js art.js scenery.js game.js story.js modes.js sneak.js vault.js fx.js music.js ui.js. They share one block scope.
 - `head.html`: HTML, CSS, HUD and screens.
 - `maps.js`: 12 tile maps. Legend: `#` wall, `.`/`,` floor, `W` water, `T` tall/`t` low obstacle, `H` hiding spot, `K` kid, `P` player, `V` van, `C` police door, `G` guard, `X` side exit, `O` vent.
 - `scenery.js`: visual only, except `G.shade`. One sun: `sunShadows` makes every cast shadow (walls, trees, lockers, shelves) from the real objects; `paintSunShadows` paints them into the level floor once and `shadeGrid` turns the same picture into `G.shade`, the map of where you are hidden. Never add shadows that no object casts (Mark disliked that). Also swaying plants and their shadows (`drawPlants`, `G.plants`), character shadows (`drawCastShadows`), and the van (`drawVanTop`, `drawVanSide`). Test: `node t39.js`.
@@ -18,6 +18,8 @@ Mark plays and tests on an iPad (Safari). He can't install anything. He plays th
 - `story.js`: Story Mode (12 chapters, cutscenes, objectives, Detective Gumdrop).
 - `modes.js`: Game Modes screen (8 modes, blue "i" how-to cards, first-play explanation), Daily Jobs (3 per day, unlocked maps only, the only mode that pays candy), mode hooks called from game.js (`modeSetup`, `modeUpdate`, `modeSteal`, `modeEnd`, `modeDark`). Modes never pay candy. Test: `node t37.js`.
 - `sneak.js`: standing in a cast shadow hides you (`inShade`, all maps, lighting on or off, taught in the tutorial) and the police dog (`dogUpdate`, map 8 onwards; follows `G.scent`, fooled by vents and outfit swaps). Test: `node t38.js`.
+- `vault.js`: secret vault (3 clue notes, wall safe, golden candy paid once per map via `SAVE.vault`; not in modes or the tutorial) and `drawFloaters` (fireflies outdoors, dust indoors). Test: `node t40.js`.
+- `music.js`: all music is live Web Audio, no sound files. Moods menu/sneak/sus/chase chosen by `MUSIC.want()`. `SAVE.music` + `SAVE.musicVol` are separate from `SAVE.snd` (sound effects).
 - `fx.js`: 2D-canvas lighting (no WebGL — it lagged on iPad). Shadow quality setting is `SAVE.shadows`.
 - `ui.js`: menus, settings, shop, HUD, scenes. `window.KT` exposes test hooks.
 

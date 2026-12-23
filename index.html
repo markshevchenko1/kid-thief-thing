@@ -33,6 +33,10 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 #hInfo span{font-size:13px;color:var(--yel);font-weight:800}
 #hCandy{display:flex;align-items:center;gap:6px;background:#fff;color:#000;font-family:Anton;font-size:22px;padding:4px 16px 4px 8px;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
 #hCandy img{width:30px;height:30px}
+#hVault{display:none;align-items:center;gap:4px;height:38px;background:#0b0b14;box-shadow:inset 0 0 0 2px #ffd21f;padding:0 9px}#hVault.on{display:flex}#hVault small{font:13px Bangers;letter-spacing:1.5px;color:#ffd21f;margin-right:3px}#hVault img{width:32px;height:32px}
+#hVault i{font:400 18px/26px Anton;width:21px;text-align:center;background:#2a2d44;color:#8f93b8}#hVault i.ok{background:#ffd21f;color:#111}
+.mcard .mgold{position:absolute;right:6px;bottom:44px;width:38px;height:38px;z-index:2;transform:rotate(12deg);filter:drop-shadow(2px 3px 0 #0006)}
+#res .gold{color:#b06c00;font-weight:800}#res .gold img{width:24px;height:24px;vertical-align:-6px;margin-right:6px}
 #hTop .brk{flex-basis:100%;height:0}
 #hObj{display:none;max-width:min(360px,100%);background:#f3efe4;color:#111;font:700 13px/1.25 Rubik;padding:5px 12px 6px;border:2px solid #000;box-shadow:3px 3px 0 #000;transform:rotate(-1deg)}
 #hObj.on{display:block}#hObj small{display:block;font:12px Bangers;letter-spacing:1.5px;color:#c8102e}
@@ -95,6 +99,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
   <div id="hTop">
     <div id="hInfo" class="tag"><b id="hMap"></b><span id="hDiff"></span></div>
     <div id="hCandy"><img id="hIco" alt=""><span id="hCount">0/0</span></div>
+    <div id="hVault"></div>
     <i class="brk"></i><div id="hObj"></div>
   </div>
   <div id="objFail"><b>FAILED!</b><span></span></div>
@@ -147,10 +152,12 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 .wallet{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;background:#f3efe4;color:#111;padding:6px 16px 6px 10px;font-family:Anton;font-size:24px;transform:rotate(2deg);box-shadow:3px 6px 10px #000a}
 #menu .wallet{z-index:2;background:#0b0b0f;color:#fff;box-shadow:inset 0 0 0 3px #fff,5px 5px 0 var(--red);clip-path:none}
 .wallet img{width:34px;height:34px}
-#menu .mbtns{position:absolute;z-index:2;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:10px}
-#mute,#savesBtn,#setBtn{height:46px;padding:0 18px;background:#fff;color:#111;font-family:Anton,sans-serif;letter-spacing:1.5px;font-size:19px;transform:rotate(-2deg) skewX(-8deg);clip-path:polygon(4% 0,100% 6%,96% 100%,0 94%);box-shadow:inset 0 0 0 3px #000}
-#savesBtn{transform:rotate(2deg) skewX(-8deg);background:var(--red);color:#fff}
-#mute:active,#savesBtn:active,#setBtn:active{scale:.93}
+#menu .mbtns{position:absolute;z-index:2;right:max(34px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:flex;gap:16px}
+#menu .mbtns button{display:flex;align-items:center;gap:9px;height:48px;padding:0 20px 0 15px;background:#0b0b0f;color:#fff;font:400 20px Anton,sans-serif;letter-spacing:1.5px;border:3px solid #fff;box-shadow:5px 5px 0 var(--red);transform:rotate(-1.5deg) skewX(-8deg);transition:transform .12s,background .1s,color .1s}
+#menu .mbtns button+button{transform:rotate(1.5deg) skewX(-8deg)}
+#menu .mbtns svg{width:23px;height:23px;fill:none;stroke:var(--yel);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transform:skewX(8deg)}
+#menu .mbtns button:active{background:#fff;color:#111;transform:translate(3px,3px) skewX(-8deg)}@media (hover:hover){#menu .mbtns button:hover{background:#fff;color:#111}#menu .mbtns button:hover svg{stroke:var(--red)}}
+@media (max-height:480px){#menu .mbtns{bottom:auto;top:max(14px,env(safe-area-inset-top));right:calc(max(14px,env(safe-area-inset-right)) + 122px)}#menu .mbtns button{height:40px;font-size:16px;padding:0 13px 0 10px}#mnav{top:57%}}
 @media (max-aspect-ratio:3/4){#mnav{top:auto;transform:none;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 74px);right:max(14px,env(safe-area-inset-right))}#logo{top:calc(max(14px,env(safe-area-inset-top)) + 58px);max-width:96vw}#logo i{font-size:clamp(28px,9.4vw,60px);padding:2px 5px 0}#logo .sp{width:10px}.tagline{top:calc(max(14px,env(safe-area-inset-top)) + 58px + clamp(60px,16vw,108px))}.mi{font-size:clamp(30px,9.4vw,52px)}#mnav{gap:9px}}
 #wipe{position:fixed;inset:-20% -40%;z-index:60;pointer-events:none;background:linear-gradient(100deg,transparent 0 30%,#000 30% 38%,var(--red) 38% 62%,#fff 62% 64%,#000 64% 72%,transparent 72%);transform:translateX(-110%)}
 #wipe.go{animation:wipe .55s cubic-bezier(.6,0,.4,1)}
@@ -186,7 +193,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
     <button class="mi" data-go="howto" data-d="Play a quick hands-on tutorial."><span>HOW TO PLAY</span></button>
   </nav>
   <div class="wallet"><img class="cico" alt=""><span class="wv">0</span></div>
-  <div class="mbtns"><button id="mute" aria-label="Sound">SOUND</button><button id="savesBtn">SAVES</button><button id="setBtn">SETTINGS</button></div>
+  <div class="mbtns"><button id="savesBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4M7 20v-6h10v6"/></svg>SAVES</button><button id="setBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.8"/><circle cx="8" cy="17" r="2.8"/></svg>SETTINGS</button></div>
 </section>
 
 <style>
@@ -386,7 +393,10 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 
 .sub .wallet{background:#f3efe4;color:#111}
 #setBody{max-width:860px;margin:0 auto;display:grid;gap:14px}
-#setBody .stabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#setBody .stabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+#setBody .tick{display:flex;align-items:center;gap:12px;min-height:52px;padding:4px 10px 4px 4px;background:none;color:#f3efe4;font:22px Bangers;letter-spacing:1.5px}#setBody .tick span{min-width:38px;text-align:left}
+#setBody .tick i{width:42px;height:42px;background:#0b0d1c;border:3px solid #f3efe4;transform:rotate(-3deg);display:grid;place-items:center}#setBody .tick.on i{background:var(--yel);box-shadow:4px 4px 0 #c8102e}
+#setBody .tick.on i::after{content:'';width:11px;height:22px;border:solid #111;border-width:0 6px 6px 0;transform:translateY(-4px) rotate(43deg)}
 #setBody .stab{min-height:52px;font:clamp(16px,2.6vw,22px) Bangers;letter-spacing:1.5px;background:#11142a;color:#c9cbe6;border:2px solid #2c3160;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)}
 #setBody .stab.on{background:#f3efe4;color:#111;border-color:#f3efe4;box-shadow:inset 0 -4px 0 #c8102e}
 #setBody .spanel{display:grid;gap:10px;background:#0b0d1c;border:2px solid #2c3160;padding:14px}
@@ -2007,6 +2017,7 @@ function startLevel(mi, diff, entry = 'front') {
     else { const [sx, sy] = pts.shift(); G.intro = { mode: 'walk', t: 0, pts, end: [G.p.x, G.p.y] }; G.p.x = sx; G.p.y = sy; }
   }
   if (G.mode) modeSetup();
+  vaultSetup();
   HUD.start(); FX.level(); FX.show(FX.enabled());
 }
 function mkKid(x, y) {
@@ -2329,7 +2340,7 @@ function update(dt) {
   G.items = G.items.filter(i => i.life > 0);
   for (const d of G.decoys) { d.life -= dt; if (d.path && d.path.length) { const [tx, ty] = d.path[0], dd = dist(tx, ty, d.x, d.y); if (dd < 6) d.path.shift(); else { d.x += (tx - d.x) / dd * 165 * dt; d.y += (ty - d.y) / dd * 165 * dt; d.face = Math.atan2(ty - d.y, tx - d.x); } } if (d.life <= 0) { burst(d.x, d.y, '#fff', 16); for (const c of G.cops) if (c.decoy === d) { c.decoy = null; investigate(c, d.x, d.y); copSay(c, 'decoy'); } } }
   G.decoys = G.decoys.filter(d => d.life > 0);
-  shadeUpdate(dt); dogUpdate(dt);
+  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt);
   // ----- cops -----
   let chased = false;
   for (const c of G.cops) { updateCop(c, dt); if (c.state === 'chase' && !c.decoy) chased = true; }
@@ -2554,6 +2565,7 @@ function render() {
   // animated water shimmer
   if (G.th.W === 'pool' || G.th.W === 'pond' || G.th.W === 'fountain') { ctx.save(); ctx.globalAlpha = .35; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W' && (x + y) % 2 === 0) { const ox = Math.sin(t * 1.5 + x + y) * 4; ctx.beginPath(); ctx.moveTo(x * TILE + 6 + ox, y * TILE + 14); ctx.quadraticCurveTo(x * TILE + 12 + ox, y * TILE + 10, x * TILE + 18 + ox, y * TILE + 14); ctx.stroke(); } ctx.restore(); }
   drawPlants(t);
+  vaultDraw(t);
   // vents: pulse when you're near
   for (const c of G.cops) if (c.state === 'seal' && c.sealJob && c.sealJob.t >= 0) { const J = c.sealJob, k = Math.min(1, J.t / J.dur); drawTape(J.x, J.y, k); ctx.save(); ctx.fillStyle = '#000b'; circ(ctx, J.x, J.y - 52, 13); ctx.fill(); ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(J.x, J.y - 52, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); }
   for (const v of G.vents) for (const e of [v.a, v.b]) { if (v.sealed) { drawTape(e[0], e[1], 1); continue; } const d = dist(p.x, p.y, e[0], e[1]); if (d < 130 && !p.crawl) { ctx.save(); ctx.globalAlpha = (1 - d / 130) * (.5 + .3 * Math.sin(t * 5)); ctx.strokeStyle = p.ventCd > 0 ? '#888' : '#9fd0ff'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]); ctx.strokeRect(e[0] - 15, e[1] - 13, 30, 26); ctx.restore(); } }
@@ -2602,6 +2614,7 @@ function render() {
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   if (G.mode) modeWorld();
   if (FX.on) FX.frame(); // lighting goes over the world, under speech bubbles / UI text
+  drawFloaters(t); vaultOver(t);
   if (G.mode) modeDark();
   { const placed = []; for (const c of G.cops.filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; ctx.font = '800 12px Rubik'; const w = Math.min(190, ctx.measureText(c.say.txt).width + 18); for (let k = 0; k < 6; k++) { const y = c.y - 78 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 78 - dy, w }); drawSay(c, dy); } }
   // hidden meter
@@ -2754,6 +2767,7 @@ function drawMini() {
   for (const k of G.kids) { if (k.stolen) continue; c.fillStyle = k.tattle ? '#ff9800' : '#ff4f8b'; circ(c, k.x * sx, k.y * sy, 5 * u); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5 * u; c.stroke(); }
   for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
   if (G.dog && !(G.dog.wait > 0)) { c.fillStyle = '#c98a4b'; circ(c, G.dog.x * sx, G.dog.y * sy, 3.6 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.4 * u; c.stroke(); }
+  if (G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
   if (G.vanT >= 0) { c.fillStyle = '#b388ff'; c.fillRect(G.van.x * sx - 7 * u, G.van.y * sy - 7 * u, 14 * u, 14 * u); }
   c.fillStyle = '#fff'; circ(c, G.p.x * sx, G.p.y * sy, 5.5 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2 * u; c.stroke();
 }
@@ -3649,6 +3663,91 @@ function drawDog(c, x, y, t, side, k, moving, mood) { // cartoon German shepherd
   circ(c, 14.5, -1.5, 2.3); c.fillStyle = '#111'; c.fill(); circ(c, 3, -3.5, 1.7); c.fill(); circ(c, 3.5, -4, .6); c.fillStyle = '#fff'; c.fill();
   c.restore();
 }
+// ===== SECRET VAULT + floating lights =====
+// Three clue notes are hidden in every heist. Each gives one number of the code. With all three, stand still at the wall safe
+// to crack it, then escape to keep the golden candy (once per place). Not in the tutorial, and not in modes (modes never pay candy).
+const VAULT_PAY = mi => 150 + 50 * mi, CRACK_T = 2.4;
+function vaultSetup() {
+  G.vault = null; if (G.tut || G.mode) return;
+  const p = G.p, open = (x, y) => y > 0 && x > 0 && x < MW - 1 && y < MH - 1 && '.,'.includes(G.grid[y][x]), clear = (x, y, d) => !G.hides.some(h => dist(h.x, h.y, x, y) < d) && !G.vents.some(v => dist(v.a[0], v.a[1], x, y) < d || dist(v.b[0], v.b[1], x, y) < d);
+  const walls = [], nooks = [];
+  for (let y = 0; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) {
+    const X = x * TILE + 16, Y = (y + 1) * TILE + 16;
+    if (G.grid[y][x] === '#' && open(x, y + 1) && clear(X, Y, 44) && G.grid[y][x - 1] === '#' && G.grid[y][x + 1] === '#') walls.push({ x: X, y: Y, wx: X, wy: y * TILE + 13, k: hsh(x, y, G.mi + 3) - (dist(X, Y, G.van.x, G.van.y) < 200 ? 1 : 0) });
+    if (open(x, y)) { const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => solidAt(x + a, y + b)).length, nx = X, ny = y * TILE + 16; if (n && clear(nx, ny, 40) && dist(nx, ny, p.x, p.y) > 130) nooks.push({ x: nx, y: ny, k: Math.random() + (n > 1 ? .6 : 0) }); }
+  }
+  walls.sort((a, b) => b.k - a.k); nooks.sort((a, b) => b.k - a.k); // the safe is always in the same place on a map, the notes move
+  const safe = walls.find(w => astar(p.x, p.y, w.x, w.y)); if (!safe) return;
+  const V = G.vault = { safe, notes: [], code: [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 9)), got: [], t: 0, open: 0, gold: false, done: !!(SAVE.vault || {})[G.map.id] };
+  if (V.done) { V.open = 1; return; } // already emptied: the door just hangs open
+  for (let gap = 190; V.notes.length < 3 && gap > 30; gap -= 40) for (const s of nooks) { if (V.notes.length >= 3) break; if (dist(s.x, s.y, safe.x, safe.y) > 90 && V.notes.every(n => dist(n.x, n.y, s.x, s.y) > gap) && astar(p.x, p.y, s.x, s.y)) V.notes.push({ x: s.x, y: s.y, r: rnd(-.5, .5), i: V.notes.length }); }
+  if (V.notes.length < 3) G.vault = null;
+}
+function vaultUpdate(dt) {
+  const V = G.vault, p = G.p; if (!V || V.done || G.over) return;
+  if (V.gold) { V.open = Math.min(1, V.open + dt * 3); return; }
+  if (!SAVE.vaultTip && G.t > 6 && !G.hot && HUD.bT <= 0) { SAVE.vaultTip = true; persist(); HUD.banner('SECRET VAULT|find 3 clue notes, then the wall safe', 3.4, true); }
+  if (p.hidden || p.crawl || p.swim) return;
+  for (const n of V.notes) if (!n.got && dist(n.x, n.y, p.x, p.y) < 24) {
+    n.got = true; V.got.push(n.i); SFX.tone(700, .07, 'triangle', .08); SFX.tone(1050, .14, 'triangle', .08, 0, .08); burst(n.x, n.y - 6, '#ffe9a8', 10);
+    HUD.banner(V.got.length < 3 ? `CLUE ${V.got.length} OF 3|number ${n.i + 1} is ${V.code[n.i]}` : 'YOU HAVE THE CODE!|now find the wall safe', 2.2, true);
+  }
+  const near = dist(p.x, p.y, V.safe.x, V.safe.y) < 28;
+  if (near && V.got.length < 3) { if (!V.nag) { V.nag = true; SFX.tone(200, .12, 'square', .05); G.floats.push({ x: p.x, y: p.y - 58, txt: `NEED ${3 - V.got.length} MORE CLUE${V.got.length < 2 ? 'S' : ''}`, col: '#ffd21f', life: 1.5, big: 1 }); } } else if (!near) V.nag = false;
+  const was = V.t; V.t = near && V.got.length === 3 && !p.moving ? V.t + dt : Math.max(0, V.t - dt * 3);
+  if (V.t > was && Math.floor(V.t * 6) !== Math.floor(was * 6)) SFX.tone(1500 + (Math.floor(V.t * 6) % 2) * 300, .02, 'square', .04); // dial clicks
+  if (V.t >= CRACK_T) { V.gold = true; V.t = 0; SFX.buy(); SFX.tone(1760, .5, 'triangle', .06, 0, .22); burst(V.safe.wx, V.safe.wy + 6, '#ffd21f', 26); HUD.banner('GOLDEN CANDY!|escape to keep it', 2.6, true); G.flash = Math.max(G.flash, .12); }
+}
+function goldCandy(c, x, y, s, t = 0) { // golden wrapped candy
+  c.save(); c.translate(x, y); c.scale(s / 40, s / 40); c.lineJoin = 'round'; c.rotate(-.5);
+  for (const d of [-1, 1]) { c.beginPath(); c.moveTo(d * 9, -3); c.quadraticCurveTo(d * 20, -16, d * 24, -11); c.lineTo(d * 20, 0); c.lineTo(d * 24, 11); c.quadraticCurveTo(d * 20, 16, d * 9, 3); c.closePath(); fs(c, '#ffc928', OL, 3); }
+  const g = c.createRadialGradient(-5, -6, 1, 0, 0, 14); g.addColorStop(0, '#fffbe0'); g.addColorStop(.45, '#ffd84a'); g.addColorStop(1, '#d68a00'); circ(c, 0, 0, 12.5); fs(c, g, OL, 3);
+  c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 8, 3.4, 4.6); c.stroke(); c.restore();
+  if (t) { const a = Math.sin(t * 4) * .5 + .5; c.save(); c.globalAlpha = a; drawStar(c, x + s * .3, y - s * .3, s * .16, '#fff'); c.restore(); }
+}
+let GOLD_ICON = null; const goldIcon = () => GOLD_ICON || (GOLD_ICON = (() => { const v = document.createElement('canvas'); v.width = v.height = 72; goldCandy(v.getContext('2d'), 36, 36, 58); return v.toDataURL(); })());
+function vaultDraw(t) { // notes on the floor, safe in the wall
+  const V = G.vault; if (!V) return; const c = ctx, S = V.safe;
+  if (onScreen(S.wx, S.wy, 40)) {
+    c.save(); c.translate(S.wx, S.wy); c.lineJoin = 'round'; rr(c, -14, -13, 28, 26, 3); fs(c, '#3b4252', OL, 2.4); rr(c, -11, -10, 22, 20, 2);
+    if (V.open <= 0) {
+      fs(c, '#7d889c', OL, 1.4); c.fillStyle = '#ffffff30'; c.fillRect(-10, -9, 20, 4); c.fillStyle = '#ffd21f'; c.fillRect(-14.5, -7, 3, 5); c.fillRect(-14.5, 3, 3, 5);
+      circ(c, 0, 0, 6.4); fs(c, '#dfe5ee', OL, 1.6); c.save(); c.rotate(V.t > 0 ? Math.sin(V.t * 5) * 3 : .4); c.strokeStyle = OL; c.lineWidth = 1.8; c.beginPath(); for (let i = 0; i < 3; i++) { c.rotate(2.094); c.moveTo(0, 0); c.lineTo(5, 0); } c.stroke(); c.restore();
+    } else {
+      fs(c, '#0c0e17', OL, 1.4); if (!V.done && V.open < 1) goldCandy(c, 0, -V.open * 16, 20); const w = 5 + 5 * V.open; c.beginPath(); c.moveTo(-11, -10); c.lineTo(-11 - w, -7); c.lineTo(-11 - w, 14); c.lineTo(-11, 10); c.closePath(); fs(c, '#667085', OL, 1.6); // door swung open
+    }
+    c.restore();
+  }
+  for (const n of V.notes) { if (n.got || !onScreen(n.x, n.y, 20)) continue; c.save(); c.translate(n.x, n.y); c.rotate(n.r); c.fillStyle = 'rgba(13,14,56,.28)'; c.fillRect(-4, -5, 13, 15); c.fillStyle = '#fff3c9'; c.fillRect(-6, -8, 12, 15); c.strokeStyle = OL; c.lineWidth = 1.4; c.strokeRect(-6, -8, 12, 15); c.fillStyle = '#c8102e'; c.font = '11px Bangers'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 0, .5); c.restore(); }
+}
+function vaultOver(t) { // above the lighting: twinkles, so notes can be found in the dark, and the code while you crack the safe
+  const V = G.vault; if (!V || V.done) return; const c = ctx, p = G.p;
+  for (const n of V.notes) { if (n.got) continue; const k = Math.sin(t * 2.2 + n.i * 2); if (k > .55) { c.save(); c.globalAlpha = (k - .55) * 2; drawStar(c, n.x + 5, n.y - 8, 5, '#fff'); c.restore(); } }
+  if (V.t > 0) {
+    const k = V.t / CRACK_T, x = p.x, y = p.y - 104; c.save(); rr(c, x - 37, y - 16, 74, 30, 5); fs(c, '#0b0b14', '#ffd21f', 2.4); c.font = '20px Anton'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let i = 0; i < 3; i++) { const ok = k > (i + 1) / 3.2; c.fillStyle = ok ? '#7dff8a' : '#ffffff90'; c.fillText(ok ? V.code[i] : Math.floor(t * 18 + i * 3) % 10, x - 22 + i * 22, y - 2); } c.fillStyle = '#ffd21f'; c.fillRect(x - 34, y + 10, 68 * k, 2.6); c.restore();
+  }
+  if (V.gold && !G.over) goldCandy(c, p.x + 15, p.y - 50 + Math.sin(t * 3) * 2, 17, t);
+}
+function vaultHud() { // the three code boxes next to the candy counter
+  const e = $('hVault'), V = G.vault, k = !V || V.done ? '' : V.gold ? 'gold' : V.code.map((n, i) => V.got.includes(i) ? n : '?').join(''); if (e._k === k) return; e._k = k; e.className = k ? 'on' : '';
+  e.innerHTML = !k ? '' : V.gold ? `<img src="${goldIcon()}" alt="Golden candy">` : `<small>CODE</small>${[...k].map(d => `<i class="${d === '?' ? '' : 'ok'}">${d}</i>`).join('')}`;
+}
+
+// ---------- fireflies outside, dust in the light inside ----------
+let GLOW = null; const glowSprite = () => GLOW || (GLOW = (() => { const v = document.createElement('canvas'); v.width = v.height = 48; const c = v.getContext('2d'), g = c.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, 'rgba(255,255,190,1)'); g.addColorStop(.14, 'rgba(250,255,120,.95)'); g.addColorStop(.32, 'rgba(225,255,80,.36)'); g.addColorStop(1, 'rgba(200,255,60,0)'); c.fillStyle = g; c.fillRect(0, 0, 48, 48); return v; })());
+function drawFloaters(t) { // positions come straight from the clock, so there is nothing to simulate
+  const c = ctx, out = OUTDOOR[G.map.theme], W = (MW - 2) * TILE, H = (MH - 2) * TILE, n = out ? 46 : 130; c.save();
+  if (!out) { const f = parseInt(G.th.floor[1].slice(1), 16), pale = ((f >> 16) + (f >> 8 & 255) + (f & 255)) / 3 > 170; c.fillStyle = pale && !FX.on ? '#b98d45' : '#ffe7ab'; }
+  for (let i = 0; i < n; i++) {
+    const a = hsh(i, 1, 5) * 6.283, sp = out ? 1 : .45;
+    const x = TILE + ((hsh(i, 2, 5) * W + t * sp * (hsh(i, 3, 5) - .5) * 16 + Math.sin(t * .5 * sp + a) * 26) % W + W) % W, y = TILE + ((hsh(i, 4, 5) * H + t * sp * (hsh(i, 5, 5) - .6) * 12 + Math.sin(t * .8 * sp + a * 2) * 15) % H + H) % H;
+    if (!onScreen(x, y, 14)) continue; const dark = inShade(x, y);
+    if (out) { const b = Math.max(0, Math.sin(t * 1.5 + a * 3)); if (b < .06) continue; c.globalAlpha = b * (dark || FX.on ? 1 : .8); const r = 9 + 4 * b; c.drawImage(glowSprite(), x - r, y - r, r * 2, r * 2); }
+    else if (!dark) { c.globalAlpha = .3 + .4 * Math.sin(t * .9 + a * 3); if (c.globalAlpha <= .05) continue; const r = 1 + hsh(i, 6, 5) * .9; c.fillRect(x - r / 2, y - r / 2, r, r); } // dust only shows where light falls
+  }
+  c.restore();
+}
 // ===== DYNAMIC LIGHTING + SHADER PASS =====
 // Lights are drawn as shadow-casting polygons into a low-res lightmap (2D canvas),
 // then a WebGL shader combines scene + lightmap with bloom, grading, lens edge, grain and vignette.
@@ -3760,13 +3859,81 @@ function drawLightmap(c, s) {
   if (G.policeIn && G.cars.length && G.cars[0].t < 6 && seen(G.door.x, G.door.y, 160)) { const d = G.door, on = Math.floor(t * 6) % 2; paintLight(c, null, d.x, d.y, 160, on ? [255, 40, 60] : [60, 90, 255], .55 * Math.max(0, 1 - G.cars[0].t / 6)); }
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over';
 }
+// ===== MUSIC =====
+// Every note is made live with Web Audio (no sound files). One tune in D minor with four moods:
+//  menu: slow tiptoe · sneak: nobody knows you're here · sus: a cop got suspicious, drums join in · chase: fast and wild
+const MUSIC_VOL = { low: .4, medium: .75, high: 1.2 };
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+const TUNE = {
+  bpm: { menu: 92, sneak: 104, sus: 118, chase: 152 },
+  bass: [[50, 53, 57, 56], [50, 53, 57, 60], [46, 50, 53, 52], [45, 49, 52, 55]], // one tiptoe per beat
+  root: [50, 50, 46, 45], chord: [[62, 65, 69], [62, 65, 69], [58, 62, 65], [57, 61, 64]],
+  lead: [{ 2: 74, 3: 77, 6: 76, 10: 69 }, { 2: 74, 3: 77, 6: 81, 7: 80, 10: 77 }, { 2: 74, 3: 77, 6: 82, 10: 81 }, { 2: 73, 4: 76, 6: 79, 8: 76, 10: 73, 14: 69 }],
+  lead2: [{ 0: 81, 6: 77, 8: 76, 10: 74 }, { 4: 74, 6: 77, 8: 81, 11: 80 }, { 0: 82, 6: 77, 8: 74 }, { 0: 81, 3: 79, 6: 76, 9: 73, 12: 69 }], // every other time round
+  run: [[62, 65, 69, 74, 69, 65], [62, 65, 69, 77, 74, 69], [58, 62, 65, 70, 74, 70], [57, 61, 64, 69, 73, 76]],
+};
+const MUSIC = {
+  ac: null, out: null, mood: 'menu', step: 0, next: 0, hold: 0,
+  wire(ac) { // notes -> muffler (when you hide) -> volume -> speakers
+    this.ac = ac; this.lp = ac.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 9000; this.out = ac.createGain(); this.out.gain.value = 0; this.lp.connect(this.out); this.out.connect(ac.destination);
+    const b = this.nb = ac.createBuffer(1, ac.sampleRate * .3 | 0, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  },
+  env(t, v, d, a = .005) { const g = this.ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0005, t + Math.max(d, a + .02)); g.connect(this.lp); return g; },
+  osc(t, m, d, v, type, cut, a) { const o = this.ac.createOscillator(), g = this.env(t, v, d, a); o.type = type; o.frequency.value = hz(m); if (cut) { const f = this.ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; o.connect(f); f.connect(g); } else o.connect(g); o.start(t); o.stop(t + d + .03); },
+  hit(t, d, v, type, freq) { const s = this.ac.createBufferSource(), f = this.ac.createBiquadFilter(); s.buffer = this.nb; f.type = type; f.frequency.value = freq; s.connect(f); f.connect(this.env(t, v, d, .001)); s.start(t, Math.random() * .1, d + .03); },
+  drop(t, from, to, d, v) { const o = this.ac.createOscillator(); o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + d); o.connect(this.env(t, v, d, .002)); o.start(t); o.stop(t + d + .03); }, // kick and bongos
+  play(mood, step, t) { // everything that sounds on this 16th note
+    const s = step % 16, bar = (step >> 4) % 4, again = (step >> 6) % 2;
+    if (mood === 'chase') {
+      if (s % 2 === 0) this.osc(t, TUNE.root[bar] + (s % 8 === 6 ? 12 : 0), .15, .075, 'sawtooth', 900);
+      if (s === 0 || s === 8 || s === 10) this.drop(t, 170, 55, .16, .24);
+      if (s === 4 || s === 12) { this.hit(t, .13, .11, 'highpass', 1500); this.drop(t, 260, 160, .08, .07); }
+      if (s % 2 === 0) this.hit(t, .035, .035, 'highpass', 7000);
+      if (s === 0 || s === 3 || s === 6 || (s === 11 && bar === 3)) for (const n of TUNE.chord[bar]) this.osc(t, n, .13, .028, 'sawtooth', 2200, .01);
+      if (again || bar > 1) this.osc(t, TUNE.run[bar][s % 6] + 12, .08, .024, 'square', 3200);
+      return;
+    }
+    if (s % 4 === 0) { const m = TUNE.bass[bar][s / 4]; this.osc(t, m, .24, .13, 'triangle'); this.osc(t, m + 12, .07, .022, 'square', 1200); } // tiptoe
+    if (s === 4 || s === 12) this.hit(t, .05, mood === 'menu' ? .07 : .09, 'bandpass', 2300); // finger snap
+    const n = (again ? TUNE.lead2 : TUNE.lead)[bar][s];
+    if (n && !(mood === 'sus' && again)) { this.osc(t, n, .3, .055, 'sine', 0, .003); this.osc(t, n + 12, .09, .014, 'sine', 0, .002); } // little marimba
+    if (mood === 'sus') {
+      if (s % 2 === 0) this.hit(t, .03, s % 4 ? .035 : .02, 'highpass', 6500);
+      if (s === 3 || s === 6 || s === 11 || s === 14) this.drop(t, s % 2 ? 330 : 250, s % 2 ? 210 : 150, .1, .1);
+      if (s === 0) this.drop(t, 130, 60, .15, .16);
+      if (s % 2 === 0) for (const m of TUNE.chord[bar].slice(0, 2)) this.osc(t, m + 12, .1, .012, 'sawtooth', 1500, .02); // nervous strings
+    }
+  },
+  want() { // which mood fits right now
+    if (!G || !running || G.over || UI.cur === 'scene') return 'menu';
+    if (!G.intro && (G.alertT > 0 && !G.p.hidden || G.cops.some(c => c.state === 'chase' && !c.decoy && !(c.enterDelay > 0)))) return 'chase';
+    if (G.backupT >= 0 || G.cops.some(c => (c.state === 'sus' || c.state === 'invest' || c.state === 'bsearch') && !(c.enterDelay > 0)) || (G.dog && G.dog.state === 'track')) return 'sus';
+    return 'sneak';
+  },
+  tick() { // runs 20 times a second and books the next notes a moment ahead, so a slow frame never makes the music stumble
+    const ac = SFX.ac; if (!ac || ac.state !== 'running') return; if (this.ac !== ac) this.wire(ac);
+    const now = ac.currentTime, on = SAVE.music !== false, paused = G && running && HUD.paused, hid = G && running && G.p.hidden;
+    this.out.gain.setTargetAtTime(on ? (MUSIC_VOL[SAVE.musicVol] || MUSIC_VOL.medium) * (paused ? .3 : 1) : 0, now, .08); this.lp.frequency.setTargetAtTime(hid || paused ? 650 : 9000, now, .12);
+    if (!on) { this.next = 0; return; }
+    const w = this.want(); if (w === 'chase') this.hold = now + 2; const m = this.mood === 'chase' && now < this.hold && G && running && !G.over ? 'chase' : w;
+    if (this.next < now) this.next = now + .06; // first note, or back from a pause
+    while (this.next < now + .2) {
+      if (m !== this.mood && (this.step % 4 === 0 || m === 'chase')) { this.step = m === 'chase' || this.mood === 'chase' ? 0 : this.step; this.mood = m; } // change on the beat; a chase kicks in at once
+      this.play(this.mood, this.step, this.next);
+      const s16 = 15 / TUNE.bpm[this.mood], swing = this.mood === 'chase' ? 0 : .16; this.next += s16 * (this.step % 2 ? 1 - swing : 1 + swing); this.step = (this.step + 1) % 128;
+    }
+  },
+};
+setInterval(() => { try { MUSIC.tick(); } catch (e) { console.error(e); } }, 50);
+for (const ev of ['pointerup', 'click', 'keydown']) addEventListener(ev, () => { if (!SFX.ac || SFX.ac.state !== 'running') SFX.init(); }, true); // browsers only allow sound after a tap
+document.addEventListener('visibilitychange', () => { const a = SFX.ac; if (!a) return; try { document.hidden ? a.suspend() : a.resume(); } catch (e) { } });
 // ===== SAVE =====
 const ICO = {retry: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>', map: '<svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>', home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>', shop: '<svg viewBox="0 0 24 24"><path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>'};
 const SKEY = 'kidthief_save_v1';
 let SLOT = 1; try { SLOT = +localStorage.getItem('kidthief_slot') || 1; } catch (e) { }
 const slotKey = n => n === 1 ? SKEY : SKEY + '_slot' + n;
 function readSlot(n) { try { return JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); } catch (e) { return null; } }
-const DEF_SAVE = () => ({ candy: 0, chars: ['sam'], cry: ['classic'], eq: { char: 'sam', cry: 'classic' }, up: { speed: 0, reach: 0, reward: 0, stealth: 0, hide: 0, cd: 0 }, clears: {}, snd: true, skins: ['classic'], eqSkins: ['classic'], introStyle: 'plan', fx: false, abBtn: null, abNote: true, shadows: 'low' });
+const DEF_SAVE = () => ({ candy: 0, chars: ['sam'], cry: ['classic'], eq: { char: 'sam', cry: 'classic' }, up: { speed: 0, reach: 0, reward: 0, stealth: 0, hide: 0, cd: 0 }, clears: {}, snd: true, music: true, musicVol: 'medium', vault: {}, skins: ['classic'], eqSkins: ['classic'], introStyle: 'plan', fx: false, abBtn: null, abNote: true, shadows: 'low' });
 let SAVE = DEF_SAVE();
 function loadSave(hot) {
   if (hot && hot.slot) SLOT = hot.slot;
@@ -3774,6 +3941,7 @@ function loadSave(hot) {
   if (!s && hot && hot.save && (hot.slot || 1) === SLOT) s = hot.save;
   SAVE = DEF_SAVE();
   if (s) { const d = DEF_SAVE(); SAVE = Object.assign(d, s); SAVE.up = Object.assign(d.up, s.up || {}); SAVE.eq = Object.assign(d.eq, s.eq || {}); }
+  if (s && s.music === undefined) SAVE.music = s.snd !== false; // sound was off before music existed: stay quiet
   if (!SAVE.introPicked) SAVE.introStyle = 'plan';
   if (!SAVE.fxPicked) SAVE.fx = false;
 }
@@ -3851,7 +4019,7 @@ const HUD = {
   banner(txt, dur = 2, yel = false) { const b = $('banner'), [m, sub] = String(txt).split('|'), esc = x => x.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]); b.innerHTML = b._h = `<b>${esc(m)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}`; b.className = 'on' + (yel ? ' yel' : ''); this.bT = dur; },
   tick(dt) {
     $('hud').style.opacity = G.intro ? 0 : 1; $('hud').style.pointerEvents = G.intro ? 'none' : '';
-    $('hCount').textContent = `${G.stolen}/${G.total}`;
+    $('hCount').textContent = `${G.stolen}/${G.total}`; vaultHud();
     if (this.abWas > 0 && G.abCd <= 0 && !G.over) this.abReadyNote(); this.abWas = G.abCd;
     const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); $('abCd').style.setProperty('--p', (cd * 100) + '%'); $('abT').textContent = G.abCd > 0 ? Math.ceil(G.abCd) : '';
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
@@ -3915,12 +4083,15 @@ const UI = {
   },
   wallet() { for (const e of document.querySelectorAll('.wv')) e.textContent = SAVE.candy.toLocaleString(); },
   renderSettings() {
-    const tab = this.setTab || 'sound', on = (v, x) => v === x ? 'yel' : '';
-    const TABS = [['sound', 'SOUND'], ['controls', 'CONTROLS'], ['gameplay', 'GAMEPLAY'], ['graphics', 'GRAPHICS']];
+    const tab = this.setTab || 'music', on = (v, x) => v === x ? 'yel' : '';
+    const TABS = [['music', 'MUSIC'], ['sound', 'SOUND'], ['controls', 'CONTROLS'], ['gameplay', 'GAMEPLAY'], ['graphics', 'GRAPHICS']];
     const row = (title, desc, btns) => `<div class="srow"><div class="stx"><h3>${title}</h3>${desc ? `<p>${desc}</p>` : ''}</div><div class="sb">${btns}</div></div>`;
+    const tick = (key, v) => `<button class="tick ${v ? 'on' : ''}" role="checkbox" aria-checked="${v}" data-tick="${key}"><i></i><span>${v ? 'ON' : 'OFF'}</span></button>`;
     const intro = SAVE.introStyle || 'plan', mini = SAVE.mini || 'medium';
     const body = {
-      sound: row('SOUND', 'Music and sound effects.', `<button class="btn ${on(!!SAVE.snd, true)}" data-snd="1">ON</button><button class="btn ${on(!!SAVE.snd, false)}" data-snd="0">OFF</button>`),
+      music: row('MUSIC', 'Sneaky and quiet, until a cop notices you.', tick('music', SAVE.music !== false))
+        + row('MUSIC VOLUME', '', ['low', 'medium', 'high'].map(k => `<button class="btn ${on(SAVE.musicVol || 'medium', k)}" data-mvol="${k}">${k.toUpperCase()}</button>`).join('')),
+      sound: row('SOUND EFFECTS', 'Snatches, sirens, footsteps and clicks.', tick('snd', !!SAVE.snd)),
       controls: row('ABILITY BUTTON', `Move it and change its size${SAVE.abBtn ? ' (your own layout is on)' : ''}.`, `<button class="btn yel" id="abEditGo">EDIT LAYOUT</button><button class="btn" id="abResetGo">RESET</button>`)
         + row('MINI-MAP SIZE', 'The little map in the corner. Tap it in a level to make it big.', ['small', 'medium', 'large'].map(k => `<button class="btn ${on(mini, k)}" data-mini="${k}">${k.toUpperCase()}</button>`).join('')),
       gameplay: row('LEVEL INTRO', 'How each heist starts.', [['plan', 'BLUEPRINT'], ['vs', 'FIGHTER 3-2-1'], ['walk', 'WALK-IN'], ['none', 'NONE']].map(([k, l]) => `<button class="btn ${on(intro, k)}" data-intro="${k}">${l}</button>`).join(''))
@@ -3938,7 +4109,8 @@ const UI = {
     for (const b of Q('[data-abn]')) b.onclick = () => { SAVE.abNote = b.dataset.abn === '1'; redo(); };
     for (const b of Q('[data-mini]')) b.onclick = () => { SAVE.mini = b.dataset.mini; applyMini(false); redo(); };
     for (const b of Q('[data-rep]')) b.onclick = () => { SAVE.replay = b.dataset.rep === '1'; redo(); };
-    for (const b of Q('[data-snd]')) b.onclick = () => { SAVE.snd = b.dataset.snd === '1'; $('mute').textContent = SAVE.snd ? 'SOUND' : 'MUTED'; persist(); SFX.init(); SFX.click(); this.renderSettings(); };
+    for (const b of Q('[data-tick]')) b.onclick = () => { const k = b.dataset.tick; SAVE[k] = !b.classList.contains('on'); SFX.init(); redo(); };
+    for (const b of Q('[data-mvol]')) b.onclick = () => { SAVE.musicVol = b.dataset.mvol; redo(); };
     if ($('abEditGo')) $('abEditGo').onclick = () => { SFX.click(); abEditor(); };
     if ($('abResetGo')) $('abResetGo').onclick = () => { SAVE.abBtn = null; persist(); SFX.click(); applyAbBtn(); this.renderSettings(); toast('Ability button reset'); };
   },
@@ -3962,8 +4134,8 @@ const UI = {
     persist();
     if (fresh) { try { localStorage.removeItem(slotKey(n)); } catch (e) { } }
     SLOT = n; SAVE = DEF_SAVE(); const s = fresh ? null : readSlot(n);
-    if (s) { const d = DEF_SAVE(); SAVE = Object.assign(d, s); SAVE.up = Object.assign(d.up, s.up || {}); SAVE.eq = Object.assign(d.eq, s.eq || {}); }
-    persist(); SFX.buy(); toast(fresh ? `New game started in Save ${n}` : `Loaded Save ${n}`); $('mute').textContent = SAVE.snd ? 'SOUND' : 'MUTED'; this.renderSaves();
+    if (s) { const d = DEF_SAVE(); SAVE = Object.assign(d, s); SAVE.up = Object.assign(d.up, s.up || {}); SAVE.eq = Object.assign(d.eq, s.eq || {}); if (s.music === undefined) SAVE.music = s.snd !== false; }
+    persist(); SFX.buy(); toast(fresh ? `New game started in Save ${n}` : `Loaded Save ${n}`); this.renderSaves();
   },
   renderMaps() {
     if (!this.thumbs) this.thumbs = {};
@@ -3978,7 +4150,7 @@ const UI = {
         <div class="ph"><img src="${thumb(m)}" alt="">${un ? '' : '<b class="tape t1">CLASSIFIED</b><b class="tape t2">CLASSIFIED</b>'}</div>
         <h3>${un ? m.name : '???'}</h3><small>${m.sub}</small>
         <div class="stars">${DIFFS.map((d, j) => `<b class="${cl[j] ? 'ok' : ''}" title="${d}">${d[0]}</b>`).join('')}</div>
-        ${all ? '<b class="stamp ok">CLEARED</b>' : cur ? '<b class="note">NEXT TARGET</b>' : ''}${un ? '' : `<span class="why">Beat #${i} on all 3</span>`}</button>`;
+        ${(SAVE.vault || {})[m.id] ? `<img class="mgold" src="${goldIcon()}" alt="Golden candy found" title="Golden candy found">` : ''}${all ? '<b class="stamp ok">CLEARED</b>' : cur ? '<b class="note">NEXT TARGET</b>' : ''}${un ? '' : `<span class="why">Beat #${i} on all 3</span>`}</button>`;
     }).join('');
     $('mapRow').innerHTML = h + '<svg id="yarn" aria-hidden="true"></svg>';
     $('tutCard').onclick = () => startTutorial();
@@ -4096,7 +4268,6 @@ addEventListener('resize', () => { if (UI.cur === 'sel') UI.drawYarn(); });
 addEventListener('keydown', e => { if (UI.cur !== 'menu' || G) return; if (e.key === 'ArrowDown') setSel(menuSel + 1); if (e.key === 'ArrowUp') setSel(menuSel - 1); if (e.key === 'Enter') menuItems[menuSel].click(); });
 $('savesBtn').onclick = () => { SFX.init(); UI.go('saves'); };
 $('setBtn').onclick = () => { SFX.init(); UI.go('settings'); };
-$('mute').onclick = () => { SAVE.snd = !SAVE.snd; $('mute').textContent = SAVE.snd ? 'SOUND' : 'MUTED'; SFX.init(); persist(); };
 const MS = { w: 0 };
 function menuScene(W, H) { // precompute skyline, stars, windows for this size
   MS.w = W; MS.h = H; MS.stars = Array.from({ length: 140 }, (_, i) => [hsh(i, 1) * W, hsh(i, 2) * H * .6, hsh(i, 3) * 1.6 + .3, hsh(i, 4) * 6]);
@@ -4468,12 +4639,13 @@ const Scenes = {
   van() {
     if (G.tut) return this.tutDone();
     const mi = G.mi, d = G.diff, m = MAPS[mi], cl = clearsOf(m.id).slice(), first = !cl[d], r = rewardFor(mi, d);
-    const per = G.total * 5, base = r.win + per + (first ? r.first : 0), bonus = Math.round(base * (G.mods.reward - 1)), total = base + bonus;
+    const per = G.total * 5, base = r.win + per + (first ? r.first : 0), bonus = Math.round(base * (G.mods.reward - 1)), gold = G.vault && G.vault.gold ? VAULT_PAY(mi) : 0, total = base + bonus + gold;
     const wasNextLocked = mi + 1 < MAPS.length && !mapUnlocked(mi + 1);
     // star rating: escaped / never chased / no tattles
     const stars = [true, G.stat.chased === 0, G.stat.tattled === 0], nStars = stars.filter(Boolean).length;
     SAVE.stars = SAVE.stars || {}; const best = (SAVE.stars[m.id] || [0, 0, 0]).slice(), newBest = nStars > best[d]; best[d] = Math.max(best[d], nStars); SAVE.stars[m.id] = best;
     const stash0 = SAVE.haul || 0; SAVE.haul = stash0 + G.total;
+    if (gold) SAVE.vault = Object.assign({}, SAVE.vault, { [m.id]: true });
     cl[d] = true; SAVE.clears[m.id] = cl; SAVE.candy += total; persist();
     const unlocked = wasNextLocked && mapUnlocked(mi + 1) ? `NEW PLACE UNLOCKED: ${MAPS[mi + 1].name.toUpperCase()}` : (d < 2 && first ? `${DIFFS[d + 1]} UNLOCKED` : '');
     const ch = G.ch, n = G.total, viaExit = !!G.viaExit;
@@ -4567,7 +4739,7 @@ const Scenes = {
           c.font = `700 ${Math.round(clamp(W / 70, 10, 13))}px Rubik`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#000'; c.strokeText(labs[i], x, sy + r + 14); c.fillStyle = on ? '#fff' : '#9a95aa'; c.fillText(labs[i], x, sy + r + 14); c.restore(); }
       }
       const g = c.createRadialGradient(cx, H / 2, Math.min(W, H) * .35, cx, H / 2, Math.max(W, H) * .8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    }, `<div id="res"><div><span>Heist pay</span><span>+${r.win}</span></div><div><span>Candy snatched × ${G.total}</span><span>+${per}</span></div>${G.viaExit ? '<div><span>Escaped down the manhole</span><span>sneaky</span></div>' : ''}${first ? `<div><span>First clear bonus</span><span>+${r.first}</span></div>` : ''}${bonus ? `<div><span>Thief + upgrade bonus</span><span>+${bonus}</span></div>` : ''}<div><span>Stars</span><span class="stars">${'★'.repeat(nStars)}<i>${'★'.repeat(3 - nStars)}</i></span></div>${newBest && best[d] > 1 ? `<div class="new">NEW BEST: ${best[d]} STARS!</div>` : ''}<div class="tot"><img src="${ICON}" alt=""><span data-n="${total}">+${total.toLocaleString()}</span></div>${unlocked ? `<div class="new">${unlocked}</div>` : ''}</div>
+    }, `<div id="res"><div><span>Heist pay</span><span>+${r.win}</span></div><div><span>Candy snatched × ${G.total}</span><span>+${per}</span></div>${G.viaExit ? '<div><span>Escaped down the manhole</span><span>sneaky</span></div>' : ''}${first ? `<div><span>First clear bonus</span><span>+${r.first}</span></div>` : ''}${bonus ? `<div><span>Thief + upgrade bonus</span><span>+${bonus}</span></div>` : ''}${gold ? `<div class="gold"><span><img src="${goldIcon()}" alt="">Golden candy</span><span>+${gold}</span></div>` : ''}<div><span>Stars</span><span class="stars">${'★'.repeat(nStars)}<i>${'★'.repeat(3 - nStars)}</i></span></div>${newBest && best[d] > 1 ? `<div class="new">NEW BEST: ${best[d]} STARS!</div>` : ''}<div class="tot"><img src="${ICON}" alt=""><span data-n="${total}">+${total.toLocaleString()}</span></div>${unlocked ? `<div class="new">${unlocked}</div>` : ''}</div>
       <div class="btns">${d < 2 ? `<button class="btn yel" id="sNext">${ICO.play}PLAY ${DIFFS[d + 1]}</button>` : (mi + 1 < MAPS.length && mapUnlocked(mi + 1) ? `<button class="btn yel" id="sNext">${ICO.play}NEXT PLACE</button>` : '')}<button class="btn" id="sMaps">${ICO.map}MAPS</button><button class="btn red" id="sShop">${ICO.shop}SPEND CANDY</button></div>`, T_STARS + 1.4);
     const nx = $('sNext'); if (nx) nx.onclick = () => { if (d < 2) callingCard(mi, d + 1); else callingCard(mi + 1, 0); };
     if (G.story != null) { storyWin(); return; }
@@ -4619,14 +4791,13 @@ function sceneBubble(c, x, y, txt, S, col = '#fff') {
 function boot(hot) {
   loadSave(hot);
   for (const i of document.querySelectorAll('.cico')) i.src = ICON; $('hIco').src = ICON;
-  $('mute').textContent = SAVE.snd ? 'SOUND' : 'MUTED';
   FX.init(); buildLogo(); UI.wallet(); show('menu'); UI.cur = 'menu';
   window.claude?.hot?.snapshot?.(() => ({ save: SAVE, slot: SLOT }));
   requestAnimationFrame(previewLoop);
   document.fonts?.ready?.then(() => { buildLogo(); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
+window.KT = { MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====
 function abEditor() {
