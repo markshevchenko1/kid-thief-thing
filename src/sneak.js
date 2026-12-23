@@ -7,7 +7,7 @@ const inShade = (x, y) => { const g = G.shade; return !!g && x >= 0 && y >= 0 &&
 function shadeUpdate(dt) {
   const p = G.p; p.shade = !p.hidden && !p.crawl && !p.swim && inShade(p.x, p.y);
   p.shadeK = clamp((p.shadeK || 0) + (p.shade ? dt : -dt) * 5, 0, 1);
-  if (p.shade && !G.shadeTip && !G.tut) { G.shadeTip = true; G.floats.push({ x: p.x, y: p.y - 66, txt: 'IN THE SHADOWS', col: '#a9b8ff', life: 1.5, big: 1 }); }
+  if (p.shade && !SAVE.shadeTip && !G.tut) { SAVE.shadeTip = true; persist(); popTxt({ x: p.x, y: p.y - 66, txt: 'IN THE SHADOWS', col: '#a9b8ff', life: 1.5, big: 1 }); }
 }
 function tutShadeSpot() { // the middle of the nearest tree shadow you can walk to
   const p = G.p; let b = null, bs = 1e9;
@@ -20,7 +20,7 @@ function tutShadeSpot() { // the middle of the nearest tree shadow you can walk 
 }
 function drawShadeEye() { // closed eye over your head = hard to see; hidden while cops already know where you are
   const p = G.p, k = p.shadeK || 0; if (k <= 0 || p.hidden || p.crawl || G.hot || G.over || G.intro) return;
-  const c = ctx; c.save(); c.globalAlpha = k; c.translate(p.x, p.y - 62 + Math.sin(G.t * 3) * 1.5); c.scale(.7 + .3 * k, .7 + .3 * k); c.lineCap = 'round';
+  const c = ctx; c.save(); c.globalAlpha = k; c.translate(p.x, p.y - 62 + Math.sin(G.t * 3) * 1.5); c.scale(.5 + .25 * k, .5 + .25 * k); c.lineCap = 'round';
   rr(c, -15, -10, 30, 20, 9); fs(c, '#0b0d1c', '#a9b8ff', 2);
   c.strokeStyle = '#dfe5ff'; c.lineWidth = 2.4; c.beginPath(); c.arc(0, -5, 9, .35, Math.PI - .35); c.stroke();
   c.lineWidth = 2; for (const a of [.7, 1.57, 2.44]) { c.beginPath(); c.moveTo(Math.cos(a) * 9, -5 + Math.sin(a) * 9); c.lineTo(Math.cos(a) * 12.5, -5 + Math.sin(a) * 12.5); c.stroke(); }
@@ -43,11 +43,11 @@ function scentUpdate() {
   if (p.hidden || p.crawl || p.swim || p.disg) return;
   const l = S[S.length - 1]; if (!l || dist(l.x, l.y, p.x, p.y) >= SCENT_STEP) S.push({ x: p.x, y: p.y, t: G.t });
 }
-function dogLose(D, txt) { D.state = 'heel'; D.floor = G.t; D.cd = 5; D.sniff = 0; D.path = null; if (txt) G.floats.push({ x: D.x, y: D.y - 34, txt, col: '#8fd6ff', life: 1.3 }); }
+function dogLose(D, txt) { D.state = 'heel'; D.floor = G.t; D.cd = 5; D.sniff = 0; D.path = null; if (txt) popTxt({ x: D.x, y: D.y - 34, txt, col: '#8fd6ff', life: 1.3 }); }
 function dogStun(D, k, t) { D.stun = t; D.stunK = k; if (D.state === 'track') dogLose(D); }
 function dogBark(D) {
   const p = G.p; D.state = 'bark'; D.bark = 1.5; D.floor = G.t; D.path = null; D.sniff = 0; SFX.bark();
-  G.floats.push({ x: D.x, y: D.y - 38, txt: 'WOOF!', col: '#ffd21f', life: 1.4, big: 1 }); HUD.banner('THE DOG FOUND YOU!', 1.8);
+  popTxt({ x: D.x, y: D.y - 38, txt: 'WOOF!', col: '#ffd21f', life: 1.4, big: 1 }); HUD.banner('THE DOG FOUND YOU!', 1.8);
   if (p.hidden) { p.hidden.rustled = true; G.rustleA = 1; }
   for (const c of G.cops) if (!(c.stun > 0) && !(c.enterDelay > 0) && !c.decoy && (c === D.h || dist(c.x, c.y, D.x, D.y) < 260)) { goChase(c, p.x, p.y); shout(c, '!', 1.4); }
 }
@@ -68,7 +68,7 @@ function dogUpdate(dt) {
   if (D.state === 'heel') {
     if (D.cd <= 0 && G.alertT <= 0 && h.state !== 'chase' && !p.disg) { // crossed your trail?
       let best = null; for (let i = S.length - 1; i >= 0; i--) { const s = S[i]; if (s.t <= D.floor) break; if (G.t - s.t > 1.2 && dist(s.x, s.y, D.x, D.y) < 96 && los(D.x, D.y, s.x, s.y)) { best = s; break; } }
-      if (best) { D.state = 'track'; D.at = best.t; D.prog = [D.x, D.y, G.t]; D.sniff = 0; SFX.sniff(); G.floats.push({ x: D.x, y: D.y - 34, txt: 'sniff sniff...', col: '#ffd21f', life: 1.4 }); return; }
+      if (best) { D.state = 'track'; D.at = best.t; D.prog = [D.x, D.y, G.t]; D.sniff = 0; SFX.sniff(); popTxt({ x: D.x, y: D.y - 34, txt: 'sniff sniff...', col: '#ffd21f', life: 1.4 }); return; }
     }
     const bx = h.x - Math.cos(h.face) * 6 + 22 * (D.hs || (D.hs = 1)), by = h.y + 4, d = dist(h.x, h.y, D.x, D.y);
     if (d < 34) { D.path = null; if (!h.moving) return; }
@@ -81,7 +81,7 @@ function dogUpdate(dt) {
   if ((h.state === 'patrol' || h.state === 'invest') && !(h.stun > 0) && !h.sealJob && (D.hp = (D.hp || 0) - dt) <= 0) { D.hp = .4; h.state = 'invest'; h.last = [D.x, D.y]; h.search = []; h.scan = 0; h.path = null; h.repath = 0; } // handler jogs along behind
   if (!gone && p.invis <= 0 && !p.disg) {
     if (p.hidden && reach < 50) { // sniffs at your hiding spot: about a second and a half to slip away
-      if (!D.sniff) { SFX.sniff(); G.floats.push({ x: D.x, y: D.y - 34, txt: 'sniff?', col: '#ff9800', life: 1.2 }); }
+      if (!D.sniff) { SFX.sniff(); popTxt({ x: D.x, y: D.y - 34, txt: 'sniff?', col: '#ff9800', life: 1.2 }); }
       D.sniff += dt; D.side = p.x > D.x ? 1 : -1; D.prog = [D.x, D.y, G.t]; if (D.sniff >= 1.6) dogBark(D); return;
     }
     if (!p.hidden && reach < 58 && los(D.x, D.y, p.x, p.y)) return dogBark(D);

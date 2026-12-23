@@ -28,7 +28,7 @@ function vaultUpdate(dt) {
     HUD.banner(V.got.length < 3 ? `CLUE ${V.got.length} OF 3|number ${n.i + 1} is ${V.code[n.i]}` : 'YOU HAVE THE CODE!|now find the wall safe', 2.2, true);
   }
   const near = dist(p.x, p.y, V.safe.x, V.safe.y) < 28;
-  if (near && V.got.length < 3) { if (!V.nag) { V.nag = true; SFX.tone(200, .12, 'square', .05); G.floats.push({ x: p.x, y: p.y - 58, txt: `NEED ${3 - V.got.length} MORE CLUE${V.got.length < 2 ? 'S' : ''}`, col: '#ffd21f', life: 1.5, big: 1 }); } } else if (!near) V.nag = false;
+  if (near && V.got.length < 3) { if (!V.nag) { V.nag = true; SFX.tone(200, .12, 'square', .05); popTxt({ x: p.x, y: p.y - 58, txt: `NEED ${3 - V.got.length} MORE CLUE${V.got.length < 2 ? 'S' : ''}`, col: '#ffd21f', life: 1.5, big: 1 }); } } else if (!near) V.nag = false;
   const was = V.t; V.t = near && V.got.length === 3 && !p.moving ? V.t + dt : Math.max(0, V.t - dt * 3);
   if (V.t > was && Math.floor(V.t * 6) !== Math.floor(was * 6)) SFX.tone(1500 + (Math.floor(V.t * 6) % 2) * 300, .02, 'square', .04); // dial clicks
   if (V.t >= CRACK_T) { V.gold = true; V.t = 0; SFX.buy(); SFX.tone(1760, .5, 'triangle', .06, 0, .22); burst(V.safe.wx, V.safe.wy + 6, '#ffd21f', 26); HUD.banner('GOLDEN CANDY!|escape to keep it', 2.6, true); G.flash = Math.max(G.flash, .12); }
