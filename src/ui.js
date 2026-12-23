@@ -4,7 +4,7 @@ const SKEY = 'kidthief_save_v1';
 let SLOT = 1; try { SLOT = +localStorage.getItem('kidthief_slot') || 1; } catch (e) { }
 const slotKey = n => n === 1 ? SKEY : SKEY + '_slot' + n;
 function readSlot(n) { try { return JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); } catch (e) { return null; } }
-const DEF_SAVE = () => ({ candy: 0, chars: ['sam'], cry: ['classic'], eq: { char: 'sam', cry: 'classic' }, up: { speed: 0, reach: 0, reward: 0, stealth: 0, hide: 0, cd: 0 }, clears: {}, snd: true, skins: ['classic'], eqSkins: ['classic'], introStyle: 'plan', fx: false, abBtn: null, abNote: true, shadows: 'low' });
+const DEF_SAVE = () => ({ candy: 0, chars: ['sam'], cry: ['classic'], eq: { char: 'sam', cry: 'classic' }, up: { speed: 0, reach: 0, reward: 0, stealth: 0, hide: 0, cd: 0 }, clears: {}, snd: true, music: true, musicVol: 'medium', vault: {}, skins: ['classic'], eqSkins: ['classic'], introStyle: 'plan', fx: false, abBtn: null, abNote: true, shadows: 'low' });
 let SAVE = DEF_SAVE();
 function loadSave(hot) {
   if (hot && hot.slot) SLOT = hot.slot;
@@ -12,6 +12,7 @@ function loadSave(hot) {
   if (!s && hot && hot.save && (hot.slot || 1) === SLOT) s = hot.save;
   SAVE = DEF_SAVE();
   if (s) { const d = DEF_SAVE(); SAVE = Object.assign(d, s); SAVE.up = Object.assign(d.up, s.up || {}); SAVE.eq = Object.assign(d.eq, s.eq || {}); }
+  if (s && s.music === undefined) SAVE.music = s.snd !== false; // sound was off before music existed: stay quiet
   if (!SAVE.introPicked) SAVE.introStyle = 'plan';
   if (!SAVE.fxPicked) SAVE.fx = false;
 }
@@ -89,7 +90,7 @@ const HUD = {
   banner(txt, dur = 2, yel = false) { const b = $('banner'), [m, sub] = String(txt).split('|'), esc = x => x.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]); b.innerHTML = b._h = `<b>${esc(m)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}`; b.className = 'on' + (yel ? ' yel' : ''); this.bT = dur; },
   tick(dt) {
     $('hud').style.opacity = G.intro ? 0 : 1; $('hud').style.pointerEvents = G.intro ? 'none' : '';
-    $('hCount').textContent = `${G.stolen}/${G.total}`;
+    $('hCount').textContent = `${G.stolen}/${G.total}`; vaultHud();
     if (this.abWas > 0 && G.abCd <= 0 && !G.over) this.abReadyNote(); this.abWas = G.abCd;
     const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); $('abCd').style.setProperty('--p', (cd * 100) + '%'); $('abT').textContent = G.abCd > 0 ? Math.ceil(G.abCd) : '';
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
@@ -153,12 +154,15 @@ const UI = {
   },
   wallet() { for (const e of document.querySelectorAll('.wv')) e.textContent = SAVE.candy.toLocaleString(); },
   renderSettings() {
-    const tab = this.setTab || 'sound', on = (v, x) => v === x ? 'yel' : '';
-    const TABS = [['sound', 'SOUND'], ['controls', 'CONTROLS'], ['gameplay', 'GAMEPLAY'], ['graphics', 'GRAPHICS']];
+    const tab = this.setTab || 'music', on = (v, x) => v === x ? 'yel' : '';
+    const TABS = [['music', 'MUSIC'], ['sound', 'SOUND'], ['controls', 'CONTROLS'], ['gameplay', 'GAMEPLAY'], ['graphics', 'GRAPHICS']];
     const row = (title, desc, btns) => `<div class="srow"><div class="stx"><h3>${title}</h3>${desc ? `<p>${desc}</p>` : ''}</div><div class="sb">${btns}</div></div>`;
+    const tick = (key, v) => `<button class="tick ${v ? 'on' : ''}" role="checkbox" aria-checked="${v}" data-tick="${key}"><i></i><span>${v ? 'ON' : 'OFF'}</span></button>`;
     const intro = SAVE.introStyle || 'plan', mini = SAVE.mini || 'medium';
     const body = {
-      sound: row('SOUND', 'Music and sound effects.', `<button class="btn ${on(!!SAVE.snd, true)}" data-snd="1">ON</button><button class="btn ${on(!!SAVE.snd, false)}" data-snd="0">OFF</button>`),
+      music: row('MUSIC', 'Sneaky and quiet, until a cop notices you.', tick('music', SAVE.music !== false))
+        + row('MUSIC VOLUME', '', ['low', 'medium', 'high'].map(k => `<button class="btn ${on(SAVE.musicVol || 'medium', k)}" data-mvol="${k}">${k.toUpperCase()}</button>`).join('')),
+      sound: row('SOUND EFFECTS', 'Snatches, sirens, footsteps and clicks.', tick('snd', !!SAVE.snd)),
       controls: row('ABILITY BUTTON', `Move it and change its size${SAVE.abBtn ? ' (your own layout is on)' : ''}.`, `<button class="btn yel" id="abEditGo">EDIT LAYOUT</button><button class="btn" id="abResetGo">RESET</button>`)
         + row('MINI-MAP SIZE', 'The little map in the corner. Tap it in a level to make it big.', ['small', 'medium', 'large'].map(k => `<button class="btn ${on(mini, k)}" data-mini="${k}">${k.toUpperCase()}</button>`).join('')),
       gameplay: row('LEVEL INTRO', 'How each heist starts.', [['plan', 'BLUEPRINT'], ['vs', 'FIGHTER 3-2-1'], ['walk', 'WALK-IN'], ['none', 'NONE']].map(([k, l]) => `<button class="btn ${on(intro, k)}" data-intro="${k}">${l}</button>`).join(''))
@@ -176,7 +180,8 @@ const UI = {
     for (const b of Q('[data-abn]')) b.onclick = () => { SAVE.abNote = b.dataset.abn === '1'; redo(); };
     for (const b of Q('[data-mini]')) b.onclick = () => { SAVE.mini = b.dataset.mini; applyMini(false); redo(); };
     for (const b of Q('[data-rep]')) b.onclick = () => { SAVE.replay = b.dataset.rep === '1'; redo(); };
-    for (const b of Q('[data-snd]')) b.onclick = () => { SAVE.snd = b.dataset.snd === '1'; $('mute').textContent = SAVE.snd ? 'SOUND' : 'MUTED'; persist(); SFX.init(); SFX.click(); this.renderSettings(); };
+    for (const b of Q('[data-tick]')) b.onclick = () => { const k = b.dataset.tick; SAVE[k] = !b.classList.contains('on'); SFX.init(); redo(); };
+    for (const b of Q('[data-mvol]')) b.onclick = () => { SAVE.musicVol = b.dataset.mvol; redo(); };
     if ($('abEditGo')) $('abEditGo').onclick = () => { SFX.click(); abEditor(); };
     if ($('abResetGo')) $('abResetGo').onclick = () => { SAVE.abBtn = null; persist(); SFX.click(); applyAbBtn(); this.renderSettings(); toast('Ability button reset'); };
   },
@@ -200,8 +205,8 @@ const UI = {
     persist();
     if (fresh) { try { localStorage.removeItem(slotKey(n)); } catch (e) { } }
     SLOT = n; SAVE = DEF_SAVE(); const s = fresh ? null : readSlot(n);
-    if (s) { const d = DEF_SAVE(); SAVE = Object.assign(d, s); SAVE.up = Object.assign(d.up, s.up || {}); SAVE.eq = Object.assign(d.eq, s.eq || {}); }
-    persist(); SFX.buy(); toast(fresh ? `New game started in Save ${n}` : `Loaded Save ${n}`); $('mute').textContent = SAVE.snd ? 'SOUND' : 'MUTED'; this.renderSaves();
+    if (s) { const d = DEF_SAVE(); SAVE = Object.assign(d, s); SAVE.up = Object.assign(d.up, s.up || {}); SAVE.eq = Object.assign(d.eq, s.eq || {}); if (s.music === undefined) SAVE.music = s.snd !== false; }
+    persist(); SFX.buy(); toast(fresh ? `New game started in Save ${n}` : `Loaded Save ${n}`); this.renderSaves();
   },
   renderMaps() {
     if (!this.thumbs) this.thumbs = {};
@@ -216,7 +221,7 @@ const UI = {
         <div class="ph"><img src="${thumb(m)}" alt="">${un ? '' : '<b class="tape t1">CLASSIFIED</b><b class="tape t2">CLASSIFIED</b>'}</div>
         <h3>${un ? m.name : '???'}</h3><small>${m.sub}</small>
         <div class="stars">${DIFFS.map((d, j) => `<b class="${cl[j] ? 'ok' : ''}" title="${d}">${d[0]}</b>`).join('')}</div>
-        ${all ? '<b class="stamp ok">CLEARED</b>' : cur ? '<b class="note">NEXT TARGET</b>' : ''}${un ? '' : `<span class="why">Beat #${i} on all 3</span>`}</button>`;
+        ${(SAVE.vault || {})[m.id] ? `<img class="mgold" src="${goldIcon()}" alt="Golden candy found" title="Golden candy found">` : ''}${all ? '<b class="stamp ok">CLEARED</b>' : cur ? '<b class="note">NEXT TARGET</b>' : ''}${un ? '' : `<span class="why">Beat #${i} on all 3</span>`}</button>`;
     }).join('');
     $('mapRow').innerHTML = h + '<svg id="yarn" aria-hidden="true"></svg>';
     $('tutCard').onclick = () => startTutorial();
@@ -334,7 +339,6 @@ addEventListener('resize', () => { if (UI.cur === 'sel') UI.drawYarn(); });
 addEventListener('keydown', e => { if (UI.cur !== 'menu' || G) return; if (e.key === 'ArrowDown') setSel(menuSel + 1); if (e.key === 'ArrowUp') setSel(menuSel - 1); if (e.key === 'Enter') menuItems[menuSel].click(); });
 $('savesBtn').onclick = () => { SFX.init(); UI.go('saves'); };
 $('setBtn').onclick = () => { SFX.init(); UI.go('settings'); };
-$('mute').onclick = () => { SAVE.snd = !SAVE.snd; $('mute').textContent = SAVE.snd ? 'SOUND' : 'MUTED'; SFX.init(); persist(); };
 const MS = { w: 0 };
 function menuScene(W, H) { // precompute skyline, stars, windows for this size
   MS.w = W; MS.h = H; MS.stars = Array.from({ length: 140 }, (_, i) => [hsh(i, 1) * W, hsh(i, 2) * H * .6, hsh(i, 3) * 1.6 + .3, hsh(i, 4) * 6]);
@@ -706,12 +710,13 @@ const Scenes = {
   van() {
     if (G.tut) return this.tutDone();
     const mi = G.mi, d = G.diff, m = MAPS[mi], cl = clearsOf(m.id).slice(), first = !cl[d], r = rewardFor(mi, d);
-    const per = G.total * 5, base = r.win + per + (first ? r.first : 0), bonus = Math.round(base * (G.mods.reward - 1)), total = base + bonus;
+    const per = G.total * 5, base = r.win + per + (first ? r.first : 0), bonus = Math.round(base * (G.mods.reward - 1)), gold = G.vault && G.vault.gold ? VAULT_PAY(mi) : 0, total = base + bonus + gold;
     const wasNextLocked = mi + 1 < MAPS.length && !mapUnlocked(mi + 1);
     // star rating: escaped / never chased / no tattles
     const stars = [true, G.stat.chased === 0, G.stat.tattled === 0], nStars = stars.filter(Boolean).length;
     SAVE.stars = SAVE.stars || {}; const best = (SAVE.stars[m.id] || [0, 0, 0]).slice(), newBest = nStars > best[d]; best[d] = Math.max(best[d], nStars); SAVE.stars[m.id] = best;
     const stash0 = SAVE.haul || 0; SAVE.haul = stash0 + G.total;
+    if (gold) SAVE.vault = Object.assign({}, SAVE.vault, { [m.id]: true });
     cl[d] = true; SAVE.clears[m.id] = cl; SAVE.candy += total; persist();
     const unlocked = wasNextLocked && mapUnlocked(mi + 1) ? `NEW PLACE UNLOCKED: ${MAPS[mi + 1].name.toUpperCase()}` : (d < 2 && first ? `${DIFFS[d + 1]} UNLOCKED` : '');
     const ch = G.ch, n = G.total, viaExit = !!G.viaExit;
@@ -805,7 +810,7 @@ const Scenes = {
           c.font = `700 ${Math.round(clamp(W / 70, 10, 13))}px Rubik`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#000'; c.strokeText(labs[i], x, sy + r + 14); c.fillStyle = on ? '#fff' : '#9a95aa'; c.fillText(labs[i], x, sy + r + 14); c.restore(); }
       }
       const g = c.createRadialGradient(cx, H / 2, Math.min(W, H) * .35, cx, H / 2, Math.max(W, H) * .8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    }, `<div id="res"><div><span>Heist pay</span><span>+${r.win}</span></div><div><span>Candy snatched × ${G.total}</span><span>+${per}</span></div>${G.viaExit ? '<div><span>Escaped down the manhole</span><span>sneaky</span></div>' : ''}${first ? `<div><span>First clear bonus</span><span>+${r.first}</span></div>` : ''}${bonus ? `<div><span>Thief + upgrade bonus</span><span>+${bonus}</span></div>` : ''}<div><span>Stars</span><span class="stars">${'★'.repeat(nStars)}<i>${'★'.repeat(3 - nStars)}</i></span></div>${newBest && best[d] > 1 ? `<div class="new">NEW BEST: ${best[d]} STARS!</div>` : ''}<div class="tot"><img src="${ICON}" alt=""><span data-n="${total}">+${total.toLocaleString()}</span></div>${unlocked ? `<div class="new">${unlocked}</div>` : ''}</div>
+    }, `<div id="res"><div><span>Heist pay</span><span>+${r.win}</span></div><div><span>Candy snatched × ${G.total}</span><span>+${per}</span></div>${G.viaExit ? '<div><span>Escaped down the manhole</span><span>sneaky</span></div>' : ''}${first ? `<div><span>First clear bonus</span><span>+${r.first}</span></div>` : ''}${bonus ? `<div><span>Thief + upgrade bonus</span><span>+${bonus}</span></div>` : ''}${gold ? `<div class="gold"><span><img src="${goldIcon()}" alt="">Golden candy</span><span>+${gold}</span></div>` : ''}<div><span>Stars</span><span class="stars">${'★'.repeat(nStars)}<i>${'★'.repeat(3 - nStars)}</i></span></div>${newBest && best[d] > 1 ? `<div class="new">NEW BEST: ${best[d]} STARS!</div>` : ''}<div class="tot"><img src="${ICON}" alt=""><span data-n="${total}">+${total.toLocaleString()}</span></div>${unlocked ? `<div class="new">${unlocked}</div>` : ''}</div>
       <div class="btns">${d < 2 ? `<button class="btn yel" id="sNext">${ICO.play}PLAY ${DIFFS[d + 1]}</button>` : (mi + 1 < MAPS.length && mapUnlocked(mi + 1) ? `<button class="btn yel" id="sNext">${ICO.play}NEXT PLACE</button>` : '')}<button class="btn" id="sMaps">${ICO.map}MAPS</button><button class="btn red" id="sShop">${ICO.shop}SPEND CANDY</button></div>`, T_STARS + 1.4);
     const nx = $('sNext'); if (nx) nx.onclick = () => { if (d < 2) callingCard(mi, d + 1); else callingCard(mi + 1, 0); };
     if (G.story != null) { storyWin(); return; }
@@ -857,14 +862,13 @@ function sceneBubble(c, x, y, txt, S, col = '#fff') {
 function boot(hot) {
   loadSave(hot);
   for (const i of document.querySelectorAll('.cico')) i.src = ICON; $('hIco').src = ICON;
-  $('mute').textContent = SAVE.snd ? 'SOUND' : 'MUTED';
   FX.init(); buildLogo(); UI.wallet(); show('menu'); UI.cur = 'menu';
   window.claude?.hot?.snapshot?.(() => ({ save: SAVE, slot: SLOT }));
   requestAnimationFrame(previewLoop);
   document.fonts?.ready?.then(() => { buildLogo(); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
+window.KT = { MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====
 function abEditor() {

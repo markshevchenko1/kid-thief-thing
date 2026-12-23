@@ -270,6 +270,7 @@ function startLevel(mi, diff, entry = 'front') {
     else { const [sx, sy] = pts.shift(); G.intro = { mode: 'walk', t: 0, pts, end: [G.p.x, G.p.y] }; G.p.x = sx; G.p.y = sy; }
   }
   if (G.mode) modeSetup();
+  vaultSetup();
   HUD.start(); FX.level(); FX.show(FX.enabled());
 }
 function mkKid(x, y) {
@@ -592,7 +593,7 @@ function update(dt) {
   G.items = G.items.filter(i => i.life > 0);
   for (const d of G.decoys) { d.life -= dt; if (d.path && d.path.length) { const [tx, ty] = d.path[0], dd = dist(tx, ty, d.x, d.y); if (dd < 6) d.path.shift(); else { d.x += (tx - d.x) / dd * 165 * dt; d.y += (ty - d.y) / dd * 165 * dt; d.face = Math.atan2(ty - d.y, tx - d.x); } } if (d.life <= 0) { burst(d.x, d.y, '#fff', 16); for (const c of G.cops) if (c.decoy === d) { c.decoy = null; investigate(c, d.x, d.y); copSay(c, 'decoy'); } } }
   G.decoys = G.decoys.filter(d => d.life > 0);
-  shadeUpdate(dt); dogUpdate(dt);
+  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt);
   // ----- cops -----
   let chased = false;
   for (const c of G.cops) { updateCop(c, dt); if (c.state === 'chase' && !c.decoy) chased = true; }
@@ -817,6 +818,7 @@ function render() {
   // animated water shimmer
   if (G.th.W === 'pool' || G.th.W === 'pond' || G.th.W === 'fountain') { ctx.save(); ctx.globalAlpha = .35; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W' && (x + y) % 2 === 0) { const ox = Math.sin(t * 1.5 + x + y) * 4; ctx.beginPath(); ctx.moveTo(x * TILE + 6 + ox, y * TILE + 14); ctx.quadraticCurveTo(x * TILE + 12 + ox, y * TILE + 10, x * TILE + 18 + ox, y * TILE + 14); ctx.stroke(); } ctx.restore(); }
   drawPlants(t);
+  vaultDraw(t);
   // vents: pulse when you're near
   for (const c of G.cops) if (c.state === 'seal' && c.sealJob && c.sealJob.t >= 0) { const J = c.sealJob, k = Math.min(1, J.t / J.dur); drawTape(J.x, J.y, k); ctx.save(); ctx.fillStyle = '#000b'; circ(ctx, J.x, J.y - 52, 13); ctx.fill(); ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(J.x, J.y - 52, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); }
   for (const v of G.vents) for (const e of [v.a, v.b]) { if (v.sealed) { drawTape(e[0], e[1], 1); continue; } const d = dist(p.x, p.y, e[0], e[1]); if (d < 130 && !p.crawl) { ctx.save(); ctx.globalAlpha = (1 - d / 130) * (.5 + .3 * Math.sin(t * 5)); ctx.strokeStyle = p.ventCd > 0 ? '#888' : '#9fd0ff'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]); ctx.strokeRect(e[0] - 15, e[1] - 13, 30, 26); ctx.restore(); } }
@@ -865,6 +867,7 @@ function render() {
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   if (G.mode) modeWorld();
   if (FX.on) FX.frame(); // lighting goes over the world, under speech bubbles / UI text
+  drawFloaters(t); vaultOver(t);
   if (G.mode) modeDark();
   { const placed = []; for (const c of G.cops.filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; ctx.font = '800 12px Rubik'; const w = Math.min(190, ctx.measureText(c.say.txt).width + 18); for (let k = 0; k < 6; k++) { const y = c.y - 78 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 78 - dy, w }); drawSay(c, dy); } }
   // hidden meter
@@ -1017,6 +1020,7 @@ function drawMini() {
   for (const k of G.kids) { if (k.stolen) continue; c.fillStyle = k.tattle ? '#ff9800' : '#ff4f8b'; circ(c, k.x * sx, k.y * sy, 5 * u); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5 * u; c.stroke(); }
   for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
   if (G.dog && !(G.dog.wait > 0)) { c.fillStyle = '#c98a4b'; circ(c, G.dog.x * sx, G.dog.y * sy, 3.6 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.4 * u; c.stroke(); }
+  if (G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
   if (G.vanT >= 0) { c.fillStyle = '#b388ff'; c.fillRect(G.van.x * sx - 7 * u, G.van.y * sy - 7 * u, 14 * u, 14 * u); }
   c.fillStyle = '#fff'; circ(c, G.p.x * sx, G.p.y * sy, 5.5 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2 * u; c.stroke();
 }
