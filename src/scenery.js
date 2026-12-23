@@ -92,6 +92,7 @@ function drawCastShadows() {
   for (const k of G.kids) one(k, 1, .9, false);
   for (const o of G.cops) if (!(o.enterDelay > 0)) one(o, 1.18 * tiny, o.trait === 'fat' || o.trait === 'fatty' ? 1.7 : o.trait === 'skinny' ? .7 : 1.05, false);
   for (const d of G.decoys) one(d, 1.12, 1, false, .8);
+  for (const f of G.folk || []) one(f, 1.12, f.look.body === 'fat' ? 1.7 : 1, false);
   if (!p.hidden && !p.crawl && !(G.intro && G.intro.hideP) && G.over !== 'win') one(p, 1.12, 1, !p.disg, (p.invis > 0 ? .3 : 1) * (1 - .85 * (p.shadeK || 0)));
   const D = G.dog; if (D && !(D.wait > 0) && on(D)) { const v = BODY_SUN; c.save(); c.fillStyle = `rgba(13,14,56,${inShade(D.x, D.y) ? .05 : .26})`; c.beginPath(); const X = D.x, Y = D.y; hullPts(ovalPts(X, Y - 1, 14 * tiny, 3).concat(ovalPts(X + v.x * 17, Y + v.y * 17, 13 * tiny, 4))).forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); const hx = X + D.side * 14 + v.x * 23, hy = Y + v.y * 23; c.moveTo(hx + 7, hy); c.arc(hx, hy, 7 * tiny, 0, 7); c.fill('nonzero'); c.restore(); }
 }
@@ -126,6 +127,7 @@ function windAt(x, y, t) { // slow gusts rolling across the map plus a quick flu
   const g = Math.sin(t * .9 - x * .011 - y * .007), q = .55 + .45 * Math.sin(t * .37 - x * .004); return (g * .75 + Math.sin(t * 2.3 + x * .05 + y * .03) * .3) * q;
 }
 function drawPlant(c, P, t, k, push = 0) { // P: {kind, x, y (tile corner), s: seed}
+  if (P.kind === 'tgrass' || P.kind === 'flower') return drawCover(c, P, t, k, push);
   const { x: X, y: Y, s } = P, w = windAt(X, Y, t) + push * Math.sin(t * 19) * .9, f = Math.sin(t * 2.9 + s * 9) * .5 + push * Math.cos(t * 23) * .6, v = s * 97 | 0, vr = v % 4;
   if (P.kind === 'tree') {
     const cx = X + 16, cy = Y + 8;
@@ -144,12 +146,12 @@ function drawPlant(c, P, t, k, push = 0) { // P: {kind, x, y (tile corner), s: s
 }
 function plant(c, kind, X, Y, seed) { const P = { kind, x: X, y: Y, s: seed }; if (LIVE) LIVE.push(P); else { drawPlant(c, P, 0, 2); } }
 function drawPlants(t) {
-  if (!G.plants || !G.plants.length) return; const p = G.p, k = Math.min(3, G.pr.scale), vis = G.plants.filter(P => onScreen(P.x + 16, P.y + 16, P.kind === 'tree' ? 44 : 24));
+  if (!G.plants || !G.plants.length) return; const p = G.p, k = Math.min(3, G.pr.scale), vis = G.plants.filter(P => onScreen(P.x + 16, P.y + 16, P.kind === 'tree' ? 44 : 24)), small = P => P.kind === 'tgrass' || P.kind === 'flower';
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; // leaf shadows move with the same wind as the leaves
   for (const o of G.plants.shadows) if (onScreen(o.x + o.w / 2, o.y + o.h / 2, Math.max(o.w, o.h) / 2)) { const w = windAt(o.x, o.y, t) * (o.kind === 'tree' ? 2.4 : 1.2); ctx.drawImage(o.cv, o.x + w, o.y + w * .3, o.w, o.h); }
   ctx.restore();
   for (const P of vis) { // brushing past a plant shakes it
-    const near = P.kind !== 'hedge' && !p.crawl && p.moving && dist(p.x, p.y, P.x + 16, P.y + 18) < 30; P.push = clamp((P.push || 0) + (near ? .12 : -.04), 0, 1); drawPlant(ctx, P, t, k, P.push);
+    const near = P.kind !== 'hedge' && !p.crawl && p.moving && (small(P) ? dist(p.x, p.y, P.x, P.y) < 15 : dist(p.x, p.y, P.x + 16, P.y + 18) < 30); P.push = clamp((P.push || 0) + (near ? .12 : -.04), 0, 1); drawPlant(ctx, P, t, k, P.push);
   }
 }
 
