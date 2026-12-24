@@ -92,25 +92,25 @@ const HUD = {
   spot() {
     const e = $('spot'), on = !!G && G.alertT > 0 && !G.over; if (this.spOn !== on) { this.spOn = on; e.className = on ? 'on' : ''; if (on) $('banner').className = ''; }
     if (!on) return; const n = Math.ceil(G.alertT), sub = this.bT > 0 && this.msg ? this.msg : G.vanT > 0 ? `lose the cops · van waits ${Math.ceil(G.vanT)}` : G.backupT >= 0 ? `backup in ${Math.ceil(G.backupT)}` : 'stay out of sight', key = n + sub;
-    if (this.spK !== key) { this.spK = key; $('spN').textContent = n; $('spS').textContent = sub; } $('spB').style.transform = `scaleX(${Math.min(1, G.alertT / 5)})`;
+    if (this.spK !== key) { this.spK = key; $('spN').textContent = n; $('spS').textContent = sub; } setSty($('spB'), 'transform', `scaleX(${Math.min(1, Math.round(G.alertT * 10) / 50)})`);
   },
   tick(dt) {
-    $('hud').style.opacity = G.intro ? 0 : 1; $('hud').style.pointerEvents = G.intro ? 'none' : '';
-    $('hCount').textContent = `${G.stolen}/${G.total}`; vaultHud();
+    const H = $('hud'); setSty(H, 'opacity', G.intro ? '0' : '1'); setSty(H, 'pointerEvents', G.intro ? 'none' : '');
+    setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud();
     if (this.abWas > 0 && G.abCd <= 0 && !G.over) this.abReadyNote(); this.abWas = G.abCd;
-    const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); $('abCd').style.setProperty('--p', (cd * 100) + '%'); $('abT').textContent = G.abCd > 0 ? Math.ceil(G.abCd) : '';
+    const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); setSty($('abCd'), '--p', Math.round(cd * 100) + '%'); setTxt($('abT'), G.abCd > 0 ? Math.ceil(G.abCd) : '');
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
-    if (G.p.hidden) { hb.textContent = 'EXIT'; hb.classList.add('on'); } else if (nh) { hb.textContent = 'HIDE'; hb.classList.add('on'); } else hb.classList.remove('on');
-    const sb = $('bSwap'); if (G.swap) { sb.innerHTML = 'STOP<small>swapping</small>'; sb.className = 'on busy'; } else if ((!G.tut || G.tut.step >= TUT_SWAP) && swapKid()) { sb.innerHTML = 'SWAP<small>outfit 5s</small>'; sb.className = 'on'; } else sb.className = '';
+    if (G.p.hidden) { setTxt(hb, 'EXIT'); setCls(hb, 'on'); } else if (nh) { setTxt(hb, 'HIDE'); setCls(hb, 'on'); } else setCls(hb, '');
+    const sb = $('bSwap'); if (G.swap) { setHtm(sb, 'STOP<small>swapping</small>'); setCls(sb, 'on busy'); } else if ((!G.tut || G.tut.step >= TUT_SWAP) && swapKid()) { setHtm(sb, 'SWAP<small>outfit 5s</small>'); setCls(sb, 'on'); } else setCls(sb, '');
     const b = $('banner'), setB = h => { if (b._h !== h) { b._h = h; b.innerHTML = h; } };
-    if (G.alertT > 0 && !G.over) { this.bT = Math.max(0, this.bT - dt); b.className = ''; this.wasSp = true; }
-    else if (this.wasSp && !G.over) { this.wasSp = false; this.bT = 0; b.className = ''; }
-    else if (this.bT > 0) { this.bT -= dt; if (this.bT <= 0) b.className = ''; }
-    else if (G.vanT > 0 && G.hot) { b.className = 'on'; b.style.animation = 'none'; setB(G.tut ? '<b>LOSE THE COP!</b><small>van locked</small>' : `<b>LOSE THE COPS!</b><small>van waiting · ${Math.ceil(G.vanT)}</small>`); }
-    else if (G.vanT > 0) { b.className = 'on yel'; b.style.animation = 'none'; setB(G.tut ? '<b>VAN IS OPEN!</b>' : `<b>VAN LEAVES IN ${Math.ceil(G.vanT)}</b>`); }
-    else if (G.backupT >= 0) { b.className = 'on'; b.style.animation = 'none'; setB(`<b>BACKUP INBOUND</b><small>arrives in ${Math.ceil(G.backupT)}</small>`); }
-    else b.className = '';
-    if (this.bT > 0) b.style.animation = '';
+    if (G.alertT > 0 && !G.over) { this.bT = Math.max(0, this.bT - dt); setCls(b, ''); this.wasSp = true; }
+    else if (this.wasSp && !G.over) { this.wasSp = false; this.bT = 0; setCls(b, ''); }
+    else if (this.bT > 0) { this.bT -= dt; if (this.bT <= 0) setCls(b, ''); }
+    else if (G.vanT > 0 && G.hot) { setCls(b, 'on'); setSty(b, 'animation', 'none'); setB(G.tut ? '<b>LOSE THE COP!</b><small>van locked</small>' : `<b>LOSE THE COPS!</b><small>van waiting · ${Math.ceil(G.vanT)}</small>`); }
+    else if (G.vanT > 0) { setCls(b, 'on yel'); setSty(b, 'animation', 'none'); setB(G.tut ? '<b>VAN IS OPEN!</b>' : `<b>VAN LEAVES IN ${Math.ceil(G.vanT)}</b>`); }
+    else if (G.backupT >= 0) { setCls(b, 'on'); setSty(b, 'animation', 'none'); setB(`<b>BACKUP INBOUND</b><small>arrives in ${Math.ceil(G.backupT)}</small>`); }
+    else setCls(b, '');
+    if (this.bT > 0) setSty(b, 'animation', '');
     storyTick();
   },
   pause() { if (!G || G.over) return; this.paused = true; $('pause').classList.add('on'); },
@@ -875,7 +875,7 @@ function boot(hot) {
   document.fonts?.ready?.then(() => { buildLogo(); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
+window.KT = { PERF, camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====
 function abEditor() {

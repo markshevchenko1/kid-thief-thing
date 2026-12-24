@@ -170,6 +170,7 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
     if (o.monocle) { c.strokeStyle = '#ffd21f'; c.lineWidth = 1.3; circ(c, eyes[1], ey, 3); c.stroke(); }
     if (!o.cry) { c.fillStyle = '#ff8a9a66'; ell(c, ex - 5.5, ey + 3.4, 2, 1.2); c.fill(); ell(c, ex + 5.5, ey + 3.4, 2, 1.2); c.fill(); }
     if (o.stache) { c.fillStyle = o.hair === '#e8e8e8' ? '#ccc' : '#3b2416'; c.beginPath(); c.ellipse(ex - 2, ey + 4.8, 2.6, 1.3, .3, 0, 7); c.ellipse(ex + 2, ey + 4.8, 2.6, 1.3, -.3, 0, 7); c.fill(); }
+    else if (o.gasp) { ell(c, ex, ey + 5, 1.9, 2.5); fs(c, '#5a1a2a', OL, 1); }
     else if (!o.cry) { c.strokeStyle = OL; c.lineWidth = 1.2; c.beginPath(); c.arc(ex, ey + 3.6, 1.8, .2, Math.PI - .2); c.stroke(); }
   }
   // hats

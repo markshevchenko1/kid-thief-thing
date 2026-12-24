@@ -6,6 +6,7 @@
 const SUN = { x: .74, y: .67 }; // direction shadows fall
 const OUTDOOR = { park: 1, pool: 1, fair: 1 };
 const SHADOW_COL = 'rgba(62,54,112,.76)'; // multiplied over the floor, so grass stays green and sand stays sandy
+const LEAF_COL = 'rgba(38,44,34,.76)'; // same darkness for the swaying leaf shadows, which lie on top every frame without the slow 'multiply'
 const TALL = { shelf: 36, books: 30, grocery: 24, cubicle: 30, counter: 26, pillar: 54, exhibit: 28, ride: 44, kiosk: 36, tower: 52, checkin: 28 };
 const TALL_HIDE = { locker: 42, cabin: 42, cabinet: 38, armor: 38 };
 function hullPts(p) { // convex hull, always the same winding so overlapping shadows merge in one fill
@@ -31,7 +32,7 @@ function softFill(c, path) { // five almost identical suns: crisp next to the ob
   for (let i = -2; i <= 2; i++) { const a = Math.atan2(SUN.y, SUN.x) + i * .022, l = 1 + i * .02; c.beginPath(); path(Math.cos(a) * l, Math.sin(a) * l, i); c.fill(); }
   c.globalCompositeOperation = 'source-over';
 }
-const tintShadow = (c, w, h) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = SHADOW_COL; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; };
+const tintShadow = (c, w, h, col = SHADOW_COL) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = col; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; };
 const leafSquares = (x, y, rx, ry, seed, n, f) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + hsh(i, seed, 2) * .5, d = .84 + hsh(i, seed, 3) * .3, q = 3 + hsh(i, seed, 4) * 4.5; f(x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d, q); } };
 function plantShadowPath(c, kind, X, Y, seed, dx, dy) { // a trunk and a leafy crown with a ragged edge
   const T = kind === 'tree', h = T ? 46 : kind === 'bush' ? 17 : 14, r = T ? 23 : kind === 'bush' ? 15 : 12, bx = X + 16, by = Y + (T ? 25 : 21), cx = bx + dx * h, cy = by + dy * h;
@@ -67,7 +68,7 @@ function shadeGrid(sh) { // 4px cells: how dark is the floor here (0-255)
 function paintSunShadows(c, map, th, at, scale) {
   const W = MW * TILE, H = MH * TILE, sh = sunShadows(map, th, at, Math.min(2, scale));
   if (LIVE) LIVE.shade = shadeGrid(sh);
-  for (const o of [sh, ...sh.plants]) tintShadow(o.cv.getContext('2d'), W, H);
+  tintShadow(sh.cv.getContext('2d'), W, H); for (const o of sh.plants) tintShadow(o.cv.getContext('2d'), W, H, LIVE ? LEAF_COL : SHADOW_COL);
   c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
   if (OUTDOOR[map.theme]) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,176,60,.34)'; c.fillRect(0, 0, W, H); } // warm late sun on the ground
   c.globalCompositeOperation = 'multiply'; c.drawImage(sh.cv, 0, 0, W, H);
@@ -145,13 +146,27 @@ function drawPlant(c, P, t, k, push = 0) { // P: {kind, x, y (tile corner), s: s
   }
 }
 function plant(c, kind, X, Y, seed) { const P = { kind, x: X, y: Y, s: seed }; if (LIVE) LIVE.push(P); else { drawPlant(c, P, 0, 2); } }
+// The park has over a hundred plants in view. They are painted together onto one see-through layer 20 times a second, and the level
+// just lays that layer on the floor each frame. The layer is a bit bigger than the screen, so scrolling doesn't force a repaint.
+const PLY = { cv: null, c: null, k: 0, x: 0, y: 0, t: -9, g: null, m: 40 };
 function drawPlants(t) {
-  if (!G.plants || !G.plants.length) return; const p = G.p, k = Math.min(3, G.pr.scale), vis = G.plants.filter(P => onScreen(P.x + 16, P.y + 16, P.kind === 'tree' ? 44 : 24)), small = P => P.kind === 'tgrass' || P.kind === 'flower';
-  ctx.save(); ctx.globalCompositeOperation = 'multiply'; // leaf shadows move with the same wind as the leaves
-  for (const o of G.plants.shadows) if (onScreen(o.x + o.w / 2, o.y + o.h / 2, Math.max(o.w, o.h) / 2)) { const w = windAt(o.x, o.y, t) * (o.kind === 'tree' ? 2.4 : 1.2); ctx.drawImage(o.cv, o.x + w, o.y + w * .3, o.w, o.h); }
-  ctx.restore();
-  for (const P of vis) { // brushing past a plant shakes it
-    const near = P.kind !== 'hedge' && !p.crawl && p.moving && (small(P) ? dist(p.x, p.y, P.x, P.y) < 15 : dist(p.x, p.y, P.x + 16, P.y + 18) < 30); P.push = clamp((P.push || 0) + (near ? .12 : -.04), 0, 1); drawPlant(ctx, P, t, k, P.push);
+  if (!G.plants || !G.plants.length) return; const [cx, cy, Z] = G.camInfo;
+  if (G.intro || G.plants.length < 25) { paintPlants(ctx, t, 0); return; }
+  const w = VW / ZOOM / 2 + PLY.m, h = VH / ZOOM / 2 + PLY.m, k = ZOOM * DPR, W = Math.ceil(w * 2 * k), H = Math.ceil(h * 2 * k), slack = PLY.m - 6 - (Z < ZOOM ? 40 : 0);
+  if (!PLY.cv) { PLY.cv = document.createElement('canvas'); PLY.c = PLY.cv.getContext('2d'); }
+  const size = PLY.cv.width !== W || PLY.cv.height !== H; if (size) { PLY.cv.width = W; PLY.cv.height = H; }
+  if (size || PLY.g !== G || t - PLY.t >= .048 || t < PLY.t || Math.abs(cx - PLY.x) > slack || Math.abs(cy - PLY.y) > slack) {
+    PLY.g = G; PLY.t = t; PLY.x = Math.round(cx * k) / k; PLY.y = Math.round(cy * k) / k; const c = PLY.c; if (!size) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); }
+    c.setTransform(k, 0, 0, k, (w - PLY.x) * k, (h - PLY.y) * k); paintPlants(c, t, PLY.m);
+  }
+  ctx.drawImage(PLY.cv, PLY.x - w, PLY.y - h, W / k, H / k);
+}
+function paintPlants(c, t, m) {
+  const p = G.p, k = Math.min(3, G.pr.scale), small = P => P.kind === 'tgrass' || P.kind === 'flower', st = m ? 3 : 1;
+  // leaf shadows move with the same wind as the leaves (plain dark ink: 'multiply' looked the same and was slow)
+  for (const o of G.plants.shadows) if (onScreen(o.x + o.w / 2, o.y + o.h / 2, Math.max(o.w, o.h) / 2 + m)) { const w = windAt(o.x, o.y, t) * (o.kind === 'tree' ? 2.4 : 1.2); c.drawImage(o.cv, o.x + w, o.y + w * .3, o.w, o.h); }
+  for (const P of G.plants) if (onScreen(P.x + 16, P.y + 16, (P.kind === 'tree' ? 44 : 24) + m)) { // brushing past a plant shakes it
+    const near = P.kind !== 'hedge' && !p.crawl && p.moving && (small(P) ? dist(p.x, p.y, P.x, P.y) < 15 : dist(p.x, p.y, P.x + 16, P.y + 18) < 30); P.push = clamp((P.push || 0) + (near ? .12 : -.04) * st, 0, 1); drawPlant(c, P, t, k, P.push);
   }
 }
 
