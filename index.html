@@ -33,7 +33,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 #hInfo span{font-size:13px;color:var(--yel);font-weight:800}
 #hCandy{display:flex;align-items:center;gap:6px;background:#fff;color:#000;font-family:Anton;font-size:22px;padding:4px 16px 4px 8px;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
 #hCandy img{width:30px;height:30px}
-#hAlarm{display:none;align-items:center;gap:4px;height:38px;background:#0b0b14;box-shadow:inset 0 0 0 2px #fff;padding:0 10px}#hAlarm.on{display:flex}#hAlarm small{font:13px Bangers;letter-spacing:1.5px;color:#fff;margin-right:3px}#hAlarm i{width:16px;height:14px;background:#2a2d44;transform:skewX(-12deg);overflow:hidden}#hAlarm b{display:block;height:100%;width:0;background:#ffd21f}#hAlarm.lv1 b{background:#ffb020}#hAlarm.lv2 b{background:#ff7a2a}#hAlarm.lv3 b{background:#ff3344}#hAlarm.lv3{box-shadow:inset 0 0 0 2px #ff3344}
+#hAlarm{display:none;align-items:center;gap:4px;height:38px;background:#0b0b14;box-shadow:inset 0 0 0 2px #fff;padding:0 10px}#hAlarm.on{display:flex}#hAlarm.bump{animation:bump .45s cubic-bezier(.2,2,.4,1)}#hAlarm small{font:13px Bangers;letter-spacing:1.5px;color:#fff;margin-right:3px}#hAlarm i{width:16px;height:14px;background:#2a2d44;transform:skewX(-12deg);overflow:hidden}#hAlarm b{display:block;height:100%;width:0;background:#ffd21f}#hAlarm.lv1 b{background:#ffb020}#hAlarm.lv2 b{background:#ff7a2a}#hAlarm.lv3 b{background:#ff3344}#hAlarm.lv3{box-shadow:inset 0 0 0 2px #ff3344}
 #hVault{display:none;align-items:center;gap:4px;height:38px;background:#0b0b14;box-shadow:inset 0 0 0 2px #ffd21f;padding:0 9px}#hVault.on{display:flex}#hVault small{font:13px Bangers;letter-spacing:1.5px;color:#ffd21f;margin-right:3px}#hVault img{width:32px;height:32px}
 #hVault i{font:400 18px/26px Anton;width:21px;text-align:center;background:#2a2d44;color:#8f93b8}#hVault i.ok{background:#ffd21f;color:#111}
 .mcard .mgold{position:absolute;right:6px;bottom:44px;width:38px;height:38px;z-index:2;transform:rotate(12deg);filter:drop-shadow(2px 3px 0 #0006)}
@@ -2450,6 +2450,7 @@ function steal(k) {
     G.backupT = G.mods.backup; HUD.banner('BACKUP CALLED!', 2.2); shout(seen[0], '!', 2);
   }
   const quiet = G.tut && p.disg && !seen.length; // tutorial: a disguised snatch nobody saw stays quiet
+  greedyGrab();
   if (!quiet) { G.alertT = 5; for (const c of G.cops) if (c.stun <= 0) { goChase(c, p.x, p.y); c.decoy = null; } }
   k.tattle = null;
   if (seen.length && p.disg) { p.disg = null; popTxt({ x: p.x, y: p.y - 60, txt: 'DISGUISE BLOWN!', col: '#ff6060', life: 1.4, big: 1 }); }
@@ -4283,6 +4284,12 @@ function securityUpdate(dt) {
   }
   if (G.vanT < 0 && A.lv < 3) { A.v += dt / ALARM_T(G.mi); if (A.v >= 1) alarmUp(); }
 }
+function greedyGrab() { // called for every candy taken: keep grabbing while SPOTTED is up and the alarm climbs, faster each time
+  const A = G.alarm; if (!A) return; if (!(G.alertT > 0)) { A.greed = 0; return; } // first one: this is what gets you spotted
+  A.greed = (A.greed || 0) + 1; if (A.lv >= 3 || G.vanT >= 0) return;
+  A.v += Math.min(.75, .15 + A.greed * .2); const e = $('hAlarm'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
+  if (A.v >= 1) alarmUp(); else HUD.banner('TOO GREEDY!|the alarm is rising', 2);
+}
 function camAlarm(c) {
   const p = G.p; c.sus = 0; c.cd = CAM.rest; SFX.tone(1500, .12, 'square', .08); SFX.tone(1500, .12, 'square', .08, 0, .2); popTxt({ x: c.x, y: c.y + 4, txt: 'CAMERA!', col: '#ff6060', life: 1.2, big: 1 });
   const free = G.cops.filter(o => o.state !== 'chase' && o.state !== 'seal' && o.stun <= 0 && !(o.enterDelay > 0) && !(o.eatT > 0)).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y))[0];
@@ -4306,7 +4313,7 @@ function drawCams(t) { // light cones on the floor and the camera on its wall
   }
 }
 function alarmHud() { // three small bars next to the candy counter
-  const A = G.alarm, e = $('hAlarm'), k = !A ? '' : A.lv + ':' + Math.floor(A.v * 20); if (e._k === k) return; e._k = k; e.className = A ? 'on lv' + A.lv : ''; if (!A) return;
+  const A = G.alarm, e = $('hAlarm'), k = !A ? '' : A.lv + ':' + Math.floor(A.v * 20); if (e._k === k) return; e._k = k; e.className = A ? 'on lv' + A.lv + (e.classList.contains('bump') ? ' bump' : '') : ''; if (!A) return;
   if (!e.firstChild) e.innerHTML = '<small>ALARM</small><i><b></b></i><i><b></b></i><i><b></b></i>'; const b = e.querySelectorAll('b'); for (let i = 0; i < 3; i++) b[i].style.width = (i < A.lv ? 100 : i === A.lv ? Math.floor(A.v * 20) * 5 : 0) + '%';
 }
 // ===== PERFORMANCE: keep the iPad smooth =====
@@ -5090,6 +5097,7 @@ const Scenes = {
     this.run((c, W, H, t) => {
       const S = Math.min(W / 600, H / 430), cx = W / 2, fy = H * .66, yC = fy + 26 * S, K = 3.1 * S;
       const cL = cx + 10 * S, cD = cx + 100 * S, cR = cx + 250 * S, top = fy - 250 * S; // cell: door spans cL..cD, fixed bars cD..cR
+      const fb = fy - 52 * S, lieY = fy - 45 * S, inY = fy - 9 * S; // the bars stand at fy, the cell floor runs back to fb, so there is room to lie down behind the bars
       // ----- sound cues -----
       if (t > T_CUFF1) once('c1', () => { SFX.tone(2400, .03, 'square', .06); SFX.tone(1700, .05, 'square', .05, 0, .03); });
       if (t > T_CUFF2) once('c2', () => { SFX.tone(2600, .03, 'square', .06); SFX.tone(1800, .05, 'square', .05, 0, .03); });
@@ -5118,11 +5126,13 @@ const Scenes = {
       g = c.createLinearGradient(0, H * .17, 0, fy); g.addColorStop(0, 'rgba(255,236,170,.33)'); g.addColorStop(1, 'rgba(255,236,170,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-14 * S, H * .16 + 14 * S); c.lineTo(14 * S, H * .16 + 14 * S); c.lineTo(160 * S, fy + 40 * S); c.lineTo(-160 * S, fy + 40 * S); c.fill(); c.restore();
       // ----- cell interior -----
       c.fillStyle = '#141626'; c.fillRect(cL, top, cR - cL, fy - top);
-      for (let y = top + 8; y < fy; y += 26 * S) { c.fillStyle = '#ffffff06'; c.fillRect(cL, y, cR - cL, 2); }
+      c.fillStyle = '#23263b'; c.fillRect(cL, fb, cR - cL, fy - fb); c.fillStyle = '#00000070'; c.fillRect(cL, fb, cR - cL, 5 * S); c.strokeStyle = '#ffffff0d'; c.lineWidth = 2; for (let x = cL + 30 * S; x < cR; x += 40 * S) { c.beginPath(); c.moveTo(x, fb + 5 * S); c.lineTo(x + (x - (cL + cR) / 2) * .25, fy); c.stroke(); }
+      for (let y = top + 8; y < fb; y += 26 * S) { c.fillStyle = '#ffffff06'; c.fillRect(cL, y, cR - cL, 2); }
       const wx = cx + 175 * S, wy = top + 40 * S; c.fillStyle = '#26345e'; c.fillRect(wx - 26 * S, wy, 52 * S, 40 * S); c.fillStyle = '#e8eefc'; circ(c, wx + 10 * S, wy + 14 * S, 7 * S); c.fill(); c.fillStyle = '#555c6a'; for (let k = -1; k <= 1; k++) c.fillRect(wx + k * 15 * S - 2 * S, wy, 4 * S, 40 * S);
       c.fillStyle = 'rgba(200,215,255,.07)'; c.beginPath(); c.moveTo(wx - 26 * S, wy + 40 * S); c.lineTo(wx + 26 * S, wy + 40 * S); c.lineTo(wx - 20 * S, fy); c.lineTo(wx - 110 * S, fy); c.fill();
+      c.save(); c.translate(0, -40 * S); // bed and bucket against the back wall
       c.fillStyle = '#2c3048'; rr(c, cx + 150 * S, fy - 34 * S, 90 * S, 14 * S, 3); c.fill(); c.fillStyle = '#1d2033'; c.fillRect(cx + 158 * S, fy - 20 * S, 8 * S, 20 * S); c.fillRect(cx + 224 * S, fy - 20 * S, 8 * S, 20 * S);
-      c.fillStyle = '#c9ced8'; rr(c, cx + 222 * S, fy - 26 * S, 22 * S, 26 * S, 6); c.fill(); c.fillStyle = '#9aa1ad'; rr(c, cx + 220 * S, fy - 30 * S, 26 * S, 7 * S, 3); c.fill();
+      c.fillStyle = '#c9ced8'; rr(c, cx + 222 * S, fy - 26 * S, 22 * S, 26 * S, 6); c.fill(); c.fillStyle = '#9aa1ad'; rr(c, cx + 220 * S, fy - 30 * S, 26 * S, 7 * S, 3); c.fill(); c.restore();
       // ----- characters -----
       // cop path
       let copX, copF = 0, copMove = false;
@@ -5136,12 +5146,13 @@ const Scenes = {
       let px, py = yC, pr = 0, look = me, pf = 0, pMove = false;
       if (t < T_MARCH) { px = cx - 180 * S; look = t < T_CUFF1 ? (t > T_UP * .4 ? hands : me) : cuffed; }
       else if (t < T_DOOR) { px = copX + 45 * S; look = cuffed; pMove = true; }
-      else if (t < T_FLY) { const k = (t - T_DOOR) / (T_FLY - T_DOOR); px = cx - 10 * S + 115 * S * k; py = yC + (fy - 4 * S - yC) * k - Math.sin(k * Math.PI) * 60 * S; pr = easeOut(k) * Math.PI / 2; look = cuffed; }
-      else if (t < T_UPAGAIN) { px = cx + 105 * S; py = fy - 4 * S; pr = Math.PI / 2; look = cuffed; }
-      else if (t < T_UPAGAIN + .3) { const k = (t - T_UPAGAIN) / .3; px = cx + 105 * S; py = fy - 4 * S; pr = (1 - easeOut(k)) * Math.PI / 2; look = cuffed; }
-      else if (t < T_BARS) { const k = clamp((t - T_UPAGAIN - .3) / (T_BARS - T_UPAGAIN - .3), 0, 1); px = cx + 105 * S - 50 * S * k; py = fy - 4 * S; look = cuffed; pf = Math.PI; pMove = k < 1; }
-      else { px = cx + 55 * S; py = fy - 4 * S; look = sad; pf = Math.PI / 2; }
-      c.save(); c.translate(px, py); c.rotate(pr); const land = t > T_FLY && t < T_FLY + .2 ? 1 - Math.sin((t - T_FLY) / .2 * Math.PI) * .25 : 1; c.scale(1 / land, land);
+      else if (t < T_FLY) { const k = (t - T_DOOR) / (T_FLY - T_DOOR); px = cx - 10 * S + 115 * S * k; py = yC + (lieY - yC) * k - Math.sin(k * Math.PI) * 60 * S; pr = easeOut(k) * Math.PI / 2; look = cuffed; }
+      else if (t < T_UPAGAIN) { px = cx + 105 * S; py = lieY; pr = Math.PI / 2; look = cuffed; }
+      else if (t < T_UPAGAIN + .3) { const k = (t - T_UPAGAIN) / .3; px = cx + 105 * S; py = lieY + (inY - lieY) * easeOut(k); pr = (1 - easeOut(k)) * Math.PI / 2; look = cuffed; }
+      else if (t < T_BARS) { const k = clamp((t - T_UPAGAIN - .3) / (T_BARS - T_UPAGAIN - .3), 0, 1); px = cx + 105 * S - 50 * S * k; py = inY; look = cuffed; pf = Math.PI; pMove = k < 1; }
+      else { px = cx + 55 * S; py = inY; look = sad; pf = Math.PI / 2; }
+      c.save(); if (t >= T_FLY) { c.beginPath(); c.rect(cL, top, cR - cL, fy - top); c.clip(); } // nothing pokes out through the bars, whatever the hat
+      c.translate(px, py); c.rotate(pr); const land = t > T_FLY && t < T_FLY + .2 ? 1 - Math.sin((t - T_FLY) / .2 * Math.PI) * .25 : 1; c.scale(1 / land, land);
       drawPerson(c, look, 0, 0, t, pf, K, pMove); c.restore();
       if (t > T_FLY && t < T_FLY + .5) { const k = (t - T_FLY) / .5; for (let i = 0; i < 7; i++) { const a = Math.PI + i / 6 * Math.PI; c.fillStyle = `rgba(190,190,210,${.6 * (1 - k)})`; circ(c, px + 60 * S + Math.cos(a) * 60 * S * k, py + Math.sin(a) * 18 * S * k, (6 + 10 * k) * S); c.fill(); } }
       if (t > T_FLY && t < T_UPAGAIN + .3) for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; drawStar(c, px + 95 * S + Math.cos(a) * 22 * S, py - 34 * S + Math.sin(a) * 6 * S, 7 * S, '#ffd21f'); }
@@ -5153,7 +5164,7 @@ const Scenes = {
       // sliding door: open (slid right) until the shove, slams shut after
       const open = t < T_FLY + .1 ? 1 : 1 - clamp((t - T_FLY - .1) / (T_SHUT - T_FLY - .1), 0, 1) ** 2;
       c.save(); c.translate(open * (cD - cL - 8 * S), 0); for (let x = cL + 8 * S; x < cD; x += 22 * S) bar(x, top + 6 * S, fy + 2); c.fillStyle = '#6c737d'; c.fillRect(cL, top + 60 * S, cD - cL, 9 * S); c.fillRect(cL, fy - 64 * S, cD - cL, 9 * S); c.restore();
-      c.fillStyle = '#4a4f57'; c.fillRect(cL - 8 * S, top - 12 * S, cR - cL + 16 * S, 16 * S); c.fillRect(cL - 8 * S, top - 12 * S, 10 * S, fy - top + 14 * S);
+      c.fillStyle = '#4a4f57'; c.fillRect(cL - 8 * S, top - 12 * S, cR - cL + 16 * S, 16 * S); c.fillRect(cL - 8 * S, top - 12 * S, 10 * S, fy - top + 14 * S); c.fillRect(cR - 2 * S, top - 12 * S, 10 * S, fy - top + 14 * S); c.fillRect(cL - 8 * S, fy - 2 * S, cR - cL + 16 * S, 8 * S);
       // padlock
       if (t > T_LOCK - .3) { const k = clamp((t - T_LOCK + .3) / .3, 0, 1); c.save(); c.translate(cL + 6 * S, fy - 120 * S); c.scale(S * 1.4, S * 1.4); c.beginPath(); c.arc(0, -8 + (1 - k) * -6, 7, Math.PI, 0); c.strokeStyle = '#000'; c.lineWidth = 6; c.stroke(); c.strokeStyle = '#c9cdd3'; c.lineWidth = 3; c.stroke(); rr(c, -10, -8, 20, 16, 3); fs(c, '#ffd21f', '#000', 2); c.fillStyle = '#000'; circ(c, 0, -1, 2); c.fill(); c.restore(); }
       // cop: hand on your shoulder while marching, then the big shove
@@ -5169,7 +5180,7 @@ const Scenes = {
       if (t > T_CUFF2 && t < T_MARCH + .3) pow(c, 'CLICK!', cx - 95 * S, yC - 115 * S, 30 * S, '#e8ecf2', .1, 1 + Math.max(0, .25 - (t - T_CUFF2)) * 2);
       if (t > T_MARCH + .2 && t < T_DOOR) sceneBubble(c, copX, yC - 130 * S, quip, S, gum ? '#ffd1e6' : '#fff');
       if (t > T_DOOR && t < T_DOOR + .6) pow(c, 'SHOVE!', cx + 20 * S, yC - 150 * S, 46 * S, '#ff4f8b', -.1, 1 + Math.max(0, .2 - (t - T_DOOR)) * 3);
-      if (t > T_FLY && t < T_FLY + .5) pow(c, 'THUD!', cx + 170 * S, fy - 70 * S, 30 * S, '#fff', .12);
+      if (t > T_FLY && t < T_FLY + .5) pow(c, 'THUD!', cx + 170 * S, fy - 118 * S, 30 * S, '#fff', .12);
       if (t > T_SHUT && t < T_SHUT + .6) pow(c, 'CLANG!', cL + 40 * S, top - 24 * S, 50 * S, '#ffd21f', -.06, 1 + Math.max(0, .2 - (t - T_SHUT)) * 3);
       if (t > T_BARS + .3 && t < T_BARS + 3.5) sceneBubble(c, px, py - 125 * S, sob, S);
       // JAILED! stamp + reason

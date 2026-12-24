@@ -35,6 +35,12 @@ function securityUpdate(dt) {
   }
   if (G.vanT < 0 && A.lv < 3) { A.v += dt / ALARM_T(G.mi); if (A.v >= 1) alarmUp(); }
 }
+function greedyGrab() { // called for every candy taken: keep grabbing while SPOTTED is up and the alarm climbs, faster each time
+  const A = G.alarm; if (!A) return; if (!(G.alertT > 0)) { A.greed = 0; return; } // first one: this is what gets you spotted
+  A.greed = (A.greed || 0) + 1; if (A.lv >= 3 || G.vanT >= 0) return;
+  A.v += Math.min(.75, .15 + A.greed * .2); const e = $('hAlarm'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
+  if (A.v >= 1) alarmUp(); else HUD.banner('TOO GREEDY!|the alarm is rising', 2);
+}
 function camAlarm(c) {
   const p = G.p; c.sus = 0; c.cd = CAM.rest; SFX.tone(1500, .12, 'square', .08); SFX.tone(1500, .12, 'square', .08, 0, .2); popTxt({ x: c.x, y: c.y + 4, txt: 'CAMERA!', col: '#ff6060', life: 1.2, big: 1 });
   const free = G.cops.filter(o => o.state !== 'chase' && o.state !== 'seal' && o.stun <= 0 && !(o.enterDelay > 0) && !(o.eatT > 0)).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y))[0];
@@ -58,6 +64,6 @@ function drawCams(t) { // light cones on the floor and the camera on its wall
   }
 }
 function alarmHud() { // three small bars next to the candy counter
-  const A = G.alarm, e = $('hAlarm'), k = !A ? '' : A.lv + ':' + Math.floor(A.v * 20); if (e._k === k) return; e._k = k; e.className = A ? 'on lv' + A.lv : ''; if (!A) return;
+  const A = G.alarm, e = $('hAlarm'), k = !A ? '' : A.lv + ':' + Math.floor(A.v * 20); if (e._k === k) return; e._k = k; e.className = A ? 'on lv' + A.lv + (e.classList.contains('bump') ? ' bump' : '') : ''; if (!A) return;
   if (!e.firstChild) e.innerHTML = '<small>ALARM</small><i><b></b></i><i><b></b></i><i><b></b></i>'; const b = e.querySelectorAll('b'); for (let i = 0; i < 3; i++) b[i].style.width = (i < A.lv ? 100 : i === A.lv ? Math.floor(A.v * 20) * 5 : 0) + '%';
 }
