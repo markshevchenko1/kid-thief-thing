@@ -273,7 +273,7 @@ function startLevel(mi, diff, entry = 'front') {
   folkSetup();
   if (G.mode) modeSetup();
   vaultSetup(); securitySetup(); prankSetup(); warmPlants();
-  HUD.start(); FX.level(); FX.show(true);
+  HUD.start(); FX.level(); lootSetup(); FX.show(true);
 }
 const plainClothes = (me, k) => ({ skin: me.skin, hair: me.hair, hs: me.hs === 'bald' ? 'short' : me.hs, shirt: k.shirt, pants: '#2b303c', hat: 'cap', hatC: k.hatC || '#3a3f4a', backpack: '#3a3f4a', calm: true }); // your disguise: mask off, borrowed hoodie and cap
 function mkKid(x, y) {
@@ -598,7 +598,7 @@ function update(dt) {
   G.items = G.items.filter(i => i.life > 0);
   for (const d of G.decoys) { d.life -= dt; if (d.path && d.path.length) { const [tx, ty] = d.path[0], dd = dist(tx, ty, d.x, d.y); if (dd < 6) d.path.shift(); else { d.x += (tx - d.x) / dd * 165 * dt; d.y += (ty - d.y) / dd * 165 * dt; d.face = Math.atan2(ty - d.y, tx - d.x); } } if (d.life <= 0) { burst(d.x, d.y, '#fff', 16); for (const c of G.cops) if (c.decoy === d) { c.decoy = null; investigate(c, d.x, d.y); copSay(c, 'decoy'); } } }
   G.decoys = G.decoys.filter(d => d.life > 0);
-  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt); prankUpdate(dt);
+  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt); prankUpdate(dt); lootUpdate(dt);
   // ----- cops -----
   let chased = false;
   for (const c of G.cops) { updateCop(c, dt); if (c.state === 'chase' && !c.decoy) chased = true; }
@@ -798,7 +798,7 @@ cv.addEventListener('pointermove', e => { if (!PT.down || e.pointerId !== PT.id 
 const ptrUp = e => { if (!PT.down || e.pointerId !== PT.id) return; PT.down = false; if (!G || G.over) return; const p = G.p; p.steer = null;
   if (!PT.drag) { // tap
     HUD.hideHint();
-    const [wx, wy] = toWorld(e.clientX, e.clientY);
+    const [wx, wy] = lootTap(toWorld(e.clientX, e.clientY));
     const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
     if (G.prank && dist(wx, wy, G.prank.wx, G.prank.wy) < 24 && usePrank()) return;
     const h = G.hides.find(h => (h.tx === tx && h.ty === ty) || dist(h.x, h.y, wx, wy) < 20);
@@ -828,7 +828,7 @@ function render() {
   // animated water shimmer
   if (G.th.W === 'pool' || G.th.W === 'pond' || G.th.W === 'fountain') { ctx.save(); ctx.globalAlpha = .2; ctx.strokeStyle = '#cfe4f2'; ctx.lineWidth = .8; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W' && (x + y) % 2 === 0) { const ox = Math.sin(t * 1.5 + x + y) * 4; ctx.beginPath(); ctx.moveTo(x * TILE + 6 + ox, y * TILE + 14); ctx.quadraticCurveTo(x * TILE + 12 + ox, y * TILE + 10, x * TILE + 18 + ox, y * TILE + 14); ctx.stroke(); } ctx.restore(); }
   drawPlants(t);
-  vaultDraw(t);
+  vaultDraw(t); lootDraw(t);
   // vents: pulse when you're near
   for (const c of G.cops) if (c.state === 'seal' && c.sealJob && c.sealJob.t >= 0) { const J = c.sealJob, k = Math.min(1, J.t / J.dur); drawTape(J.x, J.y, k); ctx.save(); ctx.fillStyle = '#000b'; circ(ctx, J.x, J.y - 52, 13); ctx.fill(); ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(J.x, J.y - 52, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); }
   for (const v of G.vents) for (const e of [v.a, v.b]) { if (v.sealed) { drawTape(e[0], e[1], 1); continue; } const d = dist(p.x, p.y, e[0], e[1]); if (d < 130 && !p.crawl) { ctx.save(); ctx.globalAlpha = (1 - d / 130) * (.5 + .3 * Math.sin(t * 5)); ctx.strokeStyle = p.ventCd > 0 ? '#888' : '#9fd0ff'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]); ctx.strokeRect(e[0] - 15, e[1] - 13, 30, 26); ctx.restore(); } }
@@ -880,7 +880,7 @@ function render() {
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   if (G.mode) modeWorld();
   FX.frame(); // night falls over the world, under speech bubbles / UI text
-  drawFloaters(t); vaultOver(t);
+  drawFloaters(t); vaultOver(t); lootOver(t);
   if (G.mode) modeDark();
   { const placed = []; for (const c of (G.alertT > 0 ? [] : G.cops).filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; ctx.font = '800 12px Rubik'; const w = Math.min(190, ctx.measureText(c.say.txt).width + 18); for (let k = 0; k < 6; k++) { const y = c.y - 104 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 104 - dy, w }); drawSay(c, dy); } }
   // hidden meter
@@ -894,6 +894,7 @@ function render() {
   for (const q of G.parts) {
     const a = clamp(q.life / q.max, 0, 1);
     if (q.k === 'candy') { const k = 1 - a, x = q.x + (q.tx.x - q.x) * k, y = q.y + (q.tx.y - 20 - q.y) * k - Math.sin(k * Math.PI) * 40; drawCandy(ctx, q.type, x, y, 18, k * 8); continue; }
+    if (q.k === 'cash') { cashFly(q, a); continue; }
     ctx.globalAlpha = q.k === 'smoke' ? a * .7 : a; ctx.fillStyle = q.col; circ(ctx, q.x, q.y, q.k === 'smoke' ? q.s * (1.6 - a * .6) : q.s); ctx.fill(); ctx.globalAlpha = 1;
   }
   if (G.intro && G.intro.mode === 'plan') drawPlan(G.intro.t);
@@ -1024,6 +1025,7 @@ function drawMini() {
   if (G.dog && !(G.dog.wait > 0)) { c.fillStyle = '#c98a4b'; circ(c, G.dog.x * sx, G.dog.y * sy, 3.6 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.4 * u; c.stroke(); }
   if (G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
   if (G.prank && G.prank.st === 'ready') { c.fillStyle = '#000'; c.fillRect(G.prank.wx * sx - 5 * u, G.prank.wy * sy - 5 * u, 10 * u, 10 * u); c.fillStyle = '#ffa02e'; c.fillRect(G.prank.wx * sx - 3.6 * u, G.prank.wy * sy - 3.6 * u, 7.2 * u, 7.2 * u); }
+  lootMini(c, sx, sy, u);
   for (const m of G.cams || []) { c.fillStyle = '#000'; c.fillRect(m.x * sx - 5 * u, m.y * sy - 9 * u, 10 * u, 8 * u); c.fillStyle = m.cd > 0 ? '#ff4b4b' : '#50e6ff'; c.fillRect(m.x * sx - 3.6 * u, m.y * sy - 7.6 * u, 7.2 * u, 5.2 * u); }
   if (G.vanT >= 0) { c.fillStyle = '#b388ff'; c.fillRect(G.van.x * sx - 7 * u, G.van.y * sy - 7 * u, 14 * u, 14 * u); }
   c.fillStyle = '#fff'; circ(c, G.p.x * sx, G.p.y * sy, 5.5 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2 * u; c.stroke();
