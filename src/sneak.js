@@ -19,7 +19,7 @@ function tutShadeSpot() { // the middle of the nearest tree shadow you can walk 
   return b || [p.x, p.y];
 }
 function drawShadeEye() { // closed eye over your head = hard to see; hidden while cops already know where you are
-  const p = G.p, k = p.shadeK || 0; if (k <= 0 || p.hidden || p.crawl || G.hot || G.over || G.intro) return;
+  const p = G.p, k = p.shadeK || 0; if (k <= 0 || G.swap || p.hidden || p.crawl || G.hot || G.over || G.intro) return;
   const c = ctx; c.save(); c.globalAlpha = k; c.translate(p.x, p.y - 82 + Math.sin(G.t * 3) * 1.5); c.scale(.5 + .25 * k, .5 + .25 * k); c.lineCap = 'round';
   c.fillStyle = 'rgba(8,9,14,.88)'; c.fillRect(-15, -10, 30, 20); c.strokeStyle = '#6f7a91'; c.lineWidth = 1.3; c.strokeRect(-15, -10, 30, 20);
   c.strokeStyle = '#c9d0de'; c.lineWidth = 2; c.beginPath(); c.arc(0, -5, 9, .35, Math.PI - .35); c.stroke();

@@ -112,7 +112,7 @@ const HUD = {
     this.hintGone = false; $('hint').style.opacity = 1; setTimeout(() => this.hideHint(), 6000);
     this.tick(0);
   },
-  bump() { const e = $('hCandy'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); },
+  bump() { flashBg($('hCandy'), '#ebe5d8', 450); },
   coach() { if (!G || !G.tut) return; const s = G.tut.step, e = $('coach'); e.classList.toggle('danger', !!(G.tut.msg === TUT_VAN_HOT || (TUT_STEPS[s].danger && !G.tut.msg))); e.innerHTML = `<small>STEP ${s + 1} / ${TUT_STEPS.length}</small>${G.tut.msg || TUT_STEPS[s].say}<div class="dots">${TUT_STEPS.map((_, i) => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>`; e.animate([{ opacity: .2, transform: 'translateX(-52%)' }, { opacity: 1, transform: 'translateX(-50%)' }], { duration: 200, easing: 'ease-out' }); },
   abReadyNote() {
     if (SAVE.abNote === false) return;
@@ -129,7 +129,7 @@ const HUD = {
   },
   tick(dt) {
     const H = $('hud'); setSty(H, 'opacity', G.intro ? '0' : '1'); setSty(H, 'pointerEvents', G.intro ? 'none' : '');
-    setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud(); prankHud(); lootHud(dt);
+    setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud(); prankHud(); lootHud(dt); callHud();
     if (this.abWas > 0 && G.abCd <= 0 && !G.over) this.abReadyNote(); this.abWas = G.abCd;
     const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); setSty($('abCd'), '--p', Math.round(cd * 100) + '%'); setTxt($('abT'), G.abCd > 0 ? Math.ceil(G.abCd) : '');
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
@@ -148,7 +148,7 @@ const HUD = {
   },
   pause() { if (!G || G.over) return; this.paused = true; $('pause').classList.add('on'); },
   resume() { this.paused = false; $('pause').classList.remove('on'); last = performance.now(); },
-  stop() { running = false; $('hud').classList.remove('on'); $('objFail').classList.remove('on'); },
+  stop() { running = false; $('hud').classList.remove('on'); setCls($('call'), ''); $('objFail').classList.remove('on'); },
 };
 $('hPause').onclick = () => HUD.pause();
 $('bAbil').onclick = () => { SFX.init(); useAbility(); };
@@ -210,7 +210,8 @@ const UI = {
       gameplay: row('LEVEL INTRO', 'How each job starts.', [['plan', 'BLUEPRINT'], ['vs', 'COUNTDOWN'], ['walk', 'WALK-IN'], ['none', 'NONE']].map(([k, l]) => `<button class="btn ${on(intro, k)}" data-intro="${k}">${l}</button>`).join(''))
         + row('GETAWAY REPLAY', 'After a clean job, a fast replay of your route before the payout.', `<button class="btn ${on(SAVE.replay !== false, true)}" data-rep="1">ON</button><button class="btn ${on(SAVE.replay !== false, false)}" data-rep="0">OFF</button>`)
         + row('ABILITY READY MESSAGE', 'A short sign and a tone when your ability is back.', `<button class="btn ${on(SAVE.abNote !== false, true)}" data-abn="1">ON</button><button class="btn ${on(SAVE.abNote !== false, false)}" data-abn="0">OFF</button>`),
-      graphics: row('LIGHT QUALITY', 'Torches, lamps and police lights. High looks best, low runs smoothest.', ['high', 'normal', 'low'].map(k => `<button class="btn ${on(SAVE.light || 'normal', k)}" data-lq="${k}">${k.toUpperCase()}</button>`).join('')),
+      graphics: row('LIGHT QUALITY', 'Torches, lamps and police lights. High looks best, low runs smoothest.', ['high', 'normal', 'low'].map(k => `<button class="btn ${on(SAVE.light || 'normal', k)}" data-lq="${k}">${k.toUpperCase()}</button>`).join(''))
+        + row('SHOW FPS', 'A small number during a job. 60 is perfectly smooth, below 40 feels slow.', tick('fps', !!SAVE.fps)),
     };
     $('setBody').innerHTML = `<div class="stabs" role="tablist">${TABS.map(([k, l]) => `<button class="stab ${k === tab ? 'on' : ''}" data-tab="${k}" role="tab">${l}</button>`).join('')}</div><div class="spanel">${body[tab]}</div>`;
     const Q = sel => $('setBody').querySelectorAll(sel), redo = () => { persist(); SFX.click(); this.renderSettings(); };

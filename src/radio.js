@@ -2,7 +2,7 @@
 // The radio watches the level and calls out what really happens: one short caption line in #radio and a garbled voice (a buzz and some
 // noise through moving filters, cut off by a squelch). One line at a time, about 4 seconds apart, and big news pushes small news aside.
 // Silent in the tutorial. The caption also shows with the sound off. The radio only knows what the police know: the last place they saw you.
-const RADIO_GAP = 4, RADIO_SHOW = 3.5, RADIO_FEAR = { spot: 3, call: 3, back: 3, came: 3, lost: 2, last: 2, level: 2, cam: 2, van: 2, kid: 2, vent: 2, k9: 2, search: 1, sealed: 1, noise: 1, dark: 1, clear: 1 }; // how important each call is
+const RADIO_GAP = 4, RADIO_SHOW = 3.5, RADIO_FEAR = { spot: 3, call: 3, nine: 3, tip: 2, back: 3, came: 3, lost: 2, last: 2, level: 2, cam: 2, van: 2, kid: 2, vent: 2, k9: 2, search: 1, sealed: 1, noise: 1, dark: 1, clear: 1 }; // how important each call is
 // {u} who talks, {a} part of the map, {h} which way you ran, {m} place, {s} the kind of hiding spot, {n} number. A line with something unknown in it is skipped.
 const RADIO_LINES = {
   call: ['Dispatch: Robbery in progress, {m}.', 'Dispatch: All units, {m}. Masked suspect.', 'Dispatch: Silent alarm, {m}. Go now.', 'Dispatch: Theft reported, {m}. Respond.', 'Dispatch: One suspect, mask and gloves. {m}.', 'Dispatch: Cars to {m}. Suspect on site.', 'Dispatch: Caller reports a mask at {m}.'],
@@ -16,6 +16,8 @@ const RADIO_LINES = {
   cam: ['Control: Camera {n}, movement, {a}.', 'Control: Suspect on camera {n}.', 'Control: Camera {n} has a mask, {a}.', 'Control: Someone on camera {n}. Go look.', 'Control: Check the {a}. Camera {n}.', 'Control: Camera {n} flagged, {a}.'],
   van: ['Dispatch: Van spotted, {a}.', 'Dispatch: Unmarked van, {a}. Engine on.', 'Dispatch: Van with no plates, {a}.', 'Dispatch: Possible getaway van, {a}.', 'Dispatch: Cover the {a}. There is a van.', 'Dispatch: Van waiting, {a}. Block it.'],
   kid: ['{u}: Witness points to the {a}.', '{u}: A kid saw it happen, {a}.', '{u}: Got a witness, {a}.', '{u}: Witness says {a}. Moving.', '{u}: Tip from a kid, {a}.', '{u}: Witness here. Suspect is close.'],
+  tip: ['{u}: Witness points to the {a}.', '{u}: Somebody saw them, {a}.', '{u}: Got a description. Mask, gloves, {a}.', '{u}: Caller here says {a}. Moving.', '{u}: Good eyes. Checking the {a}.', '{u}: Witness with me. Suspect was at the {a}.'],
+  nine: ['Dispatch: 911 caller reports a mask, {a}.', 'Dispatch: Got a 911 call from {m}. Unit rolling.', 'Dispatch: Caller saw them at the {a}.', 'Dispatch: 911 call. Robbery, {a}. Go.', 'Dispatch: Sending a car to the {a}.', 'Dispatch: Witness on the phone. {a}.'],
   vent: ['{u}: Suspect is in the vents.', '{u}: Suspect went into a vent, {a}.', '{u}: Vent, {a}. Sealing the other end.', '{u}: They are using the vents.', '{u}: In the ducts. Watch the grates.', '{u}: Vent is open, {a}.'],
   sealed: ['{u}: Vent sealed, {a}.', '{u}: That vent is shut.', '{u}: Taped off, {a}.', '{u}: Vent is closed for good.', '{u}: One way out less, {a}.', '{u}: Sealed the vent.'],
   k9: ['{u}: Dog has a scent, {a}.', '{u}: K9 is on a trail.', '{u}: Dog is pulling, {a}.', '{u}: Following the dog, {a}.', '{u}: Dog found something, {a}.', '{u}: K9 tracking, {a}.'],
@@ -73,10 +75,10 @@ const RADIO = {
     const C = p.crawl; if (C && C.seen && S.crawl !== C) this.say('vent', { u: this.unit(C.seen), a: mapPart(C.from[0], C.from[1]) }, .5); S.crawl = C && C.seen ? C : null;
     let n = 0; for (const v of G.vents) if (v.sealed) { n++; if (n > S.sealed && !v.told) { v.told = true; this.say('sealed', { u: this.unit(near(c => c.type === 'police') || near()), a: mapPart(...v.b) }); } } S.sealed = n;
   },
-  voice(txt) { // nobody can make out the words, but it has as many beats as the caption and its vowels move the filters
+  voice(txt, pitch = 1) { // nobody can make out the words, but it has as many beats as the caption and its vowels move the filters
     const a = SFX.ac; if (!SAVE.snd || !a || a.state !== 'running' || HUD.paused) return;
     try {
-      const t0 = a.currentTime + .04, V = { a: [730, 1150], e: [520, 1800], i: [380, 2050], o: [560, 880], u: [430, 1050], y: [400, 1900] }, words = txt.split(' '), base = 92 + (words.join('').length * 37 + txt.charCodeAt(5) * 11) % 60;
+      const t0 = a.currentTime + .04, V = { a: [730, 1150], e: [520, 1800], i: [380, 2050], o: [560, 880], u: [430, 1050], y: [400, 1900] }, words = txt.split(' '), base = (92 + (words.join('').length * 37 + txt.charCodeAt(5) * 11) % 60) * pitch;
       const o = a.createOscillator(), n = a.createBufferSource(), ng = a.createGain(), env = a.createGain(), f1 = a.createBiquadFilter(), f2 = a.createBiquadFilter(), g2 = a.createGain(), hp = a.createBiquadFilter(), sh = a.createWaveShaper(), lp = a.createBiquadFilter(), out = a.createGain();
       o.type = 'sawtooth'; o.frequency.value = base; n.buffer = SYN.get(a, 'noise'); n.loop = true; ng.gain.value = .22; env.gain.value = 0; f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 7; g2.gain.value = .8; hp.type = 'highpass'; hp.frequency.value = 480; lp.type = 'lowpass'; lp.frequency.value = 2700; lp.Q.value = 1.4; sh.curve = this.dirt || (this.dirt = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 7) * .5));
       o.connect(env); n.connect(ng); ng.connect(env); env.connect(f1); env.connect(f2); f2.connect(g2); f1.connect(hp); g2.connect(hp); hp.connect(sh); sh.connect(lp); lp.connect(out); out.connect(SFX.bus()); out.gain.value = .34;

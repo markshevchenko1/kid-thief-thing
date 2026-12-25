@@ -25,6 +25,12 @@ const reach = (x, y, a, R, past = 9) => { const d = castRay(x, y, a, R); return 
 function lightPoly(x, y, r, dir, half, n, past) { const pts = [[x, y]]; for (let i = 0; i <= n; i++) { const a = dir - half + 2 * half * i / n, d = reach(x, y, a, r, past); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); } return pts; }
 const tracePts = (c, pts) => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); };
 
+const TORCH_CUT = [[0, .2], [.12, .78], [.45, .86], [.8, .55], [1, .06]], TORCH_TINT = [[0, 0], [.12, .2], [1, .02]], TGRAD = new Map();
+function torchFill(c, o, b, col, stops) { // one gradient per colour and reach, kept for good and moved to whoever holds the torch
+  const R = Math.round(b.R), key = col + R + stops.length; let g = TGRAD.get(key); if (!g) { g = c.createRadialGradient(0, 0, 6, 0, 0, R); for (const [s, a] of stops) g.addColorStop(s, `rgba(${col},${a})`); if (TGRAD.size > 60) TGRAD.clear(); TGRAD.set(key, g); }
+  c.globalAlpha = 1; tracePts(c, b.pts); c.save(); c.translate(o.x, o.y); c.fillStyle = g; c.fill(); c.restore();
+}
+
 const FX = {
   ok: true, on: true, res: 2, auto: null, L: null, n: 0, x: 0, y: 0, w: 0, h: 0, m: 46, g: null,
   init() { this.L = document.createElement('canvas'); this.c = this.L.getContext('2d'); this.vig = document.createElement('canvas'); this.vig.width = this.vig.height = 128; const v = this.vig.getContext('2d'), g = v.createRadialGradient(64, 64, 26, 64, 64, 84); g.addColorStop(0, 'rgba(2,2,8,0)'); g.addColorStop(.6, 'rgba(2,2,8,.3)'); g.addColorStop(1, 'rgba(2,2,8,.78)'); v.fillStyle = g; v.fillRect(0, 0, 128, 128); },
@@ -36,7 +42,7 @@ const FX = {
   },
   level() { // lamps that never move are painted once: `hole` = how much dark they rub out, `tint` = the colour they add
     const N = G.night = NIGHT[G.map.theme] || NIGHT.park, k = .4, mk = () => { const v = document.createElement('canvas'); v.width = Math.ceil(MW * TILE * k); v.height = Math.ceil(MH * TILE * k); const c = v.getContext('2d'); c.scale(k, k); c.globalCompositeOperation = 'lighter'; return c; };
-    const H = mk(), T = mk(), L = G.lamps = placeLamps(N); this.g = null; this.auto = null;
+    const H = mk(), T = mk(), L = G.lamps = placeLamps(N); this.g = null;
     for (const l of L) { if (l.dead) continue;
       for (const [c, a, col] of [[H, l.k, [255, 255, 255]], [T, l.k * (l.tk ?? .3), l.col]]) { c.save(); if (l.poly) { tracePts(c, l.poly); c.clip(); } glow(c, l.x, l.y, l.r, col, a); c.restore(); } }
     G.holes = H.canvas; G.tints = T.canvas; paintFixtures(L);
@@ -57,13 +63,12 @@ const FX = {
     const beams = [];
     for (const o of G.cops) {
       if (o.enterDelay > 0 || !seen(o.x, o.y, G.cop.viewR)) continue; glow(c, o.x, o.y - 24, 54, W1, .5); if (o.stun > 0 || o.blind > 0) continue;
-      const b = torchBeam(o, q.rays), g = c.createRadialGradient(o.x, o.y, 6, o.x, o.y, b.R); for (const [s, a] of [[0, .2], [.12, .78], [.45, .86], [.8, .55], [1, .06]]) g.addColorStop(s, `rgba(255,255,255,${a})`);
-      c.globalAlpha = 1; c.fillStyle = g; tracePts(c, b.pts); c.fill(); beams.push([o, b]);
+      const b = torchBeam(o, q.rays); torchFill(c, o, b, '255,255,255', TORCH_CUT); beams.push([o, b]);
     }
     if (G.dog && !(G.dog.wait > 0)) glow(c, G.dog.x, G.dog.y - 8, 44, W1, .5);
     // ----- colour -----
     c.globalCompositeOperation = 'lighter'; if (!off) { c.globalAlpha = fl; c.drawImage(G.tints, 0, 0, MW * TILE, MH * TILE); } for (const l of G.lamps) if (l.dead && l.on > .5 && !off) glow(c, l.x, l.y, l.r * .7, l.col, l.k * .2);
-    for (const [o, b] of beams) { const col = b.hot ? '255,64,48' : b.sus ? '255,170,70' : '255,236,190', g = c.createRadialGradient(o.x, o.y, 6, o.x, o.y, b.R); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.12, `rgba(${col},.2)`); g.addColorStop(1, `rgba(${col},.02)`); c.globalAlpha = 1; c.fillStyle = g; tracePts(c, b.pts); c.fill(); }
+    for (const [o, b] of beams) { const col = b.hot ? '255,64,48' : b.sus ? '255,170,70' : '255,236,190'; torchFill(c, o, b, col, TORCH_TINT); }
     if (G.vanT >= 0 && G.vanArr > 0) { const v = G.van; c.globalCompositeOperation = 'destination-out'; glow(c, v.x, v.y, 120, W1, .6 * G.vanArr); c.globalCompositeOperation = 'lighter'; glow(c, v.x, v.y, 130, G.hot ? [255, 50, 40] : [120, 255, 160], .3 * G.vanArr); }
     // police lights: red and blue flashing from the door they came through, and washing over the edges of the screen in a chase
     if (G.policeIn && !G.tut) {

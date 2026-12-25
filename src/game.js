@@ -272,7 +272,7 @@ function startLevel(mi, diff, entry = 'front') {
   }
   folkSetup();
   if (G.mode) modeSetup();
-  vaultSetup(); securitySetup(); prankSetup(); warmPlants();
+  vaultSetup(); securitySetup(); prankSetup(); warmPlants(); warmPeople();
   HUD.start(); FX.level(); lootSetup(); FX.show(true);
 }
 const plainClothes = (me, k) => ({ skin: me.skin, hair: me.hair, hs: me.hs === 'bald' ? 'short' : me.hs, shirt: k.shirt, pants: '#2b303c', hat: 'cap', hatC: k.hatC || '#3a3f4a', backpack: '#3a3f4a', calm: true }); // your disguise: mask off, borrowed hoodie and cap
@@ -287,7 +287,7 @@ function mkCop(type, x, y) {
   if (type === 'police') { const r = Math.random(); trait = r < .2 ? 'fat' : r < .4 ? 'skinny' : r < .58 ? 'fatty' : 'normal'; }
   const eq = (SAVE.eqSkins && SAVE.eqSkins.length ? SAVE.eqSkins : ['classic']).map(id => COPSKINS.find(s => s.id === id)).filter(Boolean);
   const look = type === 'police'
-    ? (() => { const sk = pick(eq.length ? eq : [COPSKINS[0]]); mkCop.skin = sk.id; return Object.assign({ skin: pick(SKINS), hair: pick(HAIRS), hs: 'short', stache: !sk.joke && Math.random() < .45, shades: !sk.joke && Math.random() < .25 }, sk.look, { body: trait }); })()
+    ? (() => { const sk = pick(eq.length ? eq : [COPSKINS[0]]), all = G.uniforms || (G.uniforms = {}), id = sk.id + trait; mkCop.skin = sk.id; return all[id] || (all[id] = Object.assign({ skin: pick(SKINS), hair: pick(HAIRS), hs: 'short', stache: !sk.joke && Math.random() < .45, shades: !sk.joke && Math.random() < .25 }, sk.look, { body: trait })); })() // one look per uniform and build, so that they share their pictures (perf.js)
     : Object.assign({ skin: pick(SKINS), hair: pick(HAIRS), hs: 'short', belt: false }, th.guard);
   const skinId = type === 'police' ? mkCop.skin : null;
   return { type, trait, skin: skinId, x, y, face: rnd(0, 6.28), look, eatT: 0, state: 'patrol', path: [], route: [], ri: 0, wait: rnd(.3, 1.5), sus: 0, lost: 0, last: null, lastV: [0, 0], repath: 0, stun: 0, stunK: '', scan: 0, moving: false, ph: Math.random() * 10, mark: 0, markK: '', sawHide: null, search: [], blind: 0, decoy: null, name: type === 'police' ? 'Officer' : th.guard.name };
@@ -409,7 +409,7 @@ function steal(k) {
   G.combo = G.t - (G.lastSteal ?? -9) < 5 ? (G.combo || 1) + 1 : 1; G.lastSteal = G.t;
   for (let i = 0; i < 7; i++) G.parts.push({ x: k.x, y: k.y - 18, vx: rnd(-60, 60), vy: rnd(-90, -20), g: 320, life: rnd(.3, .6), max: .6, col: pick(['#c9c3b4', '#8b8577', '#6f7685']), s: rnd(1, 2.2), k: 'dot' }); // a bit of dust and lint, no confetti
   G.parts.push({ k: 'candy', type: k.type, x: k.x + 8, y: k.y - 14, tx: p, life: .45, max: .45 });
-  popTxt({ x: k.x, y: k.y - 58, txt: G.combo > 1 ? `x${G.combo} CHAIN` : pick(['LIFTED', 'GOT IT', 'TAKEN', 'CLEAN']), col: TAG_AMBER, life: .9, big: 1 });
+  popTxt({ x: k.x, y: k.y - 58, txt: (G.combo > 1 ? `x${G.combo} CHAIN` : pick(['LIFTED', 'GOT IT', 'TAKEN', 'CLEAN'])) + (G.loot ? '  +' + money(candyCash() - candyCash(G.stolen - 1)) : ''), col: TAG_AMBER, life: .9, big: 1 });
   const seen = G.cops.filter(c => canSee(c, p.x, p.y, true));
   if (!G.policeIn) {
     G.policeIn = true; spawnPolice(G.cop.first); HUD.banner('POLICE INBOUND', 2.2);
@@ -422,10 +422,11 @@ function steal(k) {
   k.tattle = null;
   if (seen.length && p.disg) { p.disg = null; popTxt({ x: p.x, y: p.y - 88, txt: 'COVER BLOWN', col: TAG_RED, life: 1.4, big: 1 }); }
   if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && !(G.noiseT > 0) && ((G.mode && G.mode.mut.tattle) || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(['I saw that.', "I'm telling the guard.", 'Somebody took my stuff.']), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} WITNESSES GOING FOR THE POLICE` : 'A WITNESS IS GOING FOR THE POLICE', 2.2); }
+  if (G.loot) G.loot.bump = .35; witnessSteal();
   if (G.mode) modeSteal(k);
   if (G.stolen >= G.total) { G.vanT = 20; G.vanArr = 0; HUD.banner(G.exit2 ? 'GET OUT: VAN OR MANHOLE' : 'GET TO THE VAN', 2.5, true); SFX.horn(); }
 }
-function spawnPolice(n) {
+function spawnPolice(n, at) { // at: only a place to check, somebody phoned it in
   const d = G.door, p = G.p; SFX.siren();
   // never spawn on top of the thief: use the police door if it's far enough, otherwise the farthest edge of the map
   let sx = d.x, sy = d.y, useDoor = dist(d.x, d.y, p.x, p.y) >= 320;
@@ -439,7 +440,7 @@ function spawnPolice(n) {
   for (let i = 0; i < n; i++) {
     const c = mkCop('police', sx, sy); c.enterDelay = i * .45; G.cops.push(c); if (TRAITS[c.trait].label) setTimeout(() => G && popTxt({ x: c.x, y: c.y - 88, txt: TRAITS[c.trait].label, col: '#fff', life: 1.6 }), (c.enterDelay + .5) * 1000);
     if (!useDoor) burst(sx, sy, '#4d8bff', 12);
-    goChase(c, p.x, p.y);
+    if (at) { investigate(c, at[0], at[1]); shout(c, '?'); } else goChase(c, p.x, p.y);
   }
   dogArrive(); storyGum();
 }
@@ -467,7 +468,7 @@ function update(dt) {
   for (const h of G.hides) h.cd = Math.max(0, h.cd - dt);
   if (G.backupT >= 0) { G.backupT -= dt; if (G.backupT < 0) { spawnPolice(G.cop.backupN); HUD.banner('BACKUP ARRIVED|more cops on the scene', 1.8); G.backupT = -1; } }
   G.hot = (G.alertT > 0 && !p.hidden && p.invis <= 0) || G.cops.some(c => c.state === 'chase' && !c.decoy && c.stun <= 0 && !(c.enterDelay > 0) && c.lost < .6);
-  folkUpdate(G.intro ? 0 : dt);
+  folkUpdate(G.intro ? 0 : dt); callUpdate(dt);
   if (G.vanT >= 0) { G.vanArr = Math.min(1, G.vanArr + dt / 1.2); if (!G.hot) G.vanT -= dt; if (G.tut) G.vanT = Math.max(G.vanT, 9); if (G.vanT <= 0) { G.vanT = 0; busted('The van left without you.'); } }
   if (G.intro && G.intro.mode === 'plan') { // blueprint fly-over
     const I = G.intro; I.t += dt; if (I.t >= 3.3) { G.intro = null; HUD.banner('GO', .8, true); SFX.go(); }
@@ -514,13 +515,13 @@ function update(dt) {
     const S = G.swap, k = S.k, userMove = KEYS.w || KEYS.a || KEYS.s || KEYS.d || KEYS.arrowup || KEYS.arrowdown || KEYS.arrowleft || KEYS.arrowright || (p.steer && Math.hypot(p.steer[0], p.steer[1]) > 14) || p.path.length;
     if (userMove || dist(p.x, p.y, k.x, k.y) > 76 || p.hidden) { G.swap = null; popTxt({ x: p.x, y: p.y - 88, txt: 'SWAP CANCELLED', col: '#8b93a3', life: .9 }); }
     else {
-      S.t += dt; mx = my = 0; k.moving = false; k.face = Math.atan2(p.y - k.y, p.x - k.x);
+      S.t += dt; mx = my = 0; k.moving = false; k.face = Math.atan2(p.y - k.y, p.x - k.x); outfitStep(S, dt);
       const witness = G.cops.find(c => c.stun <= 0 && !(c.enterDelay > 0) && canSee(c, p.x, p.y, true));
       if (witness) { // seen mid-swap: everyone knows who you are now
         G.swap = null; if (G.tut) { G.tut.msg = '<em>A cop SAW you swapping!</em> Get away from him, then try again where no cop is looking.'; HUD.coach(); } else G.exposed = true; goChase(witness, p.x, p.y); shout(witness, '!', 1.6); witness.say = { txt: pick(['Suspect is switching outfits.', 'Hey. That is not your jacket.', 'That is the one.']), t: 2.4 }; radio(witness, p.x, p.y);
         HUD.banner('SEEN CHANGING CLOTHES', 2.2); SFX.alert();
       } else if (S.t >= 5) {
-        p.disg = plainClothes(G.ch.look, k.look); k.noOutfit = true; k.look = Object.assign({}, k.look, { shirt: '#6d7078', short: true, hat: null });
+        p.disg = plainClothes(G.ch.look, k.look); k.noOutfit = true; k.look = Object.assign({}, k.look, OUTFIT_LEFT, { holding: k.look.holding });
         k.say = { txt: pick(['That was my jacket.', 'Hey. Give it back.', 'My cap.']), t: 2.4 }; G.swap = null;
         HUD.banner('DISGUISED|cops barely notice you', 2, true); SFX.note();
       }
@@ -828,7 +829,7 @@ function render() {
   const pr = G.pr; ctx.drawImage(pr.cv, -pr.pad * TILE, -pr.pad * TILE, pr.cv.width / pr.scale, pr.cv.height / pr.scale);
   const t = G.t;
   // animated water shimmer
-  if (G.th.W === 'pool' || G.th.W === 'pond' || G.th.W === 'fountain') { ctx.save(); ctx.globalAlpha = .2; ctx.strokeStyle = '#cfe4f2'; ctx.lineWidth = .8; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W' && (x + y) % 2 === 0) { const ox = Math.sin(t * 1.5 + x + y) * 4; ctx.beginPath(); ctx.moveTo(x * TILE + 6 + ox, y * TILE + 14); ctx.quadraticCurveTo(x * TILE + 12 + ox, y * TILE + 10, x * TILE + 18 + ox, y * TILE + 14); ctx.stroke(); } ctx.restore(); }
+  if (G.th.W === 'pool' || G.th.W === 'pond' || G.th.W === 'fountain') { ctx.save(); ctx.globalAlpha = .2; ctx.strokeStyle = '#cfe4f2'; ctx.lineWidth = .8; ctx.beginPath(); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W' && (x + y) % 2 === 0 && onScreen(x * TILE + 16, y * TILE + 16, 30)) { const ox = Math.sin(t * 1.5 + x + y) * 4; ctx.moveTo(x * TILE + 6 + ox, y * TILE + 14); ctx.quadraticCurveTo(x * TILE + 12 + ox, y * TILE + 10, x * TILE + 18 + ox, y * TILE + 14); } ctx.stroke(); ctx.restore(); }
   drawPlants(t);
   vaultDraw(t); lootDraw(t);
   // vents: pulse when you're near
@@ -859,7 +860,7 @@ function render() {
     if (a >= 1 && G.hot) { ctx.save(); ctx.translate(vx, vy - 30); const s = 1 + Math.sin(t * 8) * .06; ctx.scale(s, s); ctx.beginPath(); ctx.arc(0, -8, 8, Math.PI, 0); ctx.strokeStyle = '#000'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ddd'; ctx.lineWidth = 3.5; ctx.stroke(); rr(ctx, -12, -8, 24, 18, 3); fs(ctx, '#ff3b3b', '#000', 2.5); ctx.fillStyle = '#000'; circ(ctx, 0, 0, 2.6); ctx.fill(); drawTag(ctx, 0, 24, 'LOCKED', TAG_RED, 12); ctx.restore(); }
   }
   if (G.intro && G.intro.mode === 'enter' && G.intro.kind === 'van') drawEnterVan(G.intro, t);
-  for (const car of G.cars) { const d = G.door, k = Math.max(0, 1 - car.t / 1.2); drawCopCarTop(ctx, d.x + d.dx * (56 + 200 * k * k) , d.y + d.dy * (50 + 200 * k * k), d.dx ? 0 : Math.PI / 2, t); }
+  if (onScreen(G.door.x, G.door.y, 300)) for (const car of G.cars) { const d = G.door, k = Math.max(0, 1 - car.t / 1.2); drawCopCarTop(ctx, d.x + d.dx * (56 + 200 * k * k) , d.y + d.dy * (50 + 200 * k * k), d.dx ? 0 : Math.PI / 2, t); }
   // wet footprints
   for (const f of G.prints) { const age = G.t - f.t; if (age > 16) continue; ctx.save(); ctx.globalAlpha = Math.min(.55, (1 - age / 16) * .7) * (.4 + .6 * f.w); ctx.translate(f.x, f.y); ctx.rotate(f.a + Math.PI / 2); ctx.fillStyle = '#3f7fbf'; ell(ctx, 0, 0, 2.6, 4.2); ctx.fill(); ell(ctx, 0, -5.5, 2, 1.8); ctx.fill(); ctx.restore(); }
   prankDraw(t); drawScent();
@@ -869,7 +870,7 @@ function render() {
   drawCastShadows();
   // entities sorted
   const ents = [];
-  for (const k of G.kids) if (onScreen(k.x, k.y, 90)) ents.push({ y: k.y, f: () => drawKid(ctx, k, t, SAVE.eq.cry) });
+  for (const k of G.kids) if (onScreen(k.x, k.y, 90)) ents.push({ y: k.y, f: () => G.swap && G.swap.k === k ? drawTugKid(k, t) : drawKid(ctx, k, t, SAVE.eq.cry) });
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) ents.push({ y: c.y, f: () => swimDraw(c, () => drawCopEnt(c)) });
   for (const f of G.folk) if (onScreen(f.x, f.y, 60)) ents.push({ y: f.y, f: () => drawFolk(f) });
   if (G.dog && !(G.dog.wait > 0)) ents.push({ y: G.dog.y, f: () => drawDogEnt(G.dog) });
@@ -878,7 +879,8 @@ function render() {
   if (p.crawl && p.crawl.phase === 'in' && G.over !== 'win') ents.push({ y: p.y, f: () => drawClimb(p, t) });
   const EI = G.intro && G.intro.mode === 'enter' ? G.intro : null;
   if (EI && EI.kind !== 'van') ents.push({ y: EI.at[1], f: () => drawEmerge(EI, t) });
-  if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look, big = G.ms && G.ms.carry && !up; swimDraw(p, () => { if (big) modeLoad(true); drawPerson(ctx, up ? posed(lk, 'cheer') : big ? posed(lk, 'holding') : lk, p.x, p.y - hop(p), up ? 0 : t, up ? Math.PI / 2 : p.face, p.disg ? 1.08 : 1.12, p.moving && !up); if (big) modeLoad(false); }); ctx.restore(); } });
+  if (G.swap) { ents.push({ y: p.y, f: () => drawTugThief(p, t) }, { y: Math.max(p.y, G.swap.k.y) + .5, f: () => drawTugCloth(p, t) }); }
+  else if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look, big = G.ms && G.ms.carry && !up; swimDraw(p, () => { if (big) modeLoad(true); drawPerson(ctx, up ? posed(lk, 'cheer') : big ? posed(lk, 'holding') : lk, p.x, p.y - hop(p), up ? 0 : t, up ? Math.PI / 2 : p.face, p.disg ? 1.08 : 1.12, p.moving && !up); if (big) modeLoad(false); }); ctx.restore(); } });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   FX.frame(); // night falls over the world, under speech bubbles / UI text
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) copSign(c); dogSign();
@@ -888,10 +890,11 @@ function render() {
   // hidden meter
   if (p.hidden) drawRustle(p.hidden);
   drawShadeEye(); drawClimbTag(p);
-  if (G.swap) { const k = Math.min(1, G.swap.t / 5); ctx.save(); ctx.fillStyle = '#000c'; circ(ctx, p.x, p.y - 84, 15); ctx.fill(); ctx.strokeStyle = TAG_AMBER; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 84, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); drawTag(ctx, p.x, p.y - 112, 'CHANGING', TAG_AMBER, 12); }
+  if (G.swap && !G.floats.length) { const k = Math.min(1, G.swap.t / 5); ctx.save(); ctx.fillStyle = '#000c'; circ(ctx, p.x, p.y - 84, 15); ctx.fill(); ctx.strokeStyle = TAG_AMBER; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 84, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); drawTag(ctx, p.x, p.y - 112, G.swap.t < TUG_T ? 'TAKING IT' : 'CHANGING', TAG_AMBER, 12); }
+  witOver(t);
   for (const c of G.cops) if (c.gum) drawGumTag(c);
-  const talk = G.kids.filter(k => k.say || k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); for (const k of talk.slice(1)) if (k.tattle) drawMark(ctx, k.x, k.y - 60, '!', TAG_AMBER);
-  for (const k of talk.slice(0, 1)) drawTag(ctx, k.x, k.y - 64, k.say ? k.say.txt : 'Hey, officer.', k.tattle ? TAG_RED : '#8b93a3', 12, 7);
+  const talk = G.kids.filter(k => k.say || k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); const quiet = (G.folk || []).some(f => f.say && onScreen(f.x, f.y, 60)); for (const k of talk.slice(quiet ? 0 : 1)) if (k.tattle) drawMark(ctx, k.x, k.y - 60, '!', TAG_AMBER);
+  for (const k of talk.slice(0, quiet ? 0 : 1)) drawTag(ctx, k.x + (G.swap && G.swap.k === k ? (G.swap.ux || 0) * 30 : 0), k.y - 64, k.say ? k.say.txt : 'Hey, officer.', k.tattle ? TAG_RED : '#8b93a3', 12, 7);
   // particles
   for (const q of G.parts) {
     const a = clamp(q.life / q.max, 0, 1);
@@ -1019,6 +1022,7 @@ function drawMini() {
   if (G.exit2) { c.fillStyle = G.vanT >= 0 ? '#7dff8a' : '#5a6'; c.fillRect(G.exit2.x * sx - 6 * u, G.exit2.y * sy - 6 * u, 12 * u, 12 * u); }
   for (const k of G.kids) { if (k.stolen) continue; c.fillStyle = k.tattle ? '#ff7a2a' : '#e8b85a'; circ(c, k.x * sx, k.y * sy, 4.4 * u); c.fill(); c.strokeStyle = '#07090f'; c.lineWidth = 1.5 * u; c.stroke(); }
   for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
+  for (const f of G.folk || []) if (f.wit && f.wit.act) { c.fillStyle = Math.sin(G.t * 9) > 0 ? '#ff7a2a' : '#7a3410'; circ(c, f.x * sx, f.y * sy, 4.4 * u); c.fill(); } // a witness on the phone or on the way to the police
   if (G.dog && !(G.dog.wait > 0)) { c.fillStyle = '#c98a4b'; circ(c, G.dog.x * sx, G.dog.y * sy, 3.6 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.4 * u; c.stroke(); }
   if (G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
   if (G.prank && G.prank.st === 'ready') { c.fillStyle = '#000'; c.fillRect(G.prank.wx * sx - 5 * u, G.prank.wy * sy - 5 * u, 10 * u, 10 * u); c.fillStyle = '#ffa02e'; c.fillRect(G.prank.wx * sx - 3.6 * u, G.prank.wy * sy - 3.6 * u, 7.2 * u, 7.2 * u); }
@@ -1032,9 +1036,9 @@ function drawMini() {
 let last = performance.now(), running = false, frameNo = 0, miniNo = 0;
 function loop(now) {
   requestAnimationFrame(loop); // schedule first so one bad frame can never stop the game
-  const dt = Math.min(.05, (now - last) / 1000); last = now; FDT = dt || 1 / 60;
+  const ms = now - last, dt = Math.min(.05, ms / 1000); last = now; FDT = dt || 1 / 60;
   if ((frameNo = (frameNo + 1) % 24) === 0 && (innerWidth !== VW || innerHeight !== VH)) resize(); // asking for the page size is slow, and the resize event covers most cases
-  try { if (G && running && !HUD.paused) { update(dt); if (G && running) { render(); PERF.watch(dt); FX.watch(dt); } } }
+  try { if (G && running && !HUD.paused) { update(dt); if (G && running) { render(); PERF.watch(dt); FX.watch(dt); PERF.meter(ms); } } }
   catch (e) { console.error(e); }
 }
 requestAnimationFrame(loop);

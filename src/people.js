@@ -5,7 +5,7 @@
 // look: skin, hair, hs (short spiky long pig bun pony twin afro bald), shirt, pants, shoe, jacket, tie, dress, apron, scarf, lanyard,
 //       backpack, vest, tac (police vest text), badge, belt, epaul, short (sleeves), shorts, glove, hat + hatC, glasses, shades, stache,
 //       mask (an id from MASKS below, or a colour for a plain balaclava), sack (duffel bag, 0..1 = how full), body (fat, fatty, skinny)
-// poses: cheer, gasp, cry, cuffed, torch, holding, sneak, fast
+// poses: call (phone at the right ear), point (right arm out), pull (both arms out, leaning back), cheer, gasp, cry, cuffed, torch, holding, sneak, fast
 const TILT = .34, INK = '#07070c'; // TILT: how far something nearer to you moves down the screen
 const BODY = {
   adult: { hip: 28.5, sh: 45.6, neck: 47, head: 51.2, hw: 4.25, hd: 4.6, hh: 5.5, sw: 7.9, sd: 4.3, ww: 6, wd: 3.8, pw: 6.2, pd: 4.2, th: 14.4, shin: 13.2, ua: 9.4, fa: 8.8, leg: [3.5, 2.6, 2], arm: [2.7, 2.1, 1.7], hand: 1.75, foot: 4.2 },
@@ -38,7 +38,7 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
   if (!o.noShadow) { ell(c, 0, 0, 9 * big, 3.4); c.fillStyle = 'rgba(0,0,0,.34)'; c.fill(); }
 
   // ----- skeleton -----
-  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], lean = (moving ? (o.fast ? 3 : 1.7) : 0) + sneak * 2.2; let low = 0;
+  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], lean = (moving ? (o.fast ? 3 : 1.7) : 0) + sneak * 2.2 - (o.pull ? 3.4 : 0); let low = 0;
   for (const d of [-1, 1]) {
     const p = ph + (d > 0 ? 0 : Math.PI), a = moving ? Math.sin(p) * (o.kid ? .55 : .6) + sneak * .28 : sneak * (.34 + d * .08), k = moving ? .16 + Math.max(0, Math.cos(p)) * .95 + sneak * .4 : .05 + sneak * .62;
     const R = d * B.pw * .56 * (fat ? 1.3 : 1), kf = Math.sin(a) * B.th, ku = -Math.cos(a) * B.th, af = kf + Math.sin(a - k) * B.shin, au = ku - Math.cos(a - k) * B.shin;
@@ -66,10 +66,14 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
   const hands = {}, armOf = d => {
     const p = ph + (d > 0 ? 0 : Math.PI), S = P(d * (B.sw * big - 1.7), LA(sh), sh - 2.7); let el, ha, spread = fat ? 3.4 : 1.3;
     if (o.cheer) { const w = Math.sin(t * 9 + d) * (o.gasp ? .5 : 1.6); el = P(d * (B.sw * big + 3.6), 1.4, sh + B.ua * .42); ha = P(d * (B.sw * big + 2.4) + w, 1.8, sh + B.ua * .42 + B.fa); }
+    else if (o.call && d === 1) { el = P(B.sw * big + 2.6, 2.6, sh - B.ua * .8); ha = P(B.hw + 1.2, 1.4, HU - .8); }
     else if (o.cuffed) { el = P(d * (B.sw * big + 1), -3.2, sh - B.ua * .9); ha = P(d * 1.7, -B.wd * big - 2, sh - B.ua * .9 - B.fa * .55); }
     else {
       let a = moving ? -Math.sin(p) * (o.fast ? .85 : .6) : .05, e = moving ? (o.fast ? 1.25 : .7) : .22;
       if (o.torch && d === 1) { a = .42 + (moving ? -Math.sin(p) * .08 : Math.sin(t * 1.3) * .03); e = 1.02; }
+      else if (o.pull) { a = o.kid ? 1.4 : .78; e = .3; spread = -.6; }
+      else if (o.point && d === 1) { a = 1.42; e = .06; }
+      else if (o.call) { a = .5 + Math.sin(t * 4) * .3; e = 1.1 + Math.sin(t * 4 + 1) * .4; } // the free hand talks along
       else if (o.holding && d === holdD) { a = .2; e = 1.15; }
       else if (o.sack && d === -1 && o.carry) { a = -.12; e = .1; }
       if (sneak && !(o.torch && d === 1)) { a += .3; e += .75; }
@@ -196,7 +200,7 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
   if (o.mask) (MASKS[o.mask] ? drawMask : drawBalaclava)(api);
   if (hat) drawHat(api, hat);
   for (const A of arms) if (A.z >= 0) drawArm(A);
-  if (extra) { const h = hands[holdD]; c.save(); extra(c, fl, back, st, { hand: h, other: hands[-holdD], head: HC, u: HU }); c.restore(); }
+  if (extra) { const h = hands[holdD]; c.save(); extra(c, fl, back, st, { hand: h, other: hands[-holdD], right: hands[1], head: HC, u: HU }); c.restore(); }
   c.restore();
 }
 

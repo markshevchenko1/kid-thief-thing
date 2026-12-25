@@ -48,6 +48,8 @@ function lootSetup() { // comes last: lamps, notes, pranks and people already ha
   for (const q of C) { q.t = 0; q.got = false; q.ph = rnd(0, 9); q.gl = glint(q.x, q.y - 6, CASH[q.k].r, .42); }
   L.all = C.reduce((a, q) => a + q.v, 0) + (L.safe ? L.safe.v : 0); for (const k in LOOT_ART) lootPic(k); // paint the pictures now, not in the middle of the heist
 }
+// What the candy taken so far is worth: exactly its share of what Scenes.van pays out for the job (without the first-time bonus).
+const candyCash = (n = G.stolen) => Math.round((rewardFor(G.mi, G.diff).win + G.total * 5) * G.mods.reward * n / Math.max(1, G.total));
 const glint = (x, y, r, k) => { const g = { x, y, r, k }; G.glints.push(g); return g; }, dropGlint = g => { const i = G.glints.indexOf(g); if (i >= 0) G.glints.splice(i, 1); };
 
 // ---------- update ----------
@@ -179,7 +181,7 @@ function cashFly(q, a) { // one note on its way to the duffel (a: 1 = just left,
 function lootMini(c, sx, sy, u) { // the safe on the mini-map: steel, red when the drill is stuck, green when it is open
   const S = G.loot && G.loot.safe; if (!S || S.st === 'empty') return; c.fillStyle = '#000'; c.fillRect(S.x * sx - 5.4 * u, S.y * sy - 5.4 * u, 10.8 * u, 10.8 * u); c.fillStyle = S.st === 'jam' ? '#ff4b4b' : S.st === 'open' ? '#8fd694' : '#c9d2dc'; c.fillRect(S.x * sx - 3.8 * u, S.y * sy - 3.8 * u, 7.6 * u, 7.6 * u); if (S.st === 'drill') { c.fillStyle = '#3c434d'; c.fillRect(S.x * sx - 3.8 * u, S.y * sy - 3.8 * u, 7.6 * u, 7.6 * u * (1 - S.t / DRILL_T)); }
 }
-function lootHud(dt) { // cash carried, next to the candy counter. It appears with the first grab and climbs to the new amount
-  const L = G.loot, e = $('hLoot'); if (!L || !L.got) return setCls(e, ''); L.bump = Math.max(0, L.bump - dt); L.shown += (L.got - L.shown) * Math.min(1, dt * 7); if (L.got - L.shown < .25) L.shown = L.got;
+function lootHud(dt) { // the money so far: candy and cash together. It appears with the first grab and climbs to the new amount
+  const L = G.loot, e = $('hLoot'), all = L ? L.got + candyCash() : 0; if (!all) return setCls(e, ''); L.bump = Math.max(0, L.bump - dt); L.shown += (all - L.shown) * Math.min(1, dt * 7); if (all - L.shown < .25) L.shown = all;
   setCls(e, L.bump > 0 ? 'on bump' : 'on'); setTxt($('hLootN'), money(L.shown));
 }
