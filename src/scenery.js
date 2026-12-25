@@ -79,7 +79,9 @@ function paintSunShadows(c, map, th, at, scale) {
 function groundAO(c, at) { // the floor gets darker where it meets walls and furniture
   const k = 5, v = document.createElement('canvas'); v.width = MW * k; v.height = MH * k; const q = v.getContext('2d'); q.fillStyle = '#04040a';
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if ('#TtH'.includes(at(x, y))) q.fillRect(x * k - (at(x, y) === '#' ? 1 : 0), y * k - (at(x, y) === '#' ? 1 : 0), k + (at(x, y) === '#' ? 2 : 0), k + (at(x, y) === '#' ? 2 : 0));
-  c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; for (const [a, b] of [[0, 0], [7, 4], [-7, 5], [0, 9], [5, -5], [-5, -5]]) { c.globalAlpha = .13; c.drawImage(v, a, b, MW * TILE, MH * TILE); } c.restore();
+  const m = .4, w = document.createElement('canvas'); w.width = MW * TILE * m; w.height = MH * TILE * m; const o = w.getContext('2d'); o.scale(m, m); o.globalAlpha = .13; // six soft layers, put together small, so the big picture is only painted over once
+  o.imageSmoothingQuality = 'high'; for (const [a, b] of [[0, 0], [7, 4], [-7, 5], [0, 9], [5, -5], [-5, -5]]) o.drawImage(v, a, b, MW * TILE, MH * TILE);
+  c.save(); c.imageSmoothingQuality = 'high'; c.drawImage(w, 0, 0, MW * TILE, MH * TILE); c.restore();
 }
 let GRIME = null; const grimeTex = () => GRIME || (GRIME = (() => { // stains and uneven wear, one soft picture stretched over the whole floor
   const W = 260, H = 170, v = document.createElement('canvas'); v.width = W; v.height = H; const c = v.getContext('2d'), d = c.createImageData(W, H);

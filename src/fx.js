@@ -73,6 +73,7 @@ const FX = {
     const dg = DANGER(); if (dg > 0 && !G.over) { c.globalAlpha = dg * (.05 + .03 * Math.sin(t * 9)); c.fillStyle = '#ff1424'; c.fillRect(this.x, this.y, this.w, this.h); }
     // dark edges, like looking through the eye holes of a mask
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.drawImage(this.vig, cx - vw / 2 - 12, cy - vh / 2 - 12, vw + 24, vh + 24);
+    const hw = HEAT.weight(); if (hw > 0) { c.globalAlpha = Math.min(1, hw); c.drawImage(HEAT.pic(), cx - vw * .53, cy - vh * .53, vw * 1.06, vh * 1.06); } // darker still while they are after you
   },
   frame() { // called with the camera already set, after everything in the level is drawn
     const q = lightQ(), [cx, cy, Z] = G.camInfo, m = this.m, w = VW / Z / 2 + m, h = VH / Z / 2 + m, W = Math.ceil(w * 2 * q.k), H = Math.ceil(h * 2 * q.k), plan = !!(G.intro && G.intro.mode === 'plan'); if (plan && Z < ZOOM * .98 && w * 2 * q.k > 900) return;
@@ -111,12 +112,16 @@ function placeLamps(N) {
 const TUBES = { school: 1, office: 1, market: 1, pool: 1, airport: 1 };
 function paintFixtures(L) { // the lamps themselves, painted into the level picture: tubes, brass picture lights, neon, lit signs, caged bulkheads and lamp posts
   const pr = G.pr, th = G.map.theme, c = pr.cv.getContext('2d'); c.save(); c.setTransform(pr.scale, 0, 0, pr.scale, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale); c.lineJoin = c.lineCap = 'round';
+  // Clear wall behind the lamps: whatever hung there makes room. All the pieces are copied out first, in one go: a canvas drawn onto itself is copied whole every time, which made the bigger places slow to load.
+  const D = DECOR[th], k = pr.scale, clear = new Map(), from = [], bits = document.createElement('canvas');
+  if (D && th !== 'mall') for (const l of L) { if (l.kind !== 'wall') continue; const tx = (l.fx - 16) / TILE, ty = Math.floor(l.fy / TILE), row = G.grid[ty + 1] || ''; if (!(tx % 2) || hsh(tx * 3, ty * 5, 91) > D.wn * 1.9) continue; const s = [1, -1].find(d => '.,'.includes(row[tx + d] || '#')); if (s) { clear.set(l, from.length); from.push([tx + s, ty]); } }
+  if (from.length) { bits.width = from.length * TILE * k; bits.height = FACE * k; const b = bits.getContext('2d'); from.forEach(([x, y], i) => b.drawImage(pr.cv, (x + pr.pad) * TILE * k, ((y + 1 + pr.pad) * TILE - FACE) * k, TILE * k, FACE * k, i * TILE * k, 0, TILE * k, FACE * k)); }
   L.forEach((l, i) => { if (!l.kind) return; const x = l.fx, y = l.fy - 1, col = `rgb(${l.col})`, hot = l.dead ? '#4c515a' : `rgb(${l.col.map(v => Math.round(v + (255 - v) * .72))})`, halo = (r, a) => { if (!l.dead) glow(c, x, y, r, l.col, a); c.globalAlpha = 1; };
     if (l.kind === 'post') { // a steel post with a flat head
       const h = 34, hx = x + 11; oval(c, 'rgba(0,0,0,.45)', x + 1, y + 10, 5, 2.4); c.fillStyle = lg(c, x - 2, 0, x + 2, 0, '#7b838d', '#454b54', '#1b1e23'); c.fillRect(x - 1.7, y - h + 6, 3.4, h + 3); bit(c, '#2a2d33', x - 3.4, y + 6.6, 6.8, 3.4); bit(c, '#767d86', x - 3.4, y + 6.6, 6.8, .7); bit(c, '#2f343b', x - 1.9, y - 2, 3.8, 5); bit(c, '#a8852c', x - 1.2, y - .6, 2.4, 1.6);
       wire(c, '#454b54', 2.2, x, y - h + 7, x + 1.6, y - h + 3.4, x + 7, y - h + 2.4); poly(c, '#5a616b', hx - 6, y - h + .6, hx + 6.4, y - h - .2, hx + 7.4, y - h + 3.6, hx - 6, y - h + 4); poly(c, '#23262c', hx - 6, y - h + 4, hx + 7.4, y - h + 3.6, hx + 6, y - h + 6, hx - 5, y - h + 6); if (!l.dead) { glow(c, hx, y - h + 7, 15, l.col, .55); c.globalAlpha = 1; } bit(c, hot, hx - 4.4, y - h + 5.2, 9.6, 1.6); return; }
-    const D = DECOR[th], tx = (x - 16) / TILE, ty = Math.floor(l.fy / TILE), row = G.grid[ty + 1] || ''; // clear wall behind the lamp: whatever hung there makes room
-    if (l.kind === 'wall' && th !== 'mall' && D && tx % 2 && hsh(tx * 3, ty * 5, 91) <= D.wn * 1.9) { const s = [1, -1].find(d => '.,'.includes(row[tx + d] || '#')), k = pr.scale; if (s) c.drawImage(pr.cv, (tx + s + pr.pad) * TILE * k, ((ty + 1 + pr.pad) * TILE - FACE) * k, TILE * k, FACE * k, tx * TILE, (ty + 1) * TILE - FACE, TILE, FACE); }
+    const tx = (x - 16) / TILE, ty = Math.floor(l.fy / TILE);
+    if (clear.has(l)) c.drawImage(bits, clear.get(l) * TILE * k, 0, TILE * k, FACE * k, tx * TILE, (ty + 1) * TILE - FACE, TILE, FACE);
     halo(l.kind === 'low' ? 16 : 20, .4);
     if (th === 'mall' || th === 'cinema') { const s = th === 'mall' ? ['ARCADE', 'CAFE', 'SALE', '24H'][i % 4] : 'SCREEN ' + (1 + i % 5), w = s.length * 3.1 + 8; bit(c, 'rgba(0,0,0,.5)', x - w / 2 + .8, y - 3.8, w, 9.4); bit(c, '#131419', x - w / 2, y - 4.6, w, 9.2); c.strokeStyle = l.dead ? '#3a3d45' : col; c.lineWidth = .8; c.strokeRect(x - w / 2 + 1.2, y - 3.4, w - 2.4, 6.8); word(c, s, x, y + .4, 5, hot); return; } // neon and lit signs
     if (th === 'library' || th === 'museum') { bit(c, 'rgba(0,0,0,.4)', x - 7, y + .4, 16, 3); wire(c, '#5d4a26', 1.4, x, y - 5, x, y - 1); c.fillStyle = lg(c, 0, y - 2, 0, y + 1.6, '#a68a4e', '#4d3c1f'); c.fillRect(x - 8, y - 2, 16, 3.4); bit(c, hot, x - 7, y + 1.2, 14, 1.2); return; } // a brass picture light

@@ -1,13 +1,15 @@
 // ===== PERFORMANCE: keep the iPad smooth =====
 // A person is about 60 filled and outlined shapes. Drawing everyone from scratch every frame made the iPad stutter, so in a level
 // each person (except the thief) is painted into their own small picture, and that picture is only repainted when the pose changes.
-const POSE = { walk: 12, idle: 6, dirs: 24, hw: 37, up: 78, down: 11 }; // walk frames per stride, idle repaints per second, facing directions, picture size
+const POSE = { walk: 12, idle: 4, dirs: 24, hw: 37, up: 78, down: 11, max: 3, left: 0 }; // walk frames per stride, idle repaints per second, facing directions, picture size, repaints per frame (`left`: still allowed in this one)
 function drawActor(e, look, x, y, t, face, s, moving, extra, ek = '') { // same as drawPerson; e owns the picture, ek names whatever `extra` draws
   if (!onScreen(x, y, 95)) return;
   const sp = look.fast ? 16 : 12, cyc = 6.283 / sp, fr = moving ? Math.floor(t / cyc * POSE.walk) : Math.floor(t * POSE.idle), pose = moving ? fr % POSE.walk : -1 - fr;
   const dir = Math.round(face / 6.283 * POSE.dirs), k = Math.min(4.5, ZOOM * DPR), w = Math.ceil(POSE.hw * 2 * s * k), h = Math.ceil((POSE.up + POSE.down) * s * k);
   let S = e.spr; if (!S) { S = e.spr = { cv: document.createElement('canvas') }; S.c = S.cv.getContext('2d'); }
-  if (S.pose !== pose || S.dir !== dir || S.look !== look || S.ek !== ek || S.w !== w || S.h !== h) {
+  const must = S.look !== look || S.ek !== ek || S.w !== w || S.h !== h; // a small change of pose may wait two frames, so that a crowd is never repainted all at once
+  if (must || ((S.pose !== pose || S.dir !== dir) && (POSE.left > 0 || ++S.late > 2))) {
+    POSE.left--; S.late = 0;
     if (S.w !== w || S.h !== h) { S.cv.width = S.w = w; S.cv.height = S.h = h; } else { S.c.setTransform(1, 0, 0, 1, 0, 0); S.c.clearRect(0, 0, w, h); }
     S.pose = pose; S.dir = dir; S.look = look; S.ek = ek; S.c.setTransform(k, 0, 0, k, POSE.hw * s * k, POSE.up * s * k);
     drawPerson(S.c, look, 0, 0, moving ? (fr + .5) / POSE.walk * cyc : (fr + .5) / POSE.idle, dir / POSE.dirs * 6.283, s, moving, extra);

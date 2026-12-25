@@ -100,10 +100,11 @@ const HEAT = {
     this.was = on; const to = !on ? 0 : G.hot ? 1 : .55; this.k += (to - this.k) * Math.min(1, dt * (to > this.k ? 6 : 1.6));
   },
   kick() { if (!(this.hit > 0) || this.g !== G) return 0; const t = .6 - this.hit; return 15 * Math.exp(-t * 8) * Math.cos(t * 17); }, // the camera is knocked away from whoever saw you, and swings back once
-  draw() { // one small picture of dark edges, stretched over the screen
-    if (this.g !== G || G.over || (this.k < .02 && !(this.hit > 0))) return; if (!this.edge) { const v = this.edge = document.createElement('canvas'); v.width = v.height = 96; const c = v.getContext('2d'), g = c.createRadialGradient(48, 48, 25, 48, 48, 66); g.addColorStop(0, 'rgba(5,2,5,0)'); g.addColorStop(.45, 'rgba(6,2,5,.42)'); g.addColorStop(1, 'rgba(8,1,4,.96)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); }
-    const q = this.hit > 0 ? this.hit / .6 : 0, h = Math.pow(q, 1.3); ctx.save(); ctx.globalAlpha = Math.min(1, this.k * (.5 + .08 * Math.sin(G.t * 2.7)) + h); ctx.drawImage(this.edge, 0, 0, VW, VH);
-    if (h > 0) { const b = VH * .075 * (1 - Math.pow(1 - Math.min(1, q * 1.15), 3)) * Math.min(1, (1 - q) * 14 + .4); ctx.globalAlpha = 1; ctx.fillStyle = '#050508'; ctx.fillRect(0, 0, VW, b); ctx.fillRect(0, VH - b, VW, b); ctx.globalAlpha = h; ctx.fillStyle = TAG_RED; ctx.fillRect(0, b, VW, 2); ctx.fillRect(0, VH - b - 2, VW, 2); } // the picture is squeezed for half a second
+  weight() { return this.g !== G || G.over || this.k < .02 ? 0 : this.k * (.5 + .08 * Math.sin(G.t * 2.7)); }, // how dark the edges are now. FX.paint puts them in the night layer, so a chase costs no extra full-screen picture
+  pic() { if (!this.edge) { const v = this.edge = document.createElement('canvas'); v.width = v.height = 96; const c = v.getContext('2d'), g = c.createRadialGradient(48, 48, 25, 48, 48, 66); g.addColorStop(0, 'rgba(5,2,5,0)'); g.addColorStop(.45, 'rgba(6,2,5,.42)'); g.addColorStop(1, 'rgba(8,1,4,.96)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); } return this.edge; },
+  draw() { // only the hit itself, over everything
+    if (this.g !== G || G.over || !(this.hit > 0)) return; const q = this.hit / .6, h = Math.pow(q, 1.3); ctx.save(); ctx.globalAlpha = h; ctx.drawImage(this.pic(), 0, 0, VW, VH);
+    { const b = VH * .075 * (1 - Math.pow(1 - Math.min(1, q * 1.15), 3)) * Math.min(1, (1 - q) * 14 + .4); ctx.globalAlpha = 1; ctx.fillStyle = '#050508'; ctx.fillRect(0, 0, VW, b); ctx.fillRect(0, VH - b, VW, b); ctx.globalAlpha = h; ctx.fillStyle = TAG_RED; ctx.fillRect(0, b, VW, 2); ctx.fillRect(0, VH - b - 2, VW, 2); } // the picture is squeezed for half a second
     ctx.restore();
   },
 };
