@@ -82,6 +82,8 @@ const plate = (c, t, x, y, w, h, col, ink, px) => { bit(c, 'rgba(0,0,0,.35)', x 
 const carton = (c, x, y, w, h, s) => { solid(c, x, y, w, h, h * .45, '#8a6c45'); bit(c, '#a48e66', x + w * .42, y, w * .16, h * .7); if (s > .5) bit(c, '#cfc9b4', x + 1.5, y + h * .62, w * .28, h * .2); };
 const sheet = (c, x, y, a, w = 6, h = 8) => { c.save(); c.translate(x, y); c.rotate(a); bit(c, 'rgba(0,0,0,.3)', -w / 2 + .5, -h / 2 + .7, w, h); bit(c, PAPER, -w / 2, -h / 2, w, h); c.fillStyle = 'rgba(30,34,44,.45)'; for (let i = 1.4; i < h - 1; i += 1.3) c.fillRect(-w / 2 + .9, -h / 2 + i, (w - 1.8) * (i > h - 3 ? .5 : 1), .45); c.restore(); };
 const mug = (c, x, y) => { oval(c, 'rgba(0,0,0,.3)', x + .7, y + .8, 1.9, 1.5); oval(c, '#a9a69c', x, y, 1.8); oval(c, '#2b1c13', x, y, 1.25); };
+const PROP = new Map(); // things that are drawn every frame: painted once in full detail, then stamped
+function stamp(c, key, w, h, draw) { let v = PROP.get(key); if (!v) { v = document.createElement('canvas'); v.width = w * 4; v.height = h * 4; const q = v.getContext('2d'); q.scale(4, 4); q.translate(w / 2, h / 2); q.lineJoin = q.lineCap = 'round'; draw(q); PROP.set(key, v); } c.drawImage(v, -w / 2, -h / 2, w, h); }
 function chalk(c, X, Y) { // the crew has marked every hiding place: worn chalk corners on the floor around it
   c.strokeStyle = 'rgba(158,206,176,.62)'; c.lineWidth = 1.1; c.lineCap = 'round'; c.beginPath();
   for (const [x, y, u, v] of [[.8, 1.5, 1, 1], [31.2, 1.5, -1, 1], [.8, 31.4, 1, -1], [31.2, 31.4, -1, -1]]) { c.moveTo(X + x + u * 5.4, Y + y); c.lineTo(X + x + u * 3.6, Y + y + v * .3); c.moveTo(X + x + u * 2.8, Y + y); c.lineTo(X + x, Y + y); c.lineTo(X + x, Y + y + v * 5.2); } c.stroke();

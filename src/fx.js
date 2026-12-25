@@ -4,12 +4,12 @@
 // gradients (those made the iPad stutter). The layer is a bit bigger than the screen, so it can be repainted less often than the screen.
 // dark: how black the dark is, amb: its colour, lamp: colour of the wall lamps, n: how many, r: how far they reach.
 const NIGHT = {
-  park: { dark: .74, amb: [9, 17, 40], lamp: [255, 176, 92], n: 6, r: 165 }, school: { dark: .77, amb: [8, 13, 30], lamp: [196, 236, 214], n: 6, r: 165 },
-  pool: { dark: .74, amb: [7, 18, 38], lamp: [170, 226, 255], n: 5, r: 160 }, mall: { dark: .77, amb: [14, 10, 34], lamp: [255, 96, 190], n: 6, r: 150, alt: [70, 190, 255] },
-  market: { dark: .77, amb: [8, 14, 28], lamp: [214, 238, 255], n: 6, r: 170 }, library: { dark: .78, amb: [16, 11, 22], lamp: [255, 184, 104], n: 6, r: 155 },
-  office: { dark: .76, amb: [8, 15, 36], lamp: [168, 204, 255], n: 6, r: 160 }, cinema: { dark: .8, amb: [16, 7, 24], lamp: [255, 74, 74], n: 6, r: 135 },
-  station: { dark: .77, amb: [12, 13, 28], lamp: [255, 164, 74], n: 7, r: 160 }, museum: { dark: .79, amb: [10, 11, 26], lamp: [255, 220, 168], n: 5, r: 140 },
-  fair: { dark: .75, amb: [15, 9, 36], lamp: [255, 138, 70], n: 6, r: 150, alt: [120, 90, 255] }, airport: { dark: .75, amb: [8, 14, 34], lamp: [190, 218, 255], n: 7, r: 170 },
+  park: { dark: .5, amb: [10, 20, 46], lamp: [255, 158, 66], n: 6, r: 170 }, school: { dark: .5, amb: [9, 18, 36], lamp: [206, 238, 226], n: 6, r: 170 }, // sodium outdoors, cold tubes at school
+  pool: { dark: .5, amb: [6, 22, 42], lamp: [164, 226, 255], n: 5, r: 165 }, mall: { dark: .53, amb: [16, 12, 42], lamp: [255, 74, 172], n: 6, r: 155, alt: [54, 190, 255] },
+  market: { dark: .52, amb: [8, 17, 32], lamp: [216, 238, 255], n: 6, r: 175 }, library: { dark: .5, amb: [20, 14, 26], lamp: [255, 178, 92], n: 6, r: 160 },
+  office: { dark: .52, amb: [8, 17, 42], lamp: [170, 208, 255], n: 6, r: 165 }, cinema: { dark: .52, amb: [22, 9, 26], lamp: [255, 58, 52], n: 6, r: 145 },
+  station: { dark: .5, amb: [13, 16, 32], lamp: [255, 152, 58], n: 7, r: 165 }, museum: { dark: .54, amb: [12, 14, 32], lamp: [255, 214, 156], n: 5, r: 150 },
+  fair: { dark: .52, amb: [16, 12, 42], lamp: [255, 126, 54], n: 6, r: 155, alt: [104, 96, 255] }, airport: { dark: .5, amb: [9, 17, 38], lamp: [186, 216, 255], n: 7, r: 175 },
 };
 const LQ = { high: { k: .36, every: 1, rays: 34, bloom: true }, normal: { k: .27, every: 2, rays: 26, bloom: false }, low: { k: .2, every: 3, rays: 16, bloom: false } };
 const lightQ = () => LQ[FX.auto || SAVE.light] || LQ.normal;
@@ -108,10 +108,18 @@ function placeLamps(N) {
     else if (ch === 't') { if (th.t === 'odesk' && h < .55) add(X, Y, 50, [110, 190, 255], .5, .4); else if (th.t === 'table' && h < .6) add(X + 8, Y - 4, 48, [255, 200, 110], .6, .3); } }
   return L;
 }
-function paintFixtures(L) { // the lamps themselves, painted into the level picture
-  const pr = G.pr, c = pr.cv.getContext('2d'); c.save(); c.setTransform(pr.scale, 0, 0, pr.scale, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale); c.lineJoin = c.lineCap = 'round';
-  for (const l of L) { const x = l.fx, y = l.fy, col = `rgb(${l.col})`, hot = `rgb(${l.col.map(v => Math.round(v + (255 - v) * .7))})`;
-    if (l.kind === 'wall' || l.kind === 'low') { rr(c, x - 9, y - 4, 18, 7.4, 2); fs(c, '#23262e', INK, 1.1); rr(c, x - 7, y - 2.6, 14, 4.4, 1.4); fs(c, l.dead ? '#555b66' : hot, INK, .7); c.strokeStyle = '#0a0b0f'; c.lineWidth = .8; for (const a of [-3.5, 0, 3.5]) { c.beginPath(); c.moveTo(x + a, y - 3); c.lineTo(x + a, y + 2.4); c.stroke(); } }
-    else if (l.kind === 'post') { c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y + 8); c.lineTo(x, y - 24); c.quadraticCurveTo(x, y - 31, x + 7, y - 31); c.stroke(); c.strokeStyle = '#3a3f4a'; c.lineWidth = 2; c.stroke(); rr(c, x + 3, y - 33, 13, 5, 2); fs(c, '#23262e', INK, 1.1); rr(c, x + 5, y - 29, 9, 2.6, 1.2); fs(c, l.dead ? '#555b66' : hot); void col; } }
+const TUBES = { school: 1, office: 1, market: 1, pool: 1, airport: 1 };
+function paintFixtures(L) { // the lamps themselves, painted into the level picture: tubes, brass picture lights, neon, lit signs, caged bulkheads and lamp posts
+  const pr = G.pr, th = G.map.theme, c = pr.cv.getContext('2d'); c.save(); c.setTransform(pr.scale, 0, 0, pr.scale, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale); c.lineJoin = c.lineCap = 'round';
+  L.forEach((l, i) => { if (!l.kind) return; const x = l.fx, y = l.fy - 1, col = `rgb(${l.col})`, hot = l.dead ? '#4c515a' : `rgb(${l.col.map(v => Math.round(v + (255 - v) * .72))})`, halo = (r, a) => { if (!l.dead) glow(c, x, y, r, l.col, a); c.globalAlpha = 1; };
+    if (l.kind === 'post') { // a steel post with a flat head
+      const h = 34, hx = x + 11; oval(c, 'rgba(0,0,0,.45)', x + 1, y + 10, 5, 2.4); c.fillStyle = lg(c, x - 2, 0, x + 2, 0, '#7b838d', '#454b54', '#1b1e23'); c.fillRect(x - 1.7, y - h + 6, 3.4, h + 3); bit(c, '#2a2d33', x - 3.4, y + 6.6, 6.8, 3.4); bit(c, '#767d86', x - 3.4, y + 6.6, 6.8, .7); bit(c, '#2f343b', x - 1.9, y - 2, 3.8, 5); bit(c, '#a8852c', x - 1.2, y - .6, 2.4, 1.6);
+      wire(c, '#454b54', 2.2, x, y - h + 7, x + 1.6, y - h + 3.4, x + 7, y - h + 2.4); poly(c, '#5a616b', hx - 6, y - h + .6, hx + 6.4, y - h - .2, hx + 7.4, y - h + 3.6, hx - 6, y - h + 4); poly(c, '#23262c', hx - 6, y - h + 4, hx + 7.4, y - h + 3.6, hx + 6, y - h + 6, hx - 5, y - h + 6); if (!l.dead) { glow(c, hx, y - h + 7, 15, l.col, .55); c.globalAlpha = 1; } bit(c, hot, hx - 4.4, y - h + 5.2, 9.6, 1.6); return; }
+    halo(l.kind === 'low' ? 16 : 20, .4);
+    if (th === 'mall' || th === 'cinema') { const s = th === 'mall' ? ['ARCADE', 'CAFE', 'SALE', '24H'][i % 4] : 'SCREEN ' + (1 + i % 5), w = s.length * 3.1 + 8; bit(c, 'rgba(0,0,0,.5)', x - w / 2 + .8, y - 3.8, w, 9.4); bit(c, '#131419', x - w / 2, y - 4.6, w, 9.2); c.strokeStyle = l.dead ? '#3a3d45' : col; c.lineWidth = .8; c.strokeRect(x - w / 2 + 1.2, y - 3.4, w - 2.4, 6.8); word(c, s, x, y + .4, 5, hot); return; } // neon and lit signs
+    if (th === 'library' || th === 'museum') { bit(c, 'rgba(0,0,0,.4)', x - 7, y + .4, 16, 3); wire(c, '#5d4a26', 1.4, x, y - 5, x, y - 1); c.fillStyle = lg(c, 0, y - 2, 0, y + 1.6, '#a68a4e', '#4d3c1f'); c.fillRect(x - 8, y - 2, 16, 3.4); bit(c, hot, x - 7, y + 1.2, 14, 1.2); return; } // a brass picture light
+    if (TUBES[th]) { bit(c, 'rgba(0,0,0,.45)', x - 12.4, y - 1.8, 26, 6); bit(c, '#767d86', x - 13, y - 3, 26, 5.4); bit(c, '#a8afb6', x - 13, y - 3, 26, .7); bit(c, '#3a3f47', x - 13, y - 3, 1.8, 5.4); bit(c, '#3a3f47', x + 11.2, y - 3, 1.8, 5.4); bit(c, hot, x - 10.6, y - 1.4, 21.2, 2.4); return; } // a fluorescent tube
+    bit(c, 'rgba(0,0,0,.45)', x - 8.4, y - 3.2, 18, 8.6); bit(c, '#30343a', x - 9, y - 4.2, 18, 8.4); bit(c, '#6d747d', x - 9, y - 4.2, 18, .7); rr(c, x - 7, y - 2.6, 14, 5.2, 2); c.fillStyle = hot; c.fill(); for (const a of [-3.6, 0, 3.6]) bit(c, '#1b1d22', x + a - .4, y - 3, .8, 6); bit(c, '#1b1d22', x - 7.4, y - .4, 14.8, .8); // a caged bulkhead
+  });
   c.restore();
 }

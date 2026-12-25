@@ -52,15 +52,20 @@ function alarmUp() {
   if (A.lv === 1) G.cop.patrol *= 1.18; else if (A.lv === 3) G.cop.viewR *= 1.12;
   else { let [x, y] = [G.door.x, G.door.y]; if (dist(x, y, G.p.x, G.p.y) < 260) { const w = G.wps.slice().sort((a, b) => dist(b.x, b.y, G.p.x, G.p.y) - dist(a.x, a.y, G.p.x, G.p.y))[0]; x = w.x; y = w.y; } const r = solidPx(x, y) ? randomFloorNear(x, y, 70) : [x, y], g = mkCop('guard', r[0], r[1]); G.cops.push(g); newRoute(g); shout(g, '!'); }
 }
+function camPic(c) { // a bullet camera seen from above, lens to the right
+  bit(c, 'rgba(0,0,0,.35)', -7, -3, 19, 9); c.fillStyle = lg(c, 0, -4.4, 0, 4.4, '#b4b9be', '#878d94', '#4b5057'); c.fillRect(-7, -4.4, 16, 8.8); bit(c, '#d0d4d8', -8, -5.2, 18.6, 1.6); bit(c, 'rgba(0,0,0,.35)', -8, -3.6, 18.6, .6); bit(c, '#6b7178', -7, -4.4, 1.4, 8.8);
+  bit(c, '#17191d', 9, -3.8, 2.6, 7.6); oval(c, '#0a0b0d', 11.6, 0, 1, 2.8); oval(c, '#3b5560', 11.8, -.8, .5, 1); bit(c, 'rgba(0,0,0,.4)', 2, -3, .5, 7); wear(c, -6, -3, 14, 6, 3, 4, .3);
+}
 function drawCams(t) { // light cones on the floor and the camera on its wall
   const c = ctx; if (!G.cams) return;
   for (const m of G.cams) {
-    if (!onScreen(m.x, m.y, CAM.range)) continue; const off = G.blackT > 0, hot = m.cd > 0, col = hot ? '255,70,70' : m.sus > 0 ? '255,190,60' : '80,230,255';
+    if (!onScreen(m.x, m.y, CAM.range)) continue; const off = G.blackT > 0, hot = m.cd > 0, col = hot ? '255,70,60' : m.sus > 0 ? '255,182,70' : '96,206,232';
     if (!off) {
       c.save(); c.beginPath(); c.moveTo(m.x, m.y); for (let i = 0; i <= 10; i++) { const a = m.a - CAM.half + CAM.half * 2 * i / 10, d = castRay(m.x, m.y, a, CAM.range); c.lineTo(m.x + Math.cos(a) * d, m.y + Math.sin(a) * d); } c.closePath();
-      const g = c.createRadialGradient(m.x, m.y, 4, m.x, m.y, CAM.range), k = hot ? .16 : .3 + m.sus * .2; g.addColorStop(0, `rgba(${col},${k + .12})`); g.addColorStop(1, `rgba(${col},${k * .4})`); c.fillStyle = g; c.fill(); c.strokeStyle = `rgba(${col},.75)`; c.lineWidth = 1.3; c.setLineDash([5, 4]); c.stroke(); c.restore();
+      const g = c.createRadialGradient(m.x, m.y, 4, m.x, m.y, CAM.range), k = hot ? .16 : .26 + m.sus * .2; g.addColorStop(0, `rgba(${col},${k + .12})`); g.addColorStop(1, `rgba(${col},${k * .4})`); c.fillStyle = g; c.fill(); c.strokeStyle = `rgba(${col},.6)`; c.lineWidth = 1; c.stroke(); c.restore();
     }
-    c.save(); c.translate(m.x, m.y - 12); c.lineJoin = 'round'; rr(c, -5, -9, 10, 7, 2); fs(c, '#56607a', OL, 1.6); c.rotate(m.a); rr(c, -7, -5, 17, 10, 2.5); fs(c, '#e8edf5', OL, 1.8); c.fillStyle = '#ffffff90'; c.fillRect(-5, -3.6, 12, 1.6); rr(c, 9, -3.6, 4, 7.2, 1); fs(c, '#1d2333', OL, 1.4); circ(c, -3.4, 1, 1.7); c.fillStyle = off ? '#444' : hot || Math.sin(t * 6) > 0 ? '#ff3b4f' : '#7a1522'; c.fill(); c.restore();
+    c.save(); c.translate(m.x, m.y - 12); stamp(c, 'camArm', 14, 20, q => { bit(q, 'rgba(0,0,0,.35)', -4, -7.4, 9.4, 7); bit(q, '#474c54', -4.6, -8, 9.2, 6.6); bit(q, '#8a9199', -4.6, -8, 9.2, .7); for (const x of [-3.4, 3.4]) oval(q, '#1a1c20', x, -4.8, .6); bit(q, '#30343a', -1.4, -4, 2.8, 5); });
+    c.rotate(m.a); stamp(c, 'cam', 30, 18, camPic); bit(c, off ? '#33363c' : hot || Math.sin(t * 6) > 0 ? '#ff4438' : '#5e1a18', -4, 1.4, 1.7, 1.7); c.restore();
   }
 }
 function alarmHud() { // three small bars next to the candy counter
