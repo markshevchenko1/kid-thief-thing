@@ -123,12 +123,11 @@ function storyFailNow(o) {
 function storyGum() {
   if (!G || G.story == null || !CHAPTERS[G.story].gum || G.cops.some(c => c.gum)) return;
   const c = [...G.cops].reverse().find(c => c.type === 'police'); if (!c) return;
-  c.gum = true; c.look = Object.assign({}, GUM_LOOK); c.trait = 'normal'; c.say = { txt: pick(["Detective Gumdrop, on the case!", 'I ALWAYS find my sweets.', 'Pink hat, sharp eyes.']), t: 2.6 };
+  c.gum = true; c.look = Object.assign({}, GUM_LOOK); c.trait = 'normal'; c.say = { txt: pick(['Gumdrop. I am on site.', 'I know this work. I know who it is.', 'You again.']), t: 2.6 };
 }
 function drawGumTag(c) {
   if (!c.gum || c.enterDelay > 0) return;
-  const x = c.x, y = c.y + 14; ctx.save(); ctx.font = '700 9px Rubik'; const t = 'DET. GUMDROP', w = ctx.measureText(t).width + 10;
-  rr(ctx, x - w / 2, y, w, 13, 6); fs(ctx, '#ff6fae', '#000', 1.5); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y + 6.8); ctx.restore();
+  drawTag(ctx, c.x, c.y + 20, 'DET. GUMDROP', TAG_RED, 10);
 }
 
 // ----- comic cutscene player -----

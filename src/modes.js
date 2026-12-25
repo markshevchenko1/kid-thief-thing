@@ -178,7 +178,7 @@ function modeSetup() {
   if (M.id === 'duel') {
     G.policeIn = true; S.hunch = 6;
     const c = mkCop('police', G.door.x, G.door.y); c.gum = true; c.trait = 'normal'; c.look = Object.assign({}, GUM_LOOK); c.enterDelay = 1.2;
-    c.say = { txt: pick(['Detective Gumdrop. This time it\'s personal.', 'I know your tricks, thief.', 'Ready or not, here I come!']), t: 3 };
+    c.say = { txt: pick(['I know you are in here.', 'I know how you work.', 'You picked the wrong night.']), t: 3 };
     G.cops.push(c); newRoute(c);
   }
 }
@@ -190,17 +190,17 @@ function modeDarkness() {
 }
 function modeUpdate(dt) {
   const M = G.mode, S = G.ms, p = G.p; if (G.over) return;
-  if (M.id === 'ghost' && G.stat.chased > 0) return modeLose('A cop spotted you!');
-  if (M.id === 'speed') { S.clock -= dt; if (S.clock <= 0) { S.clock = 0; return modeLose('Time ran out!'); } }
+  if (M.id === 'ghost' && G.stat.chased > 0) return modeLose('A cop saw you.');
+  if (M.id === 'speed') { S.clock -= dt; if (S.clock <= 0) { S.clock = 0; return modeLose('Out of time.'); } }
   if (M.obj) { const o = OBJ[M.obj]; if (o.fail && o.fail(G)) return modeLose('Job failed: ' + o.txt); }
   if (M.id === 'duel') duelUpdate(dt);
 }
 function modeSteal(k) {
   const S = G.ms, M = G.mode;
-  if (M.id === 'speed') { S.clock += 5; popTxt({ x: G.p.x, y: G.p.y - 90, txt: '+5s', col: '#7dff8a', life: 1.1, big: 1 }); }
-  if (M.id === 'hot' && k.giant) { S.carry = true; HUD.banner('GIANT CANDY! TOO BIG TO HIDE', 2.4); }
+  if (M.id === 'speed') { S.clock += 5; popTxt({ x: G.p.x, y: G.p.y - 90, txt: '+5s', col: TAG_OK, life: 1.1, big: 1 }); }
+  if (M.id === 'hot' && k.giant) { S.carry = true; HUD.banner('TOO BIG TO HIDE WITH', 2.4); }
 }
-function modeLose(why) { if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why; G.cause = 'mode'; SFX.busted(); G.shake = .4; HUD.banner('FAILED!', 3); }
+function modeLose(why) { if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why; G.cause = 'mode'; SFX.busted(); G.shake = .4; HUD.banner('FAILED', 3); }
 // giant candy over your head while you carry it
 function modeWorld() {
   if (!G.ms || !G.ms.carry || G.over === 'win') return; const p = G.p, t = G.t;
@@ -246,11 +246,11 @@ function duelRoute(c) {
 function duelUpdate(dt) {
   const S = G.ms, p = G.p, gum = G.cops.find(c => c.gum);
   if (p.hidden && S.lastHide !== p.hidden.h) { S.lastHide = p.hidden.h; const m = duelMem(), k = p.hidden.h.ty * MW + p.hidden.h.tx; m[k] = (m[k] || 0) + 1;
-    if (m[k] === 3) popTxt({ x: p.x, y: p.y - 86, txt: 'GUMDROP LEARNED THIS SPOT!', col: '#ff6fae', life: 1.8, big: 1 }); }
+    if (m[k] === 3) popTxt({ x: p.x, y: p.y - 86, txt: 'HE KNOWS THIS SPOT NOW', col: TAG_RED, life: 1.8, big: 1 }); }
   if (!p.hidden) S.lastHide = null;
   if (!gum || gum.enterDelay > 0) return;
-  if (gum.state !== 'chase' && gum.stun <= 0) { S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(9, 14); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(['I have a hunch...', 'My gut says... over there.', 'I can smell candy.', 'You can\'t hide forever!']), t: 2.4 }; } }
-  if (p.hidden && gum.stun <= 0 && dist(gum.x, gum.y, p.x, p.y) < 42 && duelKnows(p.hidden.h)) { gum.say = { txt: 'Your favourite spot. I KNEW it!', t: 2.6 }; busted('Gumdrop knew your favourite hiding spot!'); }
+  if (gum.state !== 'chase' && gum.stun <= 0) { S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(9, 14); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(['Over there. I know it.', 'They always go this way.', 'You are close.', 'I can wait all night.']), t: 2.4 }; } }
+  if (p.hidden && gum.stun <= 0 && dist(gum.x, gum.y, p.x, p.y) < 42 && duelKnows(p.hidden.h)) { gum.say = { txt: 'Same spot again. I knew it.', t: 2.6 }; busted('The detective knew your hiding spot.'); }
 }
 function modeTick(el) {
   const M = G.mode, S = G.ms || {}, def = MODE_BY[M.id];

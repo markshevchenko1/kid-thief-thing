@@ -1,12 +1,12 @@
 // ===== MAP PRANKS: one big thing to set off on every map, once per heist (not in the tutorial) =====
 // noise = every cop who isn't chasing you goes to look, and kids are too distracted to tattle. spill = cops slip. dark = the power goes out.
 const PRANKS = {
-  park: { k: 'spill', btn: 'BURST', name: 'SPRINKLER PIPE', pop: 'SPLASH!', col: '#6cc8f5' }, school: { k: 'noise', btn: 'RING', name: 'SCHOOL BELL', pop: 'RIIIING!', art: 'bell' },
-  pool: { k: 'noise', btn: 'SOUND', name: 'LIFEGUARD HORN', pop: 'HOOOONK!', art: 'horn' }, mall: { k: 'dark', btn: 'CUT', name: 'FUSE BOX', pop: 'LIGHTS OUT!' },
-  market: { k: 'spill', btn: 'BURST', name: 'MILK PIPE', pop: 'SPLOSH!', col: '#f4f6fb' }, library: { k: 'noise', btn: 'PULL', name: 'FIRE ALARM', pop: 'WEEE-OOO!', art: 'alarm' },
-  office: { k: 'dark', btn: 'CUT', name: 'FUSE BOX', pop: 'LIGHTS OUT!' }, cinema: { k: 'spill', btn: 'JAM', name: 'POPCORN MACHINE', pop: 'POP POP POP!', col: '#ffe08a', art: 'corn' },
-  station: { k: 'noise', btn: 'SPEAK', name: 'STATION SPEAKER', pop: 'BING BONG!', art: 'horn' }, museum: { k: 'noise', btn: 'PULL', name: 'DISPLAY ALARM', pop: 'WEEE-OOO!', art: 'alarm' },
-  fair: { k: 'dark', btn: 'CUT', name: 'GENERATOR', pop: 'LIGHTS OUT!' }, airport: { k: 'noise', btn: 'PULL', name: 'BAGGAGE ALARM', pop: 'WEEE-OOO!', art: 'alarm' },
+  park: { k: 'spill', btn: 'BURST', name: 'SPRINKLER PIPE', pop: 'PIPE IS OPEN', col: '#6cc8f5' }, school: { k: 'noise', btn: 'RING', name: 'SCHOOL BELL', pop: 'BELL IS ON', art: 'bell' },
+  pool: { k: 'noise', btn: 'SOUND', name: 'LIFEGUARD HORN', pop: 'HORN IS ON', art: 'horn' }, mall: { k: 'dark', btn: 'CUT', name: 'FUSE BOX', pop: 'POWER IS OUT' },
+  market: { k: 'spill', btn: 'BURST', name: 'MILK PIPE', pop: 'PIPE IS OPEN', col: '#f4f6fb' }, library: { k: 'noise', btn: 'PULL', name: 'FIRE ALARM', pop: 'ALARM IS ON', art: 'alarm' },
+  office: { k: 'dark', btn: 'CUT', name: 'FUSE BOX', pop: 'POWER IS OUT' }, cinema: { k: 'spill', btn: 'JAM', name: 'POPCORN MACHINE', pop: 'MACHINE JAMMED', col: '#ffe08a', art: 'corn' },
+  station: { k: 'noise', btn: 'SPEAK', name: 'STATION SPEAKER', pop: 'SPEAKER IS ON', art: 'horn' }, museum: { k: 'noise', btn: 'PULL', name: 'DISPLAY ALARM', pop: 'ALARM IS ON', art: 'alarm' },
+  fair: { k: 'dark', btn: 'CUT', name: 'GENERATOR', pop: 'POWER IS OUT' }, airport: { k: 'noise', btn: 'PULL', name: 'BAGGAGE ALARM', pop: 'ALARM IS ON', art: 'alarm' },
 };
 const PRANK_FUSE = { noise: 2.2, spill: .8, dark: .7 }, NOISE_T = 5, SPILL_T = 14, DARK_T = 7;
 function prankSetup() {
@@ -23,28 +23,28 @@ function prankSetup() {
 }
 const nearPrank = () => { const P = G.prank, p = G.p; return P && P.st === 'ready' && !p.hidden && !p.crawl && dist(p.x, p.y, P.x, P.y) < 46 ? P : null; };
 function usePrank() {
-  const P = nearPrank(); if (!P || G.over) return false; P.st = 'fuse'; P.t = PRANK_FUSE[P.D.k]; SFX.tone(300, .08, 'square', .07); SFX.tone(180, .12, 'square', .06, 0, .07); G.shake = Math.max(G.shake, .1); return true;
+  const P = nearPrank(); if (!P || G.over) return false; P.st = 'fuse'; P.t = PRANK_FUSE[P.D.k]; SFX.clunk(); G.shake = Math.max(G.shake, .1); return true;
 }
 function prankUpdate(dt) {
   const P = G.prank, p = G.p; G.noiseT = Math.max(0, G.noiseT - dt); if (!P || G.over) return;
-  if (!SAVE.prankTip && P.st === 'ready' && G.alertT <= 0 && HUD.bT <= 0 && dist(p.x, p.y, P.x, P.y) < 90) { SAVE.prankTip = true; persist(); HUD.banner(`${P.D.name}|tap the orange button to set it off, once per heist`, 3.2, true); }
-  if (P.st === 'fuse') { const was = P.t; P.t -= dt; if (P.D.k === 'noise' && Math.ceil(P.t * 3) !== Math.ceil(was * 3)) SFX.tone(900, .03, 'square', .04); if (P.t <= 0) prankGo(P); return; }
+  if (!SAVE.prankTip && P.st === 'ready' && G.alertT <= 0 && HUD.bT <= 0 && dist(p.x, p.y, P.x, P.y) < 90) { SAVE.prankTip = true; persist(); HUD.banner(`${P.D.name}|the orange button sets it off, once per job`, 3.2, true); }
+  if (P.st === 'fuse') { const was = P.t; P.t -= dt; if (P.D.k === 'noise' && Math.ceil(P.t * 3) !== Math.ceil(was * 3)) SFX.dial(); if (P.t <= 0) prankGo(P); return; }
   if (P.st !== 'on') return; P.t -= dt; if (P.t <= 0) { P.st = 'done'; return; }
-  if (P.D.k === 'noise' && Math.floor(P.t * 4) !== Math.floor((P.t + dt) * 4)) { const hi = Math.floor(P.t * 4) % 2; P.D.art === 'horn' ? SFX.tone(hi ? 392 : 330, .22, 'sawtooth', .04) : P.D.art === 'bell' ? SFX.tone(hi ? 2100 : 1900, .2, 'triangle', .06) : SFX.tone(hi ? 980 : 740, .22, 'square', .04); }
+  if (P.D.k === 'noise' && Math.floor(P.t * 4) !== Math.floor((P.t + dt) * 4)) { const hi = Math.floor(P.t * 4) % 2; SFX.ring(P.D.art, hi); }
   if (P.D.k === 'spill') {
     const wet = (x, y) => P.blobs.some(b => dist(b.x, b.y, x, y) < b.r);
-    for (const c of G.cops) { c.slipCd = Math.max(0, (c.slipCd || 0) - dt); if (c.stun <= 0 && c.slipCd <= 0 && !(c.enterDelay > 0) && c.moving && wet(c.x, c.y)) { c.stun = 2; c.stunK = 'peel'; c.slipCd = 4.5; SFX.slip(); popTxt({ x: c.x, y: c.y - 46, txt: 'WHOOPS!', col: '#fff', life: 1 }); } }
+    for (const c of G.cops) { c.slipCd = Math.max(0, (c.slipCd || 0) - dt); if (c.stun <= 0 && c.slipCd <= 0 && !(c.enterDelay > 0) && c.moving && wet(c.x, c.y)) { c.stun = 2; c.stunK = 'peel'; c.slipCd = 4.5; SFX.slip(); } }
     const d = G.dog; if (d && d.stun <= 0 && !(d.wait > 0) && !d.slipped && wet(d.x, d.y)) { d.slipped = true; dogStun(d, 'peel', 2.2); SFX.slip(); }
   }
 }
 function prankGo(P) {
-  const k = P.D.k; P.st = 'on'; popTxt({ x: P.x, y: P.wy - 14, txt: P.D.pop, col: '#ffb347', life: 1.3, big: 1 }); G.shake = Math.max(G.shake, .25);
-  if (k === 'dark') { P.t = DARK_T; G.blackT = DARK_T; G.flash = Math.max(G.flash, .3); SFX.tone(120, .5, 'sawtooth', .08, -70); SFX.noise(.25, .12); for (let i = 0; i < 16; i++) G.parts.push({ x: P.wx, y: P.wy, vx: rnd(-120, 120), vy: rnd(-90, 60), g: 260, life: rnd(.3, .7), max: .7, col: '#ffe27a', s: rnd(2, 3.4), k: 'dot' }); return; }
+  const k = P.D.k; P.st = 'on'; popTxt({ x: P.x, y: P.wy - 14, txt: P.D.pop, col: TAG_AMBER, life: 1.3, big: 1 }); G.shake = Math.max(G.shake, .25);
+  if (k === 'dark') { P.t = DARK_T; G.blackT = DARK_T; G.flash = Math.max(G.flash, .14); SFX.power(); for (let i = 0; i < 16; i++) G.parts.push({ x: P.wx, y: P.wy, vx: rnd(-120, 120), vy: rnd(-90, 60), g: 260, life: rnd(.3, .7), max: .7, col: '#ffe27a', s: rnd(2, 3.4), k: 'dot' }); return; }
   if (k === 'noise') {
     P.t = G.noiseT = NOISE_T; for (const c of G.cops) if (c.state !== 'chase' && c.state !== 'seal' && c.stun <= 0 && !(c.enterDelay > 0)) { investigate(c, P.x, P.y); shout(c, '?'); }
     for (const f of G.folk || []) { f.stare = 2; f.face = Math.atan2(P.y - f.y, P.x - f.x); } return;
   }
-  P.t = SPILL_T; SFX.noise(.5, .14); burst(P.x, P.y, P.D.col, 26); // the puddle only covers floor that the spill can really reach
+  P.t = SPILL_T; SFX.splash(); burst(P.x, P.y, P.D.col, 26); // the puddle only covers floor that the spill can really reach
   for (let i = 0; i < 200 && P.blobs.length < 26; i++) { const a = Math.random() * 6.283, d = i ? Math.sqrt(Math.random()) * 92 : 0, x = P.x + Math.cos(a) * d, y = P.y + 26 + Math.sin(a) * d * .8, r = rnd(12, 19); if ([[0, 0], [r, 0], [-r, 0], [0, r * .7], [0, -r * .7]].every(([u, v]) => !solidPx(x + u, y + v)) && los(P.x, P.y, x, y)) P.blobs.push({ x, y, r, s: Math.random() }); }
 }
 function prankDraw(t) {
@@ -59,7 +59,7 @@ function prankDraw(t) {
   c.save(); c.translate(P.wx + (P.st === 'fuse' || (on && D.k === 'noise') ? Math.sin(t * 70) * 1.2 : 0), P.wy); c.lineJoin = 'round';
   if (art === 'bell') { rr(c, -10, -12, 20, 6, 2); fs(c, '#566', OL, 1.6); circ(c, 0, 1, 10.5); fs(c, '#d8343f', OL, 2.2); circ(c, 0, 1, 3); fs(c, '#ffd9a0', OL, 1.4); c.fillStyle = '#ffffff70'; ell(c, -4, -4, 3.4, 2); c.fill(); }
   else if (art === 'horn') { c.beginPath(); c.moveTo(-10, -4); c.lineTo(-3, -4); c.lineTo(10, -11); c.lineTo(10, 11); c.lineTo(-3, 4); c.lineTo(-10, 4); c.closePath(); fs(c, '#cfd5df', OL, 2.2); c.fillStyle = '#2a2f3d'; ell(c, 10, 0, 2.6, 9); c.fill(); }
-  else if (art === 'alarm') { rr(c, -11, -11, 22, 22, 3); fs(c, '#d8343f', OL, 2.2); c.fillStyle = '#fff'; c.fillRect(-7, 3, 14, 4); rr(c, -4, -8, 8, 9, 2); fs(c, on && Math.sin(t * 22) > 0 ? '#fff6b0' : '#8f1a24', OL, 1.4); }
+  else if (art === 'alarm') { rr(c, -11, -11, 22, 22, 3); fs(c, '#d8343f', OL, 2.2); c.fillStyle = '#fff'; c.fillRect(-7, 3, 14, 4); rr(c, -4, -8, 8, 9, 2); fs(c, on && Math.sin(t * 13) > 0 ? '#fff6b0' : '#8f1a24', OL, 1.4); }
   else if (art === 'corn') { rr(c, -12, -15, 24, 29, 3); fs(c, '#d8343f', OL, 2.2); c.fillStyle = '#bfe6ff'; c.fillRect(-9, -10, 18, 13); c.fillStyle = '#ffe9a8'; for (let i = 0; i < 9; i++) { circ(c, -7 + (i % 5) * 3.6, 1 - Math.floor(i / 5) * 3.4 - (on || P.st === 'fuse' ? Math.abs(Math.sin(t * 14 + i)) * 7 : 0), 2.2); c.fill(); } c.fillStyle = '#fff'; c.fillRect(-9, 6, 18, 4); }
   else if (art === 'fuse') { rr(c, -11, -13, 22, 27, 2.5); fs(c, P.st === 'ready' ? '#707b8f' : '#3d4351', OL, 2.2); c.beginPath(); c.moveTo(2, -9); c.lineTo(-5, 2); c.lineTo(0, 2); c.lineTo(-2, 10); c.lineTo(6, -2); c.lineTo(1, -2); c.closePath(); fs(c, ready ? '#ffd21f' : '#777', OL, 1.3); }
   else { c.fillStyle = OL; c.fillRect(-15, -5, 30, 10); c.fillStyle = '#8f9bb0'; c.fillRect(-13, -3, 26, 6); circ(c, 0, 0, 8); fs(c, '#d8343f', OL, 2); c.save(); c.rotate(ready ? 0 : t * 6 * (P.st === 'fuse')); c.strokeStyle = OL; c.lineWidth = 2; c.beginPath(); c.moveTo(-6, 0); c.lineTo(6, 0); c.moveTo(0, -6); c.lineTo(0, 6); c.stroke(); c.restore(); }

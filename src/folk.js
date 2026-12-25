@@ -145,7 +145,7 @@ const DROPS = { bag: 1, bags: 1, case: 1, coffee: 1, coffees: 1, drink: 1, popco
 function folkGasp(f, o) { // jump back, arms up, and maybe drop whatever they were holding. They still never tell on you
   const d = dist(f.x, f.y, o.x, o.y) || 1; f.jx = (f.x - o.x) / d; f.jy = (f.y - o.y) / d; f.gaspT = .75; f.path = [];
   if (!f.gaspLook) f.gaspLook = Object.assign({}, f.look, { cheer: true, gasp: true });
-  if (dist(o.x, o.y, G.p.x, G.p.y) < 1 || Math.random() < .6) SFX.tone(rnd(520, 760), .12, 'triangle', .04, 260);
+  if (dist(o.x, o.y, G.p.x, G.p.y) < 1 || Math.random() < .6) SFX.gasp();
   if (f.hold && DROPS[f.hold] && Math.random() < .5) { f.drop = { k: f.hold, x: f.x + (Math.cos(f.face) < 0 ? -11 : 11), y: f.y + 3 }; f.dropT = 1.4; f.hold = null; }
 }
 function drawDrops() { // things people dropped, lying on the floor
