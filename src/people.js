@@ -97,7 +97,7 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
     const f = o.sack === true ? .55 : o.sack, m = P(-1.5, -B.sd * big - 2.6 - f * 1.2, sh - 9), a = 7.4 + f * 2.2, hw = Math.hypot(a * rx, (3.4 + f * 1.6) * fx) + .6, hh = 3.7 + f * 1.9, col = o.sackC || '#23262b';
     c.save(); c.translate(m[0], m[1]); c.rotate(-.16 * (rx || 1) + st * .03); rr(c, -hw, -hh, hw * 2, hh * 2, hh * .8); fs(c, lg(c, 0, -hh, 0, hh, shd(col, .26), col, shd(col, -.45)), INK, lw);
     c.strokeStyle = shd(col, -.5); c.lineWidth = .7; for (const q of [-.55, .55]) { c.beginPath(); c.moveTo(hw * q, -hh); c.quadraticCurveTo(hw * q * 1.12, 0, hw * q, hh); c.stroke(); } c.strokeStyle = '#8b8f98'; c.lineWidth = .5; c.beginPath(); c.moveTo(-hw * .8, -hh * .5); c.lineTo(hw * .8, -hh * .5); c.stroke();
-    if (f > .3 && hw > 4) for (let i = 0; i < 3; i++) { c.save(); c.translate(-2.4 + i * 2.2, -hh + .2); c.rotate((i - 1) * .3); c.fillStyle = i % 2 ? '#7fa57a' : '#96b98c'; c.fillRect(-1.1, -1.8, 2.2, 2.6); c.restore(); } // notes sticking out
+    if (f > .3 && hw > 4 && o.cash !== false) for (let i = 0; i < 3; i++) { c.save(); c.translate(-2.4 + i * 2.2, -hh + .2); c.rotate((i - 1) * .3); c.fillStyle = i % 2 ? '#7fa57a' : '#96b98c'; c.fillRect(-1.1, -1.8, 2.2, 2.6); c.restore(); } // notes sticking out
     c.restore();
   };
   const pony = o.hs === 'pony' || o.hs === 'twin' || o.hs === 'pig';
