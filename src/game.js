@@ -815,9 +815,10 @@ const CONE_COL = { bsearch: [255, 190, 70], patrol: [255, 236, 120], invest: [25
 function render() {
   const p = G.p; let [cx, cy] = cam(); let ZB = ZOOM;
   if (G.intro && G.intro.mode === 'plan') {
-    const zf = Math.min(VW / (MW * TILE + 60), (VH - 90) / (MH * TILE + 60)), k = easeInOut(clamp((G.intro.t - 2.1) / 1.1, 0, 1));
-    ZB = zf + (ZOOM - zf) * k; cx = MW * TILE / 2 + (cx - MW * TILE / 2) * k; cy = MH * TILE / 2 + 20 / zf * (1 - k) + (cy - MH * TILE / 2) * k;
+    const zf = Math.min(VW / (MW * TILE + 60), (VH - 170) / (MH * TILE + 20)), k = easeInOut(clamp((G.intro.t - 2.1) / 1.1, 0, 1));
+    ZB = zf + (ZOOM - zf) * k; cx = MW * TILE / 2 + (cx - MW * TILE / 2) * k; cy = MH * TILE / 2 - 20 / zf * (1 - k) + (cy - MH * TILE / 2) * k;
   }
+  if (G.over === 'caught') { const k = easeOut(clamp(G.overT / .9, 0, 1)); ZB *= 1 + .22 * k; cx += (p.x - cx) * k; cy += (p.y - 30 - cy) * k; }
   G.camInfo = [cx, cy, ZB * (1 + .045 * (G.punch || 0))];
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = G.th.out; ctx.fillRect(0, 0, VW, VH);
@@ -876,7 +877,7 @@ function render() {
   if (p.crawl && p.crawl.phase === 'in' && G.over !== 'win') ents.push({ y: p.y, f: () => drawClimb(p, t) });
   const EI = G.intro && G.intro.mode === 'enter' ? G.intro : null;
   if (EI && EI.kind !== 'van') ents.push({ y: EI.at[1], f: () => drawEmerge(EI, t) });
-  if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); swimDraw(p, () => drawPerson(ctx, p.disg || G.ch.look, p.x, p.y - hop(p), t, p.face, p.disg ? 1.08 : 1.12, p.moving)); ctx.restore(); } });
+  if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look; swimDraw(p, () => drawPerson(ctx, up ? posed(lk, 'cheer') : lk, p.x, p.y - hop(p), up ? 0 : t, up ? Math.PI / 2 : p.face, p.disg ? 1.08 : 1.12, p.moving && !up)); ctx.restore(); } });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   if (G.mode) modeWorld();
   FX.frame(); // night falls over the world, under speech bubbles / UI text
@@ -911,12 +912,17 @@ function render() {
   if (PT.down && PT.drag) { ctx.save(); ctx.globalAlpha = .55; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; circ(ctx, PT.sx, PT.sy, 54); ctx.stroke(); ctx.fillStyle = '#0004'; ctx.fill(); const dx = PT.x - PT.sx, dy = PT.y - PT.sy, L = Math.hypot(dx, dy) || 1, r = Math.min(L, 54); ctx.globalAlpha = .85; circ(ctx, PT.sx + dx / L * r, PT.sy + dy / L * r, 22); fs(ctx, '#e3001b', '#fff', 3); ctx.restore(); }
   if (G.blackT > 0) { ctx.fillStyle = `rgba(10,0,30,${Math.min(.45, G.blackT * .3)})`; ctx.fillRect(0, 0, VW, VH); }
   if (G.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${G.flash})`; ctx.fillRect(0, 0, VW, VH); }
-  if (G.over === 'caught') { ctx.fillStyle = `rgba(0,0,0,${Math.min(.6, G.overT * .6)})`; ctx.fillRect(0, 0, VW, VH); }
+  if (G.over === 'caught') drawCaught(cx, cy);
   if (G.tut && !G.intro) tutDraw(cx, cy, t);
   if (G.intro && G.intro.mode === 'plan') drawPlanTitle(G.intro.t); else if (G.intro) drawIntro(G.intro);
   drawMini(); HUD.spot();
 }
 const easeOut = x => 1 - (1 - x) ** 3;
+function drawCaught(cx, cy) { // the shot closes on you while police light turns over it
+  const c = ctx, W = VW, H = VH, t = G.overT, k = easeOut(clamp(t / .8, 0, 1)), Z = G.camInfo[2], x = (G.p.x - cx) * Z + W / 2, y = (G.p.y - 32 - cy) * Z + H / 2, R = Math.max(W, H);
+  const A = Math.min(.42, t * .9); softGlow(c, 0, H * .3, R * .62, P_RED, A * beacon(t, 1)); softGlow(c, W, H * .3, R * .62, P_BLUE, A * beacon(t, 2.6));
+  const S = R * (2.6 - 1.1 * k); c.save(); c.globalAlpha = k; c.drawImage(FX.vig, x - S / 2, y - S / 2, S, S); c.fillStyle = '#000'; c.fillRect(0, 0, W, Math.max(0, y - S / 2 + 1)); c.fillRect(0, y + S / 2 - 1, W, Math.max(0, H - y - S / 2 + 1)); c.restore(); letterbox(c, W, H, k * 1.3); cutBlack(c, W, H, (t - 1.02) * 3.6);
+}
 function drawCone(c) { // the edge of a torch beam. The light itself is cut out of the dark in fx.js
   if (c.stun > 0 || c.blind > 0 || !onScreen(c.x, c.y, G.cop.viewR)) return;
   const b = torchBeam(c, 26), col = CONE_COL[c.decoy ? 'chase' : c.state] || CONE_COL.patrol, al = c.state === 'chase' ? .3 : (G.policeIn || G.exposed) ? .2 : .13;
@@ -1111,45 +1117,47 @@ function tutDraw(cx, cy, t) {
 }
 
 // ===== LEVEL INTROS =====
+const CLOCK = ['20:12', '20:47', '21:05', '21:40', '22:15', '22:31', '23:08', '21:55', '05:11', '23:26', '22:04', '04:20'];
+function drawArrival(t, k, how) { // letterbox, the place, and one typed line about how you got in
+  const W = VW, H = VH, bh = H * .09 * k, s = Math.min(46, W / 11), y = H - bh - s * .75 - 34; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+  ctx.save(); ctx.globalAlpha = k; ctx.save(); ctx.translate(0, H - bh); ctx.scale(1, -1); fadeTop(ctx, W, s * 3.4, k * .8); ctx.restore(); const nm = G.map.name.toUpperCase();
+  filmTitle(ctx, nm, 26, y, fitTitle(nm, W - 30, s), t - .1, { align: 0 }); typeLine(ctx, `${CLOCK[G.mi] || '20:00'}. ${how}`, 26, y + s * .72 + 20, Math.min(19, W / 23), t - .35, { cps: 34, a: k }); ctx.restore();
+}
 function drawIntro(I) {
-  const W = VW, H = VH, t = I.t, ch = G.ch;
-  if (I.mode === 'enter') { // thin letterbox + caption while you arrive
-    const k = Math.min(1, t * 3, Math.max(0, (I.dur - t) * 3)), bh = H * .09 * k; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
-    ctx.save(); ctx.globalAlpha = k; ctx.textAlign = 'left'; ctx.font = `${Math.round(Math.min(40, W / 15))}px Anton`; ctx.fillStyle = '#ffd21f'; ctx.fillText(ch.name.toUpperCase(), 24, H - bh - 40);
-    ctx.font = `700 ${Math.round(Math.min(17, W / 26))}px Rubik`; ctx.fillStyle = '#fff'; ctx.fillText(I.kind === 'van' ? `gets dropped off at ${G.map.name}` : I.kind === 'hole' ? `climbs out of the manhole at ${G.map.name}` : `crawls out of a vent in ${G.map.name}`, 26, H - bh - 14); ctx.restore();
-    return;
+  const W = VW, H = VH, t = I.t;
+  if (I.mode === 'enter') return drawArrival(t, Math.min(1, t * 3, Math.max(0, (I.dur - t) * 3)), I.kind === 'van' ? 'Dropped by the van.' : I.kind === 'hole' ? 'Up through the manhole.' : 'In through the vents.');
+  if (I.mode === 'walk') return drawArrival(t, Math.min(1, t * 2.5), 'On foot. Nobody has looked up yet.');
+  if (t < 1.85) drawStandoff(t, t > 1.55 ? Math.max(0, 1 - (t - 1.55) / .3) : 1);
+  if (t > 1.6) { // the count: a thin number, a ring that runs out, bars that open on GO
+    const c = ctx, q = t - 1.7, n = 3 - Math.floor(q), f = ((q % 1) + 1) % 1, k = clamp(Math.min((t - 1.6) * 5, (4.7 - t) * 3.4), 0, 1), bh = H * .1 * k; c.fillStyle = '#000'; c.fillRect(0, 0, W, bh); c.fillRect(0, H - bh, W, bh);
+    if (q > 0 && n >= 1) { const s = Math.min(150, H * .2, W * .3), a = clamp(Math.min(f * 9, (1 - f) * 7), 0, 1), z = 1.12 - .12 * easeOut(Math.min(1, f * 3)); c.save(); c.translate(W / 2, H / 2); c.globalAlpha = .62; c.fillStyle = '#05070c'; circ(c, 0, 0, s * .8); c.fill(); c.globalAlpha = 1; c.lineWidth = 2; c.strokeStyle = 'rgba(236,234,228,.22)'; circ(c, 0, 0, s * .8); c.stroke(); c.lineWidth = 4; c.strokeStyle = '#b3141f'; c.beginPath(); c.arc(0, 0, s * .8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - f)); c.stroke();
+      c.scale(z, z); c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `500 ${Math.round(s)}px Oswald`; c.fillStyle = '#eceae4'; c.fillText(n, 0, s * .05); c.restore(); }
   }
-  if (I.mode === 'walk') { // cinematic letterbox + caption
-    const k = Math.min(1, t * 2.5), bh = H * .12 * k; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
-    ctx.save(); ctx.globalAlpha = Math.min(1, t * 1.5); ctx.textAlign = 'left'; ctx.font = `${Math.round(Math.min(46, W / 14))}px Anton`; ctx.fillStyle = '#ffd21f'; ctx.fillText(ch.name.toUpperCase(), 24, H - bh - 46);
-    ctx.font = `700 ${Math.round(Math.min(18, W / 26))}px Rubik`; ctx.fillStyle = '#fff'; ctx.fillText(`arrives at ${G.map.name}`, 26, H - bh - 18); ctx.restore();
-    return;
-  }
-  // VS splash
-  const fade = t > 1.55 ? Math.max(0, 1 - (t - 1.55) * 4) : 1;
-  if (fade > 0) {
-    ctx.save(); ctx.globalAlpha = fade;
-    ctx.fillStyle = 'rgba(3,4,12,.82)'; ctx.fillRect(0, 0, W, H);
-    const sl = easeOut(Math.min(1, t * 2.2));
-    // diagonal colour band
-    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-.18); ctx.fillStyle = '#c8102e'; ctx.fillRect(-W, -H * .2, W * 2 * sl, H * .4); ctx.fillStyle = '#ffd21f'; ctx.fillRect(-W, H * .2, W * 2 * sl, 8); ctx.fillRect(-W, -H * .2 - 8, W * 2 * sl, 8);
-    for (let i = 0; i < 14; i++) { ctx.fillStyle = '#ffffff10'; ctx.fillRect(-W + ((t * 900 + i * 180) % (W * 2)), -H * .2, 60, H * .4); }
-    ctx.restore();
-    // character slides in from the left
-    const S = Math.min(W, H) / 80, cxp = -W * .3 + (W * .3 + W * .28) * sl;
-    ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 0; drawPerson(ctx, ch.look, cxp, H * .5 + 26 * S * .9, t, Math.PI / 2 + .4, S * 1.1, false); ctx.restore();
-    // name slides in from the right
-    const nx = W * 1.3 - (W * 1.3 - W * .52) * easeOut(Math.min(1, Math.max(0, t - .15) * 2.4));
-    ctx.save(); ctx.translate(nx, H * .5); ctx.rotate(-.18); ctx.textAlign = 'left';
-    ctx.font = `${Math.round(Math.min(96, W / 8.5))}px Anton`; ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.strokeText(ch.name.toUpperCase(), 0, 10); ctx.fillStyle = '#fff'; ctx.fillText(ch.name.toUpperCase(), 0, 10);
-    ctx.font = `${Math.round(Math.min(28, W / 28))}px Anton`; ctx.fillStyle = '#ffd21f'; ctx.fillText(`${G.map.name.toUpperCase()}  ·  ${G.tut ? 'TUTORIAL' : DIFFS[G.diff]}`, 4, 50);
-    ctx.restore(); ctx.restore();
-  }
-  // countdown
-  if (t > 1.7) {
-    const n = 3 - Math.floor(t - 1.7), f = (t - 1.7) % 1;
-    if (n >= 1) { ctx.save(); ctx.translate(W / 2, H / 2); const s = 1.8 - easeOut(Math.min(1, f * 3)) * .9; ctx.scale(s, s); ctx.globalAlpha = 1 - Math.max(0, f - .7) * 3; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${Math.round(Math.min(220, H / 3))}px Anton`; ctx.lineWidth = 14; ctx.strokeStyle = '#000'; ctx.strokeText(n, 0, 0); ctx.fillStyle = ['#ff3b4f', '#ffd21f', '#7dff8a'][3 - n]; ctx.fillText(n, 0, 0); ctx.restore(); }
-  }
+}
+function paintStandoff(c, W, H, wide) { // two rooms, one cut: warm brick for the crew, cold concrete for the law
+  const side = (cold) => { const g = cold ? '#141b28' : '#231a16', S = Math.min(W, H) / 60; c.save(); c.scale(S, S); blockWall(c, 0, 0, W / S, H / S, cold ? 22 : 9, cold ? 13 : 4, g, cold ? 5 : 9); c.restore(); };
+  c.save(); standCut(c, W, H, wide, -1); c.clip(); side(false); softGlow(c, wide ? W * .1 : W * .1, H * (wide ? .3 : .62), Math.max(W, H) * .5, AMBER, .42); c.restore();
+  c.save(); standCut(c, W, H, wide, 1); c.clip(); side(true); softGlow(c, W * .92, H * (wide ? .3 : .14), Math.max(W, H) * .5, COLD, .3); c.restore();
+}
+function standCut(c, W, H, wide, s) { // the slanted cut: -1 = your half, 1 = theirs (upright screens put them on top)
+  c.beginPath(); if (wide) { c.moveTo(W * .56, -4); c.lineTo(W * .44, H + 4); c.lineTo(s < 0 ? -4 : W + 4, H + 4); c.lineTo(s < 0 ? -4 : W + 4, -4); } else { c.moveTo(-4, H * .53); c.lineTo(W + 4, H * .43); c.lineTo(W + 4, s < 0 ? H + 4 : -4); c.lineTo(-4, s < 0 ? H + 4 : -4); } c.closePath();
+}
+function drawStandoff(t, a) { // you against whoever is on shift
+  const c = ctx, W = VW, H = VH, wide = W > H * 1.1, k = easeOut(clamp(t / .5, 0, 1)), gum = G.cops.some(o => o.gum) || (G.story != null && CHAPTERS[G.story].gum) || (G.mode && G.mode.id === 'duel');
+  const law = G.lawLook || (G.lawLook = gum ? GUM_LOOK : Object.assign({ skin: '#b98a62', hair: '#1d1712', hs: 'short' }, (COPSKINS.find(s => s.id === (SAVE.eqSkins || [])[0]) || COPSKINS[0]).look, { torch: false }));
+  const art = baked('vs' + W + 'x' + H, W, H, BK(), q => paintStandoff(q, W, H, wide)), K = wide ? Math.min(H / 46, W / 74) : Math.min(H / 78, W / 38), f = Math.round(clamp(W / 34, 13, 24)), T = wide ? Math.min(62, W * .046) : Math.min(44, W / 9), b1 = .5 + .5 * beacon(t, 1.4), b2 = beacon(t, 3.2);
+  c.save(); c.globalAlpha = a; c.fillStyle = '#030408'; c.fillRect(0, 0, W, H);
+  const half = (s, id, look, x, y, face, L, name, line, tx, ty, al) => {
+    c.save(); standCut(c, W, H, wide, s); c.clip(); c.drawImage(art, 0, 0, W, H); if (s > 0) { softGlow(c, W * .98, wide ? H * .16 : 0, H * .5, P_BLUE, .34 * b1); softGlow(c, wide ? W * .6 : 0, wide ? H * .1 : H * .1, H * .4, P_RED, .26 * b2); }
+    const d = (1 - k) * s * W * .16 + s * -t * 3; filmPerson(c, id, look, x + d, y, t, face, K, false, L, look.coat ? coatTail(look, face) : undefined);
+    c.save(); c.translate(tx, ty); const h = T * (s > 0 && !wide ? 1.5 : 2.4); c.fillStyle = lg(c, 0, -h, 0, h * .55, 'rgba(3,4,9,0)', 'rgba(3,4,9,.86)', 'rgba(3,4,9,.9)'); c.fillRect(-W, -h, W * 2, h + H * .3); c.restore();
+    filmTitle(c, name, tx, ty - T * .1, fitTitle(name, wide ? W * .42 : W * .9, T), t - .3, { align: al }); typeLine(c, line, tx, ty + T * .72 + f * .55, f * .82, t - .45, { align: al, cps: 60, col: '#c3c6cd' }); c.restore();
+  };
+  const n = G.cops.filter(o => !(o.enterDelay > 0)).length, m = f * 1.4, base = H - Math.max(20, H * .065) - T * .72 - f * 1.7;
+  half(1, 'vslaw', law, wide ? W * .76 : W * .67, H * (wide ? .085 : .075) + 68 * K, Math.PI / 2 + .55, { side: 1, dark: .62, rim: [120 + 90 * b2 | 0, 150, 255], w: .6, edge: .75, box: DLG_BOX }, gum ? 'DET. GUMDROP' : 'THE POLICE', gum ? 'He asked for this shift.' : n ? `${n} on shift. More on call.` : 'On call. Two minutes away.', wide ? W - m : m, wide ? base : H * .395, wide ? 1 : 0);
+  half(-1, 'vsme', G.ch.look, wide ? W * .24 : W * .44, wide ? H * .085 + 66 * K : H * .5 + 64 * K, Math.PI / 2 - .55, { side: -1, dark: .6, rim: [255, 196, 122], w: .6, edge: .75, box: DLG_BOX }, G.ch.name.toUpperCase(), `${G.total} to take. No second try.`, m, base, 0);
+  c.strokeStyle = '#030408'; c.lineWidth = Math.max(8, W * .012); c.beginPath(); if (wide) { c.moveTo(W * .56, -4); c.lineTo(W * .44, H + 4); } else { c.moveTo(-4, H * .53); c.lineTo(W + 4, H * .43); } c.stroke(); c.strokeStyle = '#b3141f'; c.lineWidth = 2; c.stroke();
+  letterbox(c, W, H, 1); c.textBaseline = 'middle'; c.fillStyle = '#c9ccd3'; c.font = `700 ${Math.round(f * .74)}px Oswald`; const cap = `${G.map.name.toUpperCase()}  /  ${G.tut ? 'TRAINING' : DIFFS[G.diff]}`, lb = Math.max(20, H * .065); spaced(c, cap, W / 2, lb * .54, 3, .5); c.restore();
 }
 
 // ===== SWIMMING VISUALS =====
@@ -1163,22 +1171,39 @@ function swimDraw(e, draw) {
 }
 
 const easeInOut = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
-function drawPlan(t) { // heist blueprint overlay (world space)
-  const a = clamp(Math.min(t * 3, (3 - t) * 2.2), 0, 1); if (a <= 0) return; const W = MW * TILE, H = MH * TILE;
-  ctx.save(); ctx.globalAlpha = a * .62; ctx.fillStyle = '#0b3d8c'; ctx.fillRect(-10, -10, W + 20, H + 20); ctx.globalAlpha = a * .25; ctx.strokeStyle = '#9fd0ff'; ctx.lineWidth = 1;
-  for (let x = 0; x <= W; x += TILE) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); } for (let y = 0; y <= H; y += TILE) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  ctx.globalAlpha = a; ctx.font = '20px Anton'; ctx.textAlign = 'center'; ctx.lineWidth = 4;
-  const tag = (x, y, txt, col) => { ctx.strokeStyle = '#000'; ctx.strokeText(txt, x, y); ctx.fillStyle = col; ctx.fillText(txt, x, y); };
-  G.kids.forEach((k, i) => { const d = clamp((t - .35 - i * .12) * 4, 0, 1); if (!d) return; ctx.strokeStyle = '#ff3b4f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(k.x, k.y - 12, 22, -Math.PI / 2, -Math.PI / 2 + d * Math.PI * 2); ctx.stroke(); if (d >= 1) tag(k.x, k.y - 40, 'TARGET', '#ff8a96'); });
-  G.cops.forEach(c => { if (c.enterDelay > 0) return; ctx.setLineDash([6, 6]); ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(c.x, c.y); for (const w of c.route) ctx.lineTo(w.x, w.y); ctx.stroke(); ctx.setLineDash([]); tag(c.x, c.y - 44, 'GUARD', '#ffd21f'); });
-  ctx.strokeStyle = '#7dff8a'; ctx.lineWidth = 3; ctx.strokeRect(G.van.x - 18, G.van.y - 18, 36, 36); tag(G.van.x, G.van.y - 28, 'EXIT', '#7dff8a');
-  const p = G.p; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; circ(ctx, p.x, p.y - 12, 20 + Math.sin(t * 8) * 3); ctx.stroke(); tag(p.x, p.y - 42, 'YOU', '#fff');
-  ctx.restore();
+const PLAN_COL = { loot: '#e2b659', law: '#d8545c', out: '#74b894', you: '#f0eee8' };
+function planArt() { // the blueprint itself, drawn once per level: walls as cut lines, furniture as outlines
+  if (G.planCv) return G.planCv; const W = MW * TILE, H = MH * TILE, S = Math.min(2, Math.max(1, VW / W * Math.min(2, DPR || 1))), v = document.createElement('canvas'); v.width = Math.ceil(W * S); v.height = Math.ceil(H * S); const c = v.getContext('2d'); c.scale(S, S);
+  const at = (x, y) => (G.map.grid[y] || '')[x] || '#', wall = (x, y) => at(x, y) === '#'; c.fillStyle = '#0a1524'; c.fillRect(0, 0, W, H); c.fillStyle = lg(c, 0, 0, W, H, 'rgba(70,120,180,.2)', 'rgba(30,60,100,.05)', 'rgba(0,0,0,.25)'); c.fillRect(0, 0, W, H);
+  c.lineWidth = .6; for (let x = 0; x <= MW; x++) { c.strokeStyle = `rgba(130,175,225,${x % 5 ? .07 : .17})`; c.beginPath(); c.moveTo(x * TILE, 0); c.lineTo(x * TILE, H); c.stroke(); } for (let y = 0; y <= MH; y++) { c.strokeStyle = `rgba(130,175,225,${y % 5 ? .07 : .17})`; c.beginPath(); c.moveTo(0, y * TILE); c.lineTo(W, y * TILE); c.stroke(); }
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const g = at(x, y), X = x * TILE, Y = y * TILE;
+    if (g === '#') { c.fillStyle = 'rgba(120,165,215,.13)'; c.fillRect(X, Y, TILE, TILE); c.strokeStyle = 'rgba(150,190,232,.2)'; c.lineWidth = .8; c.save(); c.beginPath(); c.rect(X, Y, TILE, TILE); c.clip(); for (let i = -TILE; i < TILE; i += 8) { c.beginPath(); c.moveTo(X + i, Y + TILE); c.lineTo(X + i + TILE, Y); c.stroke(); } c.restore(); }
+    else if (g === 'W') { c.strokeStyle = 'rgba(110,170,220,.3)'; c.lineWidth = 1; for (const o of [9, 21]) { c.beginPath(); c.moveTo(X + 3, Y + o); c.quadraticCurveTo(X + 10, Y + o - 5, X + 16, Y + o); c.quadraticCurveTo(X + 22, Y + o + 5, X + 29, Y + o); c.stroke(); } }
+    else if (g === 'T' || g === 't') { c.strokeStyle = `rgba(150,190,232,${g === 'T' ? .55 : .32})`; c.lineWidth = 1.2; c.strokeRect(X + 4, Y + 4, TILE - 8, TILE - 8); if (g === 'T') { c.beginPath(); c.moveTo(X + 4, Y + 4); c.lineTo(X + TILE - 4, Y + TILE - 4); c.stroke(); } }
+    else if (g === 'H') { c.strokeStyle = 'rgba(150,190,232,.6)'; c.lineWidth = 1.2; c.setLineDash([3, 3]); circ(c, X + 16, Y + 16, 10); c.stroke(); c.setLineDash([]); } }
+  c.strokeStyle = '#b9d3ee'; c.lineWidth = 2.2; c.beginPath(); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (wall(x, y)) { const X = x * TILE, Y = y * TILE; if (y && !wall(x, y - 1)) { c.moveTo(X, Y); c.lineTo(X + TILE, Y); } if (y < MH - 1 && !wall(x, y + 1)) { c.moveTo(X, Y + TILE); c.lineTo(X + TILE, Y + TILE); } if (x && !wall(x - 1, y)) { c.moveTo(X, Y); c.lineTo(X, Y + TILE); } if (x < MW - 1 && !wall(x + 1, y)) { c.moveTo(X + TILE, Y); c.lineTo(X + TILE, Y + TILE); } } c.stroke(); c.lineWidth = 3; c.strokeRect(1.5, 1.5, W - 3, H - 3);
+  return G.planCv = v;
+}
+const planPath = o => { let x = o.x, y = o.y; return o.route.slice(0, 5).flatMap(w => { const q = astar(x, y, w.x, w.y) || []; x = w.x; y = w.y; return q; }); }; // the round a guard walks, through the doors
+const planFade = t => clamp(Math.min(t * 4, (3 - t) * 2.2), 0, 1);
+function drawPlan(t) { // the job on paper: what to take, who walks where, how to leave (world space, type stays one size on screen)
+  const a = planFade(t); if (a <= 0) { if (t > 3) G.planCv = null; return; } const c = ctx, W = MW * TILE, H = MH * TILE, u = 1 / G.camInfo[2], sw = easeInOut(clamp(t / .7, 0, 1)), p = G.p, C = PLAN_COL, art = planArt();
+  c.save(); c.globalAlpha = a * .94; c.drawImage(art, 0, 0, art.width * sw, art.height, 0, 0, W * sw, H); c.globalAlpha = a; if (sw < 1) { c.fillStyle = 'rgba(190,220,250,.7)'; c.fillRect(W * sw - 1, 0, 2 * u, H); }
+  const mark = (x, y, r, col) => { c.strokeStyle = col; c.lineWidth = 2.4 * u; const l = r * .55; c.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.moveTo(x + i * r, y + j * (r - l)); c.lineTo(x + i * r, y + j * r); c.lineTo(x + i * (r - l), y + j * r); } c.stroke(); };
+  const tag = (x, y, txt, col) => { const f = 13 * u; c.font = `700 ${f}px Oswald`; const w = c.measureText(txt).width + 10 * u, X = clamp(x, w / 2 + 2 * u, W - w / 2 - 2 * u); c.fillStyle = 'rgba(5,9,16,.88)'; c.fillRect(X - w / 2, y - 9 * u, w, 18 * u); c.fillStyle = col; c.fillRect(X - w / 2, y - 9 * u, 2.4 * u, 18 * u); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, X + u, y + .6 * u); };
+  c.lineJoin = 'round';
+  G.cops.forEach((o, i) => { const d = clamp((t - .55 - i * .1) * 3, 0, 1); if (o.enterDelay > 0 || !d) return; c.globalAlpha = a * d; c.setLineDash([7 * u, 6 * u]); c.lineDashOffset = -t * 26 * u; c.strokeStyle = C.law; c.lineWidth = 2 * u; c.beginPath(); c.moveTo(o.x, o.y); for (const [x, y] of o.planPath || (o.planPath = planPath(o))) c.lineTo(x, y); c.stroke(); c.setLineDash([]); c.fillStyle = C.law; circ(c, o.x, o.y, 6 * u); c.fill(); c.strokeStyle = 'rgba(5,9,16,.9)'; c.lineWidth = 1.5 * u; c.stroke(); });
+  G.kids.forEach((k, i) => { const d = clamp((t - .8 - i * .09) * 5, 0, 1); if (!d) return; const r = (13 + 14 * (1 - easeOut(d))) * u; c.globalAlpha = a * d; mark(k.x, k.y - 6, r, C.loot); c.fillStyle = C.loot; circ(c, k.x, k.y - 6, 3 * u); c.fill(); });
+  c.globalAlpha = a * clamp((t - 1.2) * 4, 0, 1); c.strokeStyle = C.out; c.lineWidth = 2.4 * u; for (const [e, s] of [[G.van, 'VAN'], ...(G.exit2 ? [[G.exit2, 'DRAINS']] : [])]) { c.strokeRect(e.x - 14, e.y - 14, 28, 28); tag(e.x, e.y + (e.y > H / 2 ? -28 * u : 28 * u) , s, C.out); }
+  c.globalAlpha = a; c.fillStyle = C.you; c.beginPath(); c.moveTo(p.x, p.y - 9 * u); c.lineTo(p.x + 7 * u, p.y + 6 * u); c.lineTo(p.x - 7 * u, p.y + 6 * u); c.closePath(); c.fill(); c.strokeStyle = 'rgba(240,238,232,.6)'; c.lineWidth = 1.5 * u; circ(c, p.x, p.y, (13 + (t * 14) % 14) * u); c.globalAlpha = a * (1 - (t % 1)); c.stroke(); c.globalAlpha = a; tag(p.x, p.y + (p.y > H / 2 ? -24 * u : 24 * u), 'YOU', C.you);
+  c.restore();
 }
 function drawPlanTitle(t) {
-  const a = clamp(Math.min(t * 3, (3 - t) * 2.2), 0, 1); if (a <= 0) return;
-  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#000c'; ctx.fillRect(0, 0, VW, 70); ctx.textAlign = 'left'; ctx.font = `${Math.round(Math.min(40, VW / 14))}px Anton`; ctx.fillStyle = '#9fd0ff'; ctx.fillText('THE PLAN', 18, 44);
-  ctx.textAlign = 'right'; ctx.font = '700 14px Rubik'; ctx.fillStyle = '#fff'; ctx.fillText(`${G.map.name} · ${G.total} targets · ${G.tut ? 'tutorial' : DIFFS[G.diff].toLowerCase()}`, VW - 16, 42); ctx.restore();
+  const a = planFade(t); if (a <= 0) return; const c = ctx, W = VW, H = VH, C = PLAN_COL, s = Math.min(40, W / 11), x = Math.max(16, W * .025); c.save(); c.globalAlpha = a; c.fillStyle = '#000'; c.fillRect(0, 0, W, 10 * a); c.fillRect(0, H - 10 * a, W, 10 * a);
+  fadeTop(c, W, s * 4.2, a); filmTitle(c, 'THE PLAN', x, 22 + s * .6, s, t, { align: 0 }); c.globalAlpha = a; typeLine(c, `${G.map.name}. ${G.tut ? 'Training' : DIFFS[G.diff][0] + DIFFS[G.diff].slice(1).toLowerCase()}. ${CLOCK[G.mi] || '20:00'}.`, x, 22 + s * 1.75, Math.min(17, W / 24), t - .25, { cps: 44, a });
+  const n = G.cops.filter(o => !(o.enterDelay > 0)).length, L = [[C.loot, `${G.total} to take`], [C.law, `${n} on patrol`], [C.out, G.exit2 ? 'two ways out' : 'way out']], f = Math.min(17, W / 27); c.font = `500 ${f}px Oswald`; c.textBaseline = 'middle'; c.textAlign = 'left';
+  const w = L.reduce((q, [, s2]) => q + c.measureText(s2).width + f * 3, 0), y = H - 22 - f * 1.3; let X = (W - w) / 2 + f * .4; c.globalAlpha = a * clamp((t - .6) * 4, 0, 1); c.fillStyle = 'rgba(5,8,14,.86)'; c.beginPath(); c.moveTo(X - f + 5, y - f * 1.25); c.lineTo(X + w - f * .6 + 5, y - f * 1.25); c.lineTo(X + w - f * .6 - 5, y + f * 1.25); c.lineTo(X - f - 5, y + f * 1.25); c.closePath(); c.fill();
+  for (const [col, s2] of L) { c.fillStyle = col; c.fillRect(X, y - f * .4, f * .8, f * .8); c.fillStyle = '#dcdee3'; c.fillText(s2, X + f * 1.35, y + 1); X += c.measureText(s2).width + f * 3; } c.restore();
 }
 
 // ===== OUTFIT SWAP =====
@@ -1201,7 +1226,10 @@ function ventSeen(wit, v, o) {
   if (wit) { shout(wit, '!', 1.6); radio(wit, o[0], o[1]); SFX.alert(); if (!v.sealer || !G.cops.includes(v.sealer)) { v.sealer = wit; wit.sealJob = { v, x: o[0], y: o[1], t: -1 }; goChase(wit, G.p.x, G.p.y); wit.say = { txt: pick(['I saw that! Taping that vent!', 'Not in MY vents!', 'Nice try, kid!', 'Where is my tape...']), t: 2.4 }; HUD.banner('SPOTTED CLIMBING IN! THEY WILL TAPE THIS VENT', 2.2); } }
 }
 
-// climbing into a vent: kneel, pry the grate off, squeeze down the hole
+// a look with one pose switched on (cached, drawPerson runs every frame)
+const POSED = new WeakMap();
+function posed(look, pose) { let m = POSED.get(look); if (!m) POSED.set(look, m = {}); return m[pose] || (m[pose] = Object.assign({}, look, { [pose]: true })); }
+// climbing into a vent: crouch, pry the grate off, drop down the hole
 function drawClimb(p, t) {
   const C = p.crawl, k = Math.min(1, C.t / VENT_CLIMB), [x, y] = C.from, look = p.disg || G.ch.look;
   const pry = Math.min(1, k / .35), sink = Math.max(0, (k - .35) / .65);
@@ -1211,9 +1239,8 @@ function drawClimb(p, t) {
   const wob = Math.sin(t * 18) * (sink > 0 ? 1.5 : .6);
   ctx.save();
   if (sink > 0) { ctx.beginPath(); ctx.rect(x - 60, y - 120, 120, 124); ctx.clip(); }
-  const dy = sink * 68, sq = sink > 0 ? 1 : .82 + .05 * Math.sin(t * 16);
-  ctx.translate(x + wob, y + dy); ctx.scale(1, sq); ctx.translate(-x, -y);
-  drawPerson(ctx, look, x, y, t, sink > 0 ? Math.PI / 2 : p.face, p.disg ? 1.08 : 1.12, false);
+  ctx.translate(x + wob * .5, y + easeInOut(sink) * 86); ctx.translate(-x, -y);
+  drawPerson(ctx, posed(look, sink > 0 ? 'holding' : 'sneak'), x, y, t, sink > 0 ? Math.PI / 2 : p.face, p.disg ? 1.08 : 1.12, false);
   ctx.restore();
   ctx.fillStyle = '#000b'; circ(ctx, x, y - 84, 14); ctx.fill(); ctx.strokeStyle = C.seen ? '#ff5050' : '#9fd0ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 84, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
   if (C.seen) { // Persona-style slab: black, red offset shadow, white text
@@ -1267,7 +1294,7 @@ function drawEnterVan(I, t) {
   drawVanTop(ctx, x, y, ang, t, T > EN_VAN_IN - .05 && T < EN_LEAVE);
   if (T > EN_VAN_IN - .1 && T < EN_HOP) { // you, mid-hop out of the side door
     const k = clamp((T - (EN_VAN_IN - .1)) / (EN_HOP - EN_VAN_IN + .1), 0, 1), px = x + (v.x - x) * k, py = y + (v.y - y) * k - Math.sin(k * Math.PI) * 14;
-    drawPerson(ctx, G.ch.look, px, py, t, I.out + Math.PI, 1.12, false);
+    drawPerson(ctx, posed(G.ch.look, 'sneak'), px, py, t, I.out + Math.PI, 1.12, true);
   }
 }
 function drawEmerge(I, t) {
@@ -1279,9 +1306,8 @@ function drawEmerge(I, t) {
   // you, rising out of it
   if (I.hideP && rise > 0) {
     ctx.save(); ctx.beginPath(); ctx.rect(x - 60, y - 120, 120, 124); ctx.clip();
-    const dy = (1 - easeInOut(rise)) * 68, wob = Math.sin(t * 18) * 1.2, sq = .86 + .14 * rise;
-    ctx.translate(x + wob, y + dy); ctx.scale(1, sq); ctx.translate(-x, -y);
-    drawPerson(ctx, look, x, y, t, I.end[1] > y + 1 ? Math.PI / 2 : G.p.face, 1.12, false);
+    ctx.translate(Math.sin(t * 9) * .8 * (1 - rise), (1 - easeInOut(rise)) * 86);
+    drawPerson(ctx, posed(look, rise < .9 ? 'holding' : 'sneak'), x, y, t, I.end[1] > y + 1 ? Math.PI / 2 : G.p.face, 1.12, false);
     ctx.restore();
   }
   // grate / lid: rattles, pops off, then slides back once you're out
