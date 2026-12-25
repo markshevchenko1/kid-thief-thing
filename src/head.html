@@ -33,6 +33,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 #hInfo span{font-size:13px;color:var(--yel);font-weight:800}
 #hCandy{display:flex;align-items:center;gap:6px;background:#fff;color:#000;font-family:Anton;font-size:22px;padding:4px 16px 4px 8px;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
 #hCandy img{width:30px;height:30px}
+#hAlarm{display:none;align-items:center;gap:4px;height:38px;background:#0b0b14;box-shadow:inset 0 0 0 2px #fff;padding:0 10px}#hAlarm.on{display:flex}#hAlarm.bump{animation:bump .45s cubic-bezier(.2,2,.4,1)}#hAlarm small{font:13px Bangers;letter-spacing:1.5px;color:#fff;margin-right:3px}#hAlarm i{width:16px;height:14px;background:#2a2d44;transform:skewX(-12deg);overflow:hidden}#hAlarm b{display:block;height:100%;width:0;background:#ffd21f}#hAlarm.lv1 b{background:#ffb020}#hAlarm.lv2 b{background:#ff7a2a}#hAlarm.lv3 b{background:#ff3344}#hAlarm.lv3{box-shadow:inset 0 0 0 2px #ff3344}
 #hVault{display:none;align-items:center;gap:4px;height:38px;background:#0b0b14;box-shadow:inset 0 0 0 2px #ffd21f;padding:0 9px}#hVault.on{display:flex}#hVault small{font:13px Bangers;letter-spacing:1.5px;color:#ffd21f;margin-right:3px}#hVault img{width:32px;height:32px}
 #hVault i{font:400 18px/26px Anton;width:21px;text-align:center;background:#2a2d44;color:#8f93b8}#hVault i.ok{background:#ffd21f;color:#111}
 .mcard .mgold{position:absolute;right:6px;bottom:44px;width:38px;height:38px;z-index:2;transform:rotate(12deg);filter:drop-shadow(2px 3px 0 #0006)}
@@ -107,6 +108,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
     <div id="hInfo" class="tag"><b id="hMap"></b><span id="hDiff"></span></div>
     <div id="hCandy"><img id="hIco" alt=""><span id="hCount">0/0</span></div>
     <div id="hVault"></div>
+    <div id="hAlarm"></div>
     <i class="brk"></i><div id="hObj"></div>
   </div>
   <div id="objFail"><b>FAILED!</b><span></span></div>

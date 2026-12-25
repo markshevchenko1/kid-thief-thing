@@ -91,9 +91,10 @@ const lerpA = (a, b, t) => { let d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - M
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
+let PCAP = 9; // PERF lowers this on slow devices
 function resize() {
   if (!(innerWidth > 2 && innerHeight > 2)) return; // page hidden / zero size: keep the last good size
-  DPR = Math.min(window.devicePixelRatio || 1, FXON ? FX.res : 2.5); VW = innerWidth; VH = innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, FXON ? FX.res : 2.5, PCAP); VW = innerWidth; VH = innerHeight;
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   ZOOM = clamp(Math.min(VW / (12.5 * TILE), VH / (12 * TILE)), .8, 2.2);
 }
@@ -271,7 +272,7 @@ function startLevel(mi, diff, entry = 'front') {
   }
   folkSetup();
   if (G.mode) modeSetup();
-  vaultSetup();
+  vaultSetup(); securitySetup(); warmPlants();
   HUD.start(); FX.level(); FX.show(FX.enabled());
 }
 function mkKid(x, y) {
@@ -416,6 +417,7 @@ function steal(k) {
     G.backupT = G.mods.backup; HUD.banner('BACKUP CALLED!', 2.2); shout(seen[0], '!', 2);
   }
   const quiet = G.tut && p.disg && !seen.length; // tutorial: a disguised snatch nobody saw stays quiet
+  greedyGrab();
   if (!quiet) { G.alertT = 5; for (const c of G.cops) if (c.stun <= 0) { goChase(c, p.x, p.y); c.decoy = null; } }
   k.tattle = null;
   if (seen.length && p.disg) { p.disg = null; popTxt({ x: p.x, y: p.y - 60, txt: 'DISGUISE BLOWN!', col: '#ff6060', life: 1.4, big: 1 }); }
@@ -595,7 +597,7 @@ function update(dt) {
   G.items = G.items.filter(i => i.life > 0);
   for (const d of G.decoys) { d.life -= dt; if (d.path && d.path.length) { const [tx, ty] = d.path[0], dd = dist(tx, ty, d.x, d.y); if (dd < 6) d.path.shift(); else { d.x += (tx - d.x) / dd * 165 * dt; d.y += (ty - d.y) / dd * 165 * dt; d.face = Math.atan2(ty - d.y, tx - d.x); } } if (d.life <= 0) { burst(d.x, d.y, '#fff', 16); for (const c of G.cops) if (c.decoy === d) { c.decoy = null; investigate(c, d.x, d.y); copSay(c, 'decoy'); } } }
   G.decoys = G.decoys.filter(d => d.life > 0);
-  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt);
+  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt);
   // ----- cops -----
   let chased = false;
   for (const c of G.cops) { updateCop(c, dt); if (c.state === 'chase' && !c.decoy) chased = true; }
@@ -778,12 +780,14 @@ function updateFx(dt) {
 }
 
 // ---------- camera / input ----------
+let FDT = 1 / 60; // real length of the last frame
 function cam() {
   const p = G.p, vw = VW / ZOOM, vh = VH / ZOOM, W = MW * TILE, H = MH * TILE, vi = G.intro && G.intro.mode === 'enter' && G.intro.kind === 'van', m = vi ? 120 : 40;
   const fx = vi ? p.x + G.van.dx * 60 : p.x, fy = vi ? p.y + G.van.dy * 60 : p.y; // van drop-off: frame the van too
   let cx = W <= vw - 2 * m ? W / 2 : clamp(fx, vw / 2 - m, W - vw / 2 + m);
   let cy = H <= vh - 2 * m ? H / 2 : clamp(fy, vh / 2 - m - 40, H - vh / 2 + m + 30 + (G.tut ? 170 / ZOOM : 0));
-  const lk = .12; G.cx = G.cx === undefined ? cx : G.cx + (cx - G.cx) * lk; G.cy = G.cy === undefined ? cy : G.cy + (cy - G.cy) * lk;
+  const lk = 1 - Math.pow(.88, FDT * 60); // same speed at any frame rate
+  G.cx = G.cx === undefined ? cx : G.cx + (cx - G.cx) * lk; G.cy = G.cy === undefined ? cy : G.cy + (cy - G.cy) * lk;
   return [G.cx, G.cy];
 }
 function toWorld(sx, sy) { return [(sx - VW / 2) / ZOOM + G.cx, (sy - VH / 2) / ZOOM + G.cy]; }
@@ -856,12 +860,13 @@ function render() {
   for (const f of G.prints) { const age = G.t - f.t; if (age > 16) continue; ctx.save(); ctx.globalAlpha = Math.min(.55, (1 - age / 16) * .7) * (.4 + .6 * f.w); ctx.translate(f.x, f.y); ctx.rotate(f.a + Math.PI / 2); ctx.fillStyle = '#3f7fbf'; ell(ctx, 0, 0, 2.6, 4.2); ctx.fill(); ell(ctx, 0, -5.5, 2, 1.8); ctx.fill(); ctx.restore(); }
   drawScent();
   // vision cones
+  drawCams(t); drawDrops();
   for (const c of G.cops) if (c.enterDelay <= 0 || c.enterDelay === undefined) drawCone(c);
   drawCastShadows();
   // entities sorted
   const ents = [];
-  for (const k of G.kids) ents.push({ y: k.y, f: () => drawKid(ctx, k, t, SAVE.eq.cry) });
-  for (const c of G.cops) if (!(c.enterDelay > 0)) ents.push({ y: c.y, f: () => swimDraw(c, () => drawCopEnt(c)) });
+  for (const k of G.kids) if (onScreen(k.x, k.y, 90)) ents.push({ y: k.y, f: () => drawKid(ctx, k, t, SAVE.eq.cry) });
+  for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) ents.push({ y: c.y, f: () => swimDraw(c, () => drawCopEnt(c)) });
   for (const f of G.folk) if (onScreen(f.x, f.y, 60)) ents.push({ y: f.y, f: () => drawFolk(f) });
   if (G.dog && !(G.dog.wait > 0)) ents.push({ y: G.dog.y, f: () => drawDogEnt(G.dog) });
   for (const d of G.decoys) ents.push({ y: d.y, f: () => { ctx.save(); ctx.globalAlpha = .85; drawPerson(ctx, d.look, d.x, d.y, t, d.face, 1.12, true); ctx.restore(); } });
@@ -913,7 +918,7 @@ function render() {
 }
 const easeOut = x => 1 - (1 - x) ** 3;
 function drawCone(c) {
-  if (c.stun > 0 || c.blind > 0) return;
+  if (c.stun > 0 || c.blind > 0 || !onScreen(c.x, c.y, G.cop.viewR)) return;
   const K = G.cop, R = K.viewR * G.mods.stealth * (G.blackT > 0 ? .4 : 1) * (c.eatT > 0 ? .6 : 1), A = K.viewA;
   const col = CONE_COL[c.decoy ? 'chase' : c.state] || CONE_COL.patrol; const n = 26;
   ctx.save(); ctx.beginPath(); ctx.moveTo(c.x, c.y);
@@ -931,7 +936,8 @@ function drawCopEnt(c) {
   if (c.stunK === 'gum' && c.stun > 0) { ell(ctx, c.x, c.y, 13, 7); fs(ctx, '#ff7eb6', OL, 1.4); }
   const J = c.state === 'seal' && c.sealJob && c.sealJob.t >= 0 ? c.sealJob : null;
   if (J) { const bob = Math.sin(G.t * 14) * .03; ctx.translate(c.x, c.y); ctx.scale(1.1 + bob, .74 - bob); ctx.translate(-c.x, -c.y); }
-  drawPerson(ctx, c.look, c.x, c.y, t + c.ph, c.face, (c.type === 'police' ? 1.22 : 1.15) * (G.mode && G.mode.mut.tiny ? .62 : 1), J ? false : c.moving, (cc, fl, back) => {
+  const J0 = J, who = J0 ? (e, ...a) => drawPerson(ctx, ...a) : drawActor;
+  who(c, c.look, c.x, c.y, t + c.ph, c.face, (c.type === 'police' ? 1.22 : 1.15) * (G.mode && G.mode.mut.tiny ? .62 : 1), J ? false : c.moving, (cc, fl, back) => {
     if (J && !back) { const sw = Math.sin(G.t * 12) * 5; cc.save(); cc.translate(fl * 11 + sw * .4, -6 + sw * .3); cc.beginPath(); cc.arc(0, 0, 4.5, 0, 7); cc.fillStyle = '#ffd21f'; cc.fill(); cc.lineWidth = 1.4; cc.strokeStyle = OL; cc.stroke(); cc.beginPath(); cc.arc(0, 0, 1.8, 0, 7); cc.fillStyle = '#8a6d00'; cc.fill(); cc.restore(); }
     if (c.trait === 'fatty') { const eating = c.eatT > 0 || (c.stun > 0 && c.stunK === 'eat'); const dx = eating ? fl * 4 : fl * 12, dy = eating ? -21 + Math.sin(G.t * 10) : -11; cc.beginPath(); cc.arc(dx, dy, 4, 0, 7); cc.arc(dx, dy, 1.6, 0, 7, true); fs(cc, '#ff8fb8', OL, 1.2); cc.fillStyle = '#fff'; cc.fillRect(dx - 2, dy - 2.5, 1, 1); cc.fillRect(dx + 1, dy - 3, 1, 1); }
     else if (c.type === 'police' && !back) { cc.fillStyle = '#ffd21f'; cc.beginPath(); cc.arc(fl * 9, -11, 2.2, 0, 7); cc.fill(); }
@@ -967,12 +973,12 @@ function drawRustle(hd) {
   ctx.restore();
 }
 function drawKid(c, k, t, fx) {
-  const look = k.stolen ? Object.assign({}, k.look, { cry: true }) : k.look;
+  const look = k.stolen ? (k.cryOf === k.look ? k.cryLook : (k.cryOf = k.look, k.cryLook = Object.assign({}, k.look, { cry: true }))) : k.look;
   const T = t + k.ph;
-  if (k.noCandy && !k.stolen) { drawPerson(c, look, k.x, k.y, T, k.face, .92, k.moving); return; }
-  if (k.giant && !k.stolen) { drawPerson(c, look, k.x, k.y, T, k.face, .92, k.moving, (cc, fl, back) => { if (!back) drawCandy(cc, 'wrap', fl * 6, -30, 34, Math.sin(T * 2) * .1); }); if (Math.sin(T * 3) > .3) drawStar(c, k.x + 14, k.y - 60, 4, '#fff'); return; }
+  if (k.noCandy && !k.stolen) { drawActor(k, look, k.x, k.y, T, k.face, .92, k.moving); return; }
+  if (k.giant && !k.stolen) { drawActor(k, look, k.x, k.y, T, k.face, .92, k.moving, (cc, fl, back) => { if (!back) drawCandy(cc, 'wrap', fl * 6, -30, 34, Math.sin(T * 2) * .1); }, 'giant'); if (Math.sin(T * 3) > .3) drawStar(c, k.x + 14, k.y - 60, 4, '#fff'); return; }
   if (!k.stolen) {
-    drawPerson(c, look, k.x, k.y, T, k.face, .92, k.moving, (cc, fl, back) => { drawCandy(cc, k.type, fl * 10, -14 - (k.type === 'lolly' || k.type === 'cone' ? 4 : 0), 17, fl * .25 + Math.sin(T * 2) * .08); });
+    drawActor(k, look, k.x, k.y, T, k.face, .92, k.moving, (cc, fl, back) => { drawCandy(cc, k.type, fl * 10, -14 - (k.type === 'lolly' || k.type === 'cone' ? 4 : 0), 17, fl * .25 + Math.sin(T * 2) * .08); });
     // sparkle above candy so kids read as "has candy"
     if (Math.sin(T * 3) > .7) drawStar(c, k.x + 8, k.y - 36, 3, '#fff');
     return;
@@ -996,7 +1002,7 @@ function drawCryFX(c, k, look, x, y, ct, fx, s) {
     bubble('*gasp*', '#fff'); return;
   }
   let ox = 0; if (fx === 'tantrum') ox = Math.sin(tt * 30) * 2.5 * s;
-  drawPerson(c, look, x + ox, y, tt * 2, Math.PI / 2, s, fx === 'tantrum');
+  if (c === ctx && k.stolen) drawActor(k, look, x + ox, y, tt * 2, Math.PI / 2, s, fx === 'tantrum'); else drawPerson(c, look, x + ox, y, tt * 2, Math.PI / 2, s, fx === 'tantrum');
   if (fx === 'classic') { tears('#5ec8ff'); bubble(tt % 1.6 < .8 ? 'WAAAH!' : 'WAAAAH!'); }
   else if (fx === 'fountain') {
     for (const d of [-1, 1]) for (let i = 0; i < 9; i++) { const q = ((tt * 2.2 + i / 9) % 1), tx = x + d * (6 + q * 34) * s, ty = y + (-24 - Math.sin(q * Math.PI) * 22 + q * 26) * s; c.fillStyle = '#4fb3ff'; circ(c, tx, ty, (2.6 - q) * s); c.fill(); }
@@ -1017,6 +1023,7 @@ function drawCryFX(c, k, look, x, y, ct, fx, s) {
   else { tears('#5ec8ff'); bubble('WAAAH!'); }
 }
 function drawMini() {
+  if (!HUD.paused && (miniNo = (miniNo + 1) % 4) !== 0) return; // 15 times a second is plenty for dots
   const m = document.getElementById('mini'), c = m.getContext('2d'), W = m.width, H = m.height, sx = W / (MW * TILE), sy = H / (MH * TILE);
   const D = Math.min(devicePixelRatio || 1, 2), u = m.classList.contains('big') ? D * 1.7 : W / 260; // dot size: scales with the map, but stays readable when big
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); const pr = G.mini; c.drawImage(pr.cv, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale, MW * TILE * pr.scale, MH * TILE * pr.scale, 0, 0, W, H);
@@ -1027,17 +1034,18 @@ function drawMini() {
   for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
   if (G.dog && !(G.dog.wait > 0)) { c.fillStyle = '#c98a4b'; circ(c, G.dog.x * sx, G.dog.y * sy, 3.6 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.4 * u; c.stroke(); }
   if (G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
+  for (const m of G.cams || []) { c.fillStyle = '#000'; c.fillRect(m.x * sx - 5 * u, m.y * sy - 9 * u, 10 * u, 8 * u); c.fillStyle = m.cd > 0 ? '#ff4b4b' : '#50e6ff'; c.fillRect(m.x * sx - 3.6 * u, m.y * sy - 7.6 * u, 7.2 * u, 5.2 * u); }
   if (G.vanT >= 0) { c.fillStyle = '#b388ff'; c.fillRect(G.van.x * sx - 7 * u, G.van.y * sy - 7 * u, 14 * u, 14 * u); }
   c.fillStyle = '#fff'; circ(c, G.p.x * sx, G.p.y * sy, 5.5 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2 * u; c.stroke();
 }
 
 // ---------- loop ----------
-let last = performance.now(), running = false;
+let last = performance.now(), running = false, frameNo = 0, miniNo = 0;
 function loop(now) {
   requestAnimationFrame(loop); // schedule first so one bad frame can never stop the game
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (innerWidth !== VW || innerHeight !== VH) resize();
-  try { if (G && running && !HUD.paused) { update(dt); if (G && running) { render(); if (FX.on) FX.watch(dt); } } }
+  const dt = Math.min(.05, (now - last) / 1000); last = now; FDT = dt || 1 / 60;
+  if ((frameNo = (frameNo + 1) % 24) === 0 && (innerWidth !== VW || innerHeight !== VH)) resize(); // asking for the page size is slow, and the resize event covers most cases
+  try { if (G && running && !HUD.paused) { update(dt); if (G && running) { render(); PERF.watch(dt); if (FX.on) FX.watch(dt); } } }
   catch (e) { console.error(e); }
 }
 requestAnimationFrame(loop);

@@ -33,6 +33,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 #hInfo span{font-size:13px;color:var(--yel);font-weight:800}
 #hCandy{display:flex;align-items:center;gap:6px;background:#fff;color:#000;font-family:Anton;font-size:22px;padding:4px 16px 4px 8px;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
 #hCandy img{width:30px;height:30px}
+#hAlarm{display:none;align-items:center;gap:4px;height:38px;background:#0b0b14;box-shadow:inset 0 0 0 2px #fff;padding:0 10px}#hAlarm.on{display:flex}#hAlarm.bump{animation:bump .45s cubic-bezier(.2,2,.4,1)}#hAlarm small{font:13px Bangers;letter-spacing:1.5px;color:#fff;margin-right:3px}#hAlarm i{width:16px;height:14px;background:#2a2d44;transform:skewX(-12deg);overflow:hidden}#hAlarm b{display:block;height:100%;width:0;background:#ffd21f}#hAlarm.lv1 b{background:#ffb020}#hAlarm.lv2 b{background:#ff7a2a}#hAlarm.lv3 b{background:#ff3344}#hAlarm.lv3{box-shadow:inset 0 0 0 2px #ff3344}
 #hVault{display:none;align-items:center;gap:4px;height:38px;background:#0b0b14;box-shadow:inset 0 0 0 2px #ffd21f;padding:0 9px}#hVault.on{display:flex}#hVault small{font:13px Bangers;letter-spacing:1.5px;color:#ffd21f;margin-right:3px}#hVault img{width:32px;height:32px}
 #hVault i{font:400 18px/26px Anton;width:21px;text-align:center;background:#2a2d44;color:#8f93b8}#hVault i.ok{background:#ffd21f;color:#111}
 .mcard .mgold{position:absolute;right:6px;bottom:44px;width:38px;height:38px;z-index:2;transform:rotate(12deg);filter:drop-shadow(2px 3px 0 #0006)}
@@ -107,6 +108,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
     <div id="hInfo" class="tag"><b id="hMap"></b><span id="hDiff"></span></div>
     <div id="hCandy"><img id="hIco" alt=""><span id="hCount">0/0</span></div>
     <div id="hVault"></div>
+    <div id="hAlarm"></div>
     <i class="brk"></i><div id="hObj"></div>
   </div>
   <div id="objFail"><b>FAILED!</b><span></span></div>
@@ -1054,6 +1056,7 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
     if (o.monocle) { c.strokeStyle = '#ffd21f'; c.lineWidth = 1.3; circ(c, eyes[1], ey, 3); c.stroke(); }
     if (!o.cry) { c.fillStyle = '#ff8a9a66'; ell(c, ex - 5.5, ey + 3.4, 2, 1.2); c.fill(); ell(c, ex + 5.5, ey + 3.4, 2, 1.2); c.fill(); }
     if (o.stache) { c.fillStyle = o.hair === '#e8e8e8' ? '#ccc' : '#3b2416'; c.beginPath(); c.ellipse(ex - 2, ey + 4.8, 2.6, 1.3, .3, 0, 7); c.ellipse(ex + 2, ey + 4.8, 2.6, 1.3, -.3, 0, 7); c.fill(); }
+    else if (o.gasp) { ell(c, ex, ey + 5, 1.9, 2.5); fs(c, '#5a1a2a', OL, 1); }
     else if (!o.cry) { c.strokeStyle = OL; c.lineWidth = 1.2; c.beginPath(); c.arc(ex, ey + 3.6, 1.8, .2, Math.PI - .2); c.stroke(); }
   }
   // hats
@@ -1778,6 +1781,7 @@ function groundCover(c, map, th, at, alt) {
 const SUN = { x: .74, y: .67 }; // direction shadows fall
 const OUTDOOR = { park: 1, pool: 1, fair: 1 };
 const SHADOW_COL = 'rgba(62,54,112,.76)'; // multiplied over the floor, so grass stays green and sand stays sandy
+const LEAF_COL = 'rgba(38,44,34,.76)'; // same darkness for the swaying leaf shadows, which lie on top every frame without the slow 'multiply'
 const TALL = { shelf: 36, books: 30, grocery: 24, cubicle: 30, counter: 26, pillar: 54, exhibit: 28, ride: 44, kiosk: 36, tower: 52, checkin: 28 };
 const TALL_HIDE = { locker: 42, cabin: 42, cabinet: 38, armor: 38 };
 function hullPts(p) { // convex hull, always the same winding so overlapping shadows merge in one fill
@@ -1803,7 +1807,7 @@ function softFill(c, path) { // five almost identical suns: crisp next to the ob
   for (let i = -2; i <= 2; i++) { const a = Math.atan2(SUN.y, SUN.x) + i * .022, l = 1 + i * .02; c.beginPath(); path(Math.cos(a) * l, Math.sin(a) * l, i); c.fill(); }
   c.globalCompositeOperation = 'source-over';
 }
-const tintShadow = (c, w, h) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = SHADOW_COL; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; };
+const tintShadow = (c, w, h, col = SHADOW_COL) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = col; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; };
 const leafSquares = (x, y, rx, ry, seed, n, f) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + hsh(i, seed, 2) * .5, d = .84 + hsh(i, seed, 3) * .3, q = 3 + hsh(i, seed, 4) * 4.5; f(x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d, q); } };
 function plantShadowPath(c, kind, X, Y, seed, dx, dy) { // a trunk and a leafy crown with a ragged edge
   const T = kind === 'tree', h = T ? 46 : kind === 'bush' ? 17 : 14, r = T ? 23 : kind === 'bush' ? 15 : 12, bx = X + 16, by = Y + (T ? 25 : 21), cx = bx + dx * h, cy = by + dy * h;
@@ -1839,7 +1843,7 @@ function shadeGrid(sh) { // 4px cells: how dark is the floor here (0-255)
 function paintSunShadows(c, map, th, at, scale) {
   const W = MW * TILE, H = MH * TILE, sh = sunShadows(map, th, at, Math.min(2, scale));
   if (LIVE) LIVE.shade = shadeGrid(sh);
-  for (const o of [sh, ...sh.plants]) tintShadow(o.cv.getContext('2d'), W, H);
+  tintShadow(sh.cv.getContext('2d'), W, H); for (const o of sh.plants) tintShadow(o.cv.getContext('2d'), W, H, LIVE ? LEAF_COL : SHADOW_COL);
   c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
   if (OUTDOOR[map.theme]) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,176,60,.34)'; c.fillRect(0, 0, W, H); } // warm late sun on the ground
   c.globalCompositeOperation = 'multiply'; c.drawImage(sh.cv, 0, 0, W, H);
@@ -1917,13 +1921,27 @@ function drawPlant(c, P, t, k, push = 0) { // P: {kind, x, y (tile corner), s: s
   }
 }
 function plant(c, kind, X, Y, seed) { const P = { kind, x: X, y: Y, s: seed }; if (LIVE) LIVE.push(P); else { drawPlant(c, P, 0, 2); } }
+// The park has over a hundred plants in view. They are painted together onto one see-through layer 20 times a second, and the level
+// just lays that layer on the floor each frame. The layer is a bit bigger than the screen, so scrolling doesn't force a repaint.
+const PLY = { cv: null, c: null, k: 0, x: 0, y: 0, t: -9, g: null, m: 40 };
 function drawPlants(t) {
-  if (!G.plants || !G.plants.length) return; const p = G.p, k = Math.min(3, G.pr.scale), vis = G.plants.filter(P => onScreen(P.x + 16, P.y + 16, P.kind === 'tree' ? 44 : 24)), small = P => P.kind === 'tgrass' || P.kind === 'flower';
-  ctx.save(); ctx.globalCompositeOperation = 'multiply'; // leaf shadows move with the same wind as the leaves
-  for (const o of G.plants.shadows) if (onScreen(o.x + o.w / 2, o.y + o.h / 2, Math.max(o.w, o.h) / 2)) { const w = windAt(o.x, o.y, t) * (o.kind === 'tree' ? 2.4 : 1.2); ctx.drawImage(o.cv, o.x + w, o.y + w * .3, o.w, o.h); }
-  ctx.restore();
-  for (const P of vis) { // brushing past a plant shakes it
-    const near = P.kind !== 'hedge' && !p.crawl && p.moving && (small(P) ? dist(p.x, p.y, P.x, P.y) < 15 : dist(p.x, p.y, P.x + 16, P.y + 18) < 30); P.push = clamp((P.push || 0) + (near ? .12 : -.04), 0, 1); drawPlant(ctx, P, t, k, P.push);
+  if (!G.plants || !G.plants.length) return; const [cx, cy, Z] = G.camInfo;
+  if (G.intro || G.plants.length < 25) { paintPlants(ctx, t, 0); return; }
+  const w = VW / ZOOM / 2 + PLY.m, h = VH / ZOOM / 2 + PLY.m, k = ZOOM * DPR, W = Math.ceil(w * 2 * k), H = Math.ceil(h * 2 * k), slack = PLY.m - 6 - (Z < ZOOM ? 40 : 0);
+  if (!PLY.cv) { PLY.cv = document.createElement('canvas'); PLY.c = PLY.cv.getContext('2d'); }
+  const size = PLY.cv.width !== W || PLY.cv.height !== H; if (size) { PLY.cv.width = W; PLY.cv.height = H; }
+  if (size || PLY.g !== G || t - PLY.t >= .048 || t < PLY.t || Math.abs(cx - PLY.x) > slack || Math.abs(cy - PLY.y) > slack) {
+    PLY.g = G; PLY.t = t; PLY.x = Math.round(cx * k) / k; PLY.y = Math.round(cy * k) / k; const c = PLY.c; if (!size) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); }
+    c.setTransform(k, 0, 0, k, (w - PLY.x) * k, (h - PLY.y) * k); paintPlants(c, t, PLY.m);
+  }
+  ctx.drawImage(PLY.cv, PLY.x - w, PLY.y - h, W / k, H / k);
+}
+function paintPlants(c, t, m) {
+  const p = G.p, k = Math.min(3, G.pr.scale), small = P => P.kind === 'tgrass' || P.kind === 'flower', st = m ? 3 : 1;
+  // leaf shadows move with the same wind as the leaves (plain dark ink: 'multiply' looked the same and was slow)
+  for (const o of G.plants.shadows) if (onScreen(o.x + o.w / 2, o.y + o.h / 2, Math.max(o.w, o.h) / 2 + m)) { const w = windAt(o.x, o.y, t) * (o.kind === 'tree' ? 2.4 : 1.2); c.drawImage(o.cv, o.x + w, o.y + w * .3, o.w, o.h); }
+  for (const P of G.plants) if (onScreen(P.x + 16, P.y + 16, (P.kind === 'tree' ? 44 : 24) + m)) { // brushing past a plant shakes it
+    const near = P.kind !== 'hedge' && !p.crawl && p.moving && (small(P) ? dist(p.x, p.y, P.x, P.y) < 15 : dist(p.x, p.y, P.x + 16, P.y + 18) < 30); P.push = clamp((P.push || 0) + (near ? .12 : -.04) * st, 0, 1); drawPlant(c, P, t, k, P.push);
   }
 }
 
@@ -2106,9 +2124,10 @@ const lerpA = (a, b, t) => { let d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - M
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
+let PCAP = 9; // PERF lowers this on slow devices
 function resize() {
   if (!(innerWidth > 2 && innerHeight > 2)) return; // page hidden / zero size: keep the last good size
-  DPR = Math.min(window.devicePixelRatio || 1, FXON ? FX.res : 2.5); VW = innerWidth; VH = innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, FXON ? FX.res : 2.5, PCAP); VW = innerWidth; VH = innerHeight;
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   ZOOM = clamp(Math.min(VW / (12.5 * TILE), VH / (12 * TILE)), .8, 2.2);
 }
@@ -2286,7 +2305,7 @@ function startLevel(mi, diff, entry = 'front') {
   }
   folkSetup();
   if (G.mode) modeSetup();
-  vaultSetup();
+  vaultSetup(); securitySetup(); warmPlants();
   HUD.start(); FX.level(); FX.show(FX.enabled());
 }
 function mkKid(x, y) {
@@ -2431,6 +2450,7 @@ function steal(k) {
     G.backupT = G.mods.backup; HUD.banner('BACKUP CALLED!', 2.2); shout(seen[0], '!', 2);
   }
   const quiet = G.tut && p.disg && !seen.length; // tutorial: a disguised snatch nobody saw stays quiet
+  greedyGrab();
   if (!quiet) { G.alertT = 5; for (const c of G.cops) if (c.stun <= 0) { goChase(c, p.x, p.y); c.decoy = null; } }
   k.tattle = null;
   if (seen.length && p.disg) { p.disg = null; popTxt({ x: p.x, y: p.y - 60, txt: 'DISGUISE BLOWN!', col: '#ff6060', life: 1.4, big: 1 }); }
@@ -2610,7 +2630,7 @@ function update(dt) {
   G.items = G.items.filter(i => i.life > 0);
   for (const d of G.decoys) { d.life -= dt; if (d.path && d.path.length) { const [tx, ty] = d.path[0], dd = dist(tx, ty, d.x, d.y); if (dd < 6) d.path.shift(); else { d.x += (tx - d.x) / dd * 165 * dt; d.y += (ty - d.y) / dd * 165 * dt; d.face = Math.atan2(ty - d.y, tx - d.x); } } if (d.life <= 0) { burst(d.x, d.y, '#fff', 16); for (const c of G.cops) if (c.decoy === d) { c.decoy = null; investigate(c, d.x, d.y); copSay(c, 'decoy'); } } }
   G.decoys = G.decoys.filter(d => d.life > 0);
-  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt);
+  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt);
   // ----- cops -----
   let chased = false;
   for (const c of G.cops) { updateCop(c, dt); if (c.state === 'chase' && !c.decoy) chased = true; }
@@ -2793,12 +2813,14 @@ function updateFx(dt) {
 }
 
 // ---------- camera / input ----------
+let FDT = 1 / 60; // real length of the last frame
 function cam() {
   const p = G.p, vw = VW / ZOOM, vh = VH / ZOOM, W = MW * TILE, H = MH * TILE, vi = G.intro && G.intro.mode === 'enter' && G.intro.kind === 'van', m = vi ? 120 : 40;
   const fx = vi ? p.x + G.van.dx * 60 : p.x, fy = vi ? p.y + G.van.dy * 60 : p.y; // van drop-off: frame the van too
   let cx = W <= vw - 2 * m ? W / 2 : clamp(fx, vw / 2 - m, W - vw / 2 + m);
   let cy = H <= vh - 2 * m ? H / 2 : clamp(fy, vh / 2 - m - 40, H - vh / 2 + m + 30 + (G.tut ? 170 / ZOOM : 0));
-  const lk = .12; G.cx = G.cx === undefined ? cx : G.cx + (cx - G.cx) * lk; G.cy = G.cy === undefined ? cy : G.cy + (cy - G.cy) * lk;
+  const lk = 1 - Math.pow(.88, FDT * 60); // same speed at any frame rate
+  G.cx = G.cx === undefined ? cx : G.cx + (cx - G.cx) * lk; G.cy = G.cy === undefined ? cy : G.cy + (cy - G.cy) * lk;
   return [G.cx, G.cy];
 }
 function toWorld(sx, sy) { return [(sx - VW / 2) / ZOOM + G.cx, (sy - VH / 2) / ZOOM + G.cy]; }
@@ -2871,12 +2893,13 @@ function render() {
   for (const f of G.prints) { const age = G.t - f.t; if (age > 16) continue; ctx.save(); ctx.globalAlpha = Math.min(.55, (1 - age / 16) * .7) * (.4 + .6 * f.w); ctx.translate(f.x, f.y); ctx.rotate(f.a + Math.PI / 2); ctx.fillStyle = '#3f7fbf'; ell(ctx, 0, 0, 2.6, 4.2); ctx.fill(); ell(ctx, 0, -5.5, 2, 1.8); ctx.fill(); ctx.restore(); }
   drawScent();
   // vision cones
+  drawCams(t); drawDrops();
   for (const c of G.cops) if (c.enterDelay <= 0 || c.enterDelay === undefined) drawCone(c);
   drawCastShadows();
   // entities sorted
   const ents = [];
-  for (const k of G.kids) ents.push({ y: k.y, f: () => drawKid(ctx, k, t, SAVE.eq.cry) });
-  for (const c of G.cops) if (!(c.enterDelay > 0)) ents.push({ y: c.y, f: () => swimDraw(c, () => drawCopEnt(c)) });
+  for (const k of G.kids) if (onScreen(k.x, k.y, 90)) ents.push({ y: k.y, f: () => drawKid(ctx, k, t, SAVE.eq.cry) });
+  for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) ents.push({ y: c.y, f: () => swimDraw(c, () => drawCopEnt(c)) });
   for (const f of G.folk) if (onScreen(f.x, f.y, 60)) ents.push({ y: f.y, f: () => drawFolk(f) });
   if (G.dog && !(G.dog.wait > 0)) ents.push({ y: G.dog.y, f: () => drawDogEnt(G.dog) });
   for (const d of G.decoys) ents.push({ y: d.y, f: () => { ctx.save(); ctx.globalAlpha = .85; drawPerson(ctx, d.look, d.x, d.y, t, d.face, 1.12, true); ctx.restore(); } });
@@ -2928,7 +2951,7 @@ function render() {
 }
 const easeOut = x => 1 - (1 - x) ** 3;
 function drawCone(c) {
-  if (c.stun > 0 || c.blind > 0) return;
+  if (c.stun > 0 || c.blind > 0 || !onScreen(c.x, c.y, G.cop.viewR)) return;
   const K = G.cop, R = K.viewR * G.mods.stealth * (G.blackT > 0 ? .4 : 1) * (c.eatT > 0 ? .6 : 1), A = K.viewA;
   const col = CONE_COL[c.decoy ? 'chase' : c.state] || CONE_COL.patrol; const n = 26;
   ctx.save(); ctx.beginPath(); ctx.moveTo(c.x, c.y);
@@ -2946,7 +2969,8 @@ function drawCopEnt(c) {
   if (c.stunK === 'gum' && c.stun > 0) { ell(ctx, c.x, c.y, 13, 7); fs(ctx, '#ff7eb6', OL, 1.4); }
   const J = c.state === 'seal' && c.sealJob && c.sealJob.t >= 0 ? c.sealJob : null;
   if (J) { const bob = Math.sin(G.t * 14) * .03; ctx.translate(c.x, c.y); ctx.scale(1.1 + bob, .74 - bob); ctx.translate(-c.x, -c.y); }
-  drawPerson(ctx, c.look, c.x, c.y, t + c.ph, c.face, (c.type === 'police' ? 1.22 : 1.15) * (G.mode && G.mode.mut.tiny ? .62 : 1), J ? false : c.moving, (cc, fl, back) => {
+  const J0 = J, who = J0 ? (e, ...a) => drawPerson(ctx, ...a) : drawActor;
+  who(c, c.look, c.x, c.y, t + c.ph, c.face, (c.type === 'police' ? 1.22 : 1.15) * (G.mode && G.mode.mut.tiny ? .62 : 1), J ? false : c.moving, (cc, fl, back) => {
     if (J && !back) { const sw = Math.sin(G.t * 12) * 5; cc.save(); cc.translate(fl * 11 + sw * .4, -6 + sw * .3); cc.beginPath(); cc.arc(0, 0, 4.5, 0, 7); cc.fillStyle = '#ffd21f'; cc.fill(); cc.lineWidth = 1.4; cc.strokeStyle = OL; cc.stroke(); cc.beginPath(); cc.arc(0, 0, 1.8, 0, 7); cc.fillStyle = '#8a6d00'; cc.fill(); cc.restore(); }
     if (c.trait === 'fatty') { const eating = c.eatT > 0 || (c.stun > 0 && c.stunK === 'eat'); const dx = eating ? fl * 4 : fl * 12, dy = eating ? -21 + Math.sin(G.t * 10) : -11; cc.beginPath(); cc.arc(dx, dy, 4, 0, 7); cc.arc(dx, dy, 1.6, 0, 7, true); fs(cc, '#ff8fb8', OL, 1.2); cc.fillStyle = '#fff'; cc.fillRect(dx - 2, dy - 2.5, 1, 1); cc.fillRect(dx + 1, dy - 3, 1, 1); }
     else if (c.type === 'police' && !back) { cc.fillStyle = '#ffd21f'; cc.beginPath(); cc.arc(fl * 9, -11, 2.2, 0, 7); cc.fill(); }
@@ -2982,12 +3006,12 @@ function drawRustle(hd) {
   ctx.restore();
 }
 function drawKid(c, k, t, fx) {
-  const look = k.stolen ? Object.assign({}, k.look, { cry: true }) : k.look;
+  const look = k.stolen ? (k.cryOf === k.look ? k.cryLook : (k.cryOf = k.look, k.cryLook = Object.assign({}, k.look, { cry: true }))) : k.look;
   const T = t + k.ph;
-  if (k.noCandy && !k.stolen) { drawPerson(c, look, k.x, k.y, T, k.face, .92, k.moving); return; }
-  if (k.giant && !k.stolen) { drawPerson(c, look, k.x, k.y, T, k.face, .92, k.moving, (cc, fl, back) => { if (!back) drawCandy(cc, 'wrap', fl * 6, -30, 34, Math.sin(T * 2) * .1); }); if (Math.sin(T * 3) > .3) drawStar(c, k.x + 14, k.y - 60, 4, '#fff'); return; }
+  if (k.noCandy && !k.stolen) { drawActor(k, look, k.x, k.y, T, k.face, .92, k.moving); return; }
+  if (k.giant && !k.stolen) { drawActor(k, look, k.x, k.y, T, k.face, .92, k.moving, (cc, fl, back) => { if (!back) drawCandy(cc, 'wrap', fl * 6, -30, 34, Math.sin(T * 2) * .1); }, 'giant'); if (Math.sin(T * 3) > .3) drawStar(c, k.x + 14, k.y - 60, 4, '#fff'); return; }
   if (!k.stolen) {
-    drawPerson(c, look, k.x, k.y, T, k.face, .92, k.moving, (cc, fl, back) => { drawCandy(cc, k.type, fl * 10, -14 - (k.type === 'lolly' || k.type === 'cone' ? 4 : 0), 17, fl * .25 + Math.sin(T * 2) * .08); });
+    drawActor(k, look, k.x, k.y, T, k.face, .92, k.moving, (cc, fl, back) => { drawCandy(cc, k.type, fl * 10, -14 - (k.type === 'lolly' || k.type === 'cone' ? 4 : 0), 17, fl * .25 + Math.sin(T * 2) * .08); });
     // sparkle above candy so kids read as "has candy"
     if (Math.sin(T * 3) > .7) drawStar(c, k.x + 8, k.y - 36, 3, '#fff');
     return;
@@ -3011,7 +3035,7 @@ function drawCryFX(c, k, look, x, y, ct, fx, s) {
     bubble('*gasp*', '#fff'); return;
   }
   let ox = 0; if (fx === 'tantrum') ox = Math.sin(tt * 30) * 2.5 * s;
-  drawPerson(c, look, x + ox, y, tt * 2, Math.PI / 2, s, fx === 'tantrum');
+  if (c === ctx && k.stolen) drawActor(k, look, x + ox, y, tt * 2, Math.PI / 2, s, fx === 'tantrum'); else drawPerson(c, look, x + ox, y, tt * 2, Math.PI / 2, s, fx === 'tantrum');
   if (fx === 'classic') { tears('#5ec8ff'); bubble(tt % 1.6 < .8 ? 'WAAAH!' : 'WAAAAH!'); }
   else if (fx === 'fountain') {
     for (const d of [-1, 1]) for (let i = 0; i < 9; i++) { const q = ((tt * 2.2 + i / 9) % 1), tx = x + d * (6 + q * 34) * s, ty = y + (-24 - Math.sin(q * Math.PI) * 22 + q * 26) * s; c.fillStyle = '#4fb3ff'; circ(c, tx, ty, (2.6 - q) * s); c.fill(); }
@@ -3032,6 +3056,7 @@ function drawCryFX(c, k, look, x, y, ct, fx, s) {
   else { tears('#5ec8ff'); bubble('WAAAH!'); }
 }
 function drawMini() {
+  if (!HUD.paused && (miniNo = (miniNo + 1) % 4) !== 0) return; // 15 times a second is plenty for dots
   const m = document.getElementById('mini'), c = m.getContext('2d'), W = m.width, H = m.height, sx = W / (MW * TILE), sy = H / (MH * TILE);
   const D = Math.min(devicePixelRatio || 1, 2), u = m.classList.contains('big') ? D * 1.7 : W / 260; // dot size: scales with the map, but stays readable when big
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); const pr = G.mini; c.drawImage(pr.cv, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale, MW * TILE * pr.scale, MH * TILE * pr.scale, 0, 0, W, H);
@@ -3042,17 +3067,18 @@ function drawMini() {
   for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
   if (G.dog && !(G.dog.wait > 0)) { c.fillStyle = '#c98a4b'; circ(c, G.dog.x * sx, G.dog.y * sy, 3.6 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.4 * u; c.stroke(); }
   if (G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
+  for (const m of G.cams || []) { c.fillStyle = '#000'; c.fillRect(m.x * sx - 5 * u, m.y * sy - 9 * u, 10 * u, 8 * u); c.fillStyle = m.cd > 0 ? '#ff4b4b' : '#50e6ff'; c.fillRect(m.x * sx - 3.6 * u, m.y * sy - 7.6 * u, 7.2 * u, 5.2 * u); }
   if (G.vanT >= 0) { c.fillStyle = '#b388ff'; c.fillRect(G.van.x * sx - 7 * u, G.van.y * sy - 7 * u, 14 * u, 14 * u); }
   c.fillStyle = '#fff'; circ(c, G.p.x * sx, G.p.y * sy, 5.5 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2 * u; c.stroke();
 }
 
 // ---------- loop ----------
-let last = performance.now(), running = false;
+let last = performance.now(), running = false, frameNo = 0, miniNo = 0;
 function loop(now) {
   requestAnimationFrame(loop); // schedule first so one bad frame can never stop the game
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (innerWidth !== VW || innerHeight !== VH) resize();
-  try { if (G && running && !HUD.paused) { update(dt); if (G && running) { render(); if (FX.on) FX.watch(dt); } } }
+  const dt = Math.min(.05, (now - last) / 1000); last = now; FDT = dt || 1 / 60;
+  if ((frameNo = (frameNo + 1) % 24) === 0 && (innerWidth !== VW || innerHeight !== VH)) resize(); // asking for the page size is slow, and the resize event covers most cases
+  try { if (G && running && !HUD.paused) { update(dt); if (G && running) { render(); PERF.watch(dt); if (FX.on) FX.watch(dt); } } }
   catch (e) { console.error(e); }
 }
 requestAnimationFrame(loop);
@@ -3411,7 +3437,7 @@ function storyLose() {
 function storyTick() {
   const el = $('hObj'); if (!el) return;
   if (G && G.mode && !G.tut) return modeTick(el);
-  if (!G || G.story == null || G.tut) { el.className = ''; return; }
+  if (!G || G.story == null || G.tut) { setCls(el, ''); return; }
   const o = OBJ[CHAPTERS[G.story].obj];
   if (!G.objFailed && o.fail && !G.over && o.fail(G)) storyFailNow(o);
   const done = !G.objFailed && o.done && o.done(G);
@@ -4064,8 +4090,10 @@ function folkUpdate(dt) {
   const p = G.p; if (!G.folk) return;
   for (const f of G.folk) {
     const d = dist(f.x, f.y, p.x, p.y), cop = G.cops.find(c => c.state === 'chase' && dist(c.x, c.y, f.x, f.y) < 120);
-    if ((cop || (G.hot && d < 130)) && !f.swim) f.stare = 1.2; // a chase runs past: stop and stare
-    if (f.stare > 0) { f.stare -= dt; f.moving = false; const o = cop && d > 130 ? cop : p; f.face = lerpA(f.face, Math.atan2(o.y - f.y, o.x - f.x), dt * 8); continue; }
+    if ((cop || (G.hot && d < 130)) && !f.swim) { if (!(f.stare > 0) && !(f.calm > 0)) folkGasp(f, cop || p); f.stare = 1.2; f.calm = 5; } // a chase runs past: stop and stare
+    f.gaspT = Math.max(0, (f.gaspT || 0) - dt); if (!(f.stare > 0)) f.calm = Math.max(0, (f.calm || 0) - dt);
+    if (f.drop && !(f.stare > 0) && (f.dropT -= dt) <= 0) { f.hold = f.drop.k; f.drop = null; } // calm again: pick it up
+    if (f.stare > 0) { f.stare -= dt; if (f.gaspT > .35) moveEnt(f, f.jx * 75 * dt, f.jy * 75 * dt, 8); f.moving = false; const o = cop && d > 130 ? cop : p; f.face = lerpA(f.face, Math.atan2(o.y - f.y, o.x - f.x), dt * 8); continue; }
     if (f.path.length) {
       const [tx, ty] = f.path[0], q = dist(tx, ty, f.x, f.y), sp = f.spd * (f.swim ? .7 : 1);
       if (q < 3) f.path.shift(); else { const s = Math.min(q, sp * dt); f.x += (tx - f.x) / q * s; f.y += (ty - f.y) / q * s; f.face = lerpA(f.face, Math.atan2(ty - f.y, tx - f.x), dt * 9); }
@@ -4078,9 +4106,20 @@ function folkUpdate(dt) {
     f.swim = f.swims && waterAt(f.x, f.y);
   }
 }
+const DROPS = { bag: 1, bags: 1, case: 1, coffee: 1, coffees: 1, drink: 1, popcorn: 1, book: 1, books: 1, clip: 1, papers: 1, phone: 1, ticket: 1, icecream: 1, cotton: 1, teddy: 1, basket: 1, crate: 1, can: 1, towel: 1, map: 1 };
+function folkGasp(f, o) { // jump back, arms up, and maybe drop whatever they were holding. They still never tell on you
+  const d = dist(f.x, f.y, o.x, o.y) || 1; f.jx = (f.x - o.x) / d; f.jy = (f.y - o.y) / d; f.gaspT = .75; f.path = [];
+  if (!f.gaspLook) f.gaspLook = Object.assign({}, f.look, { cheer: true, gasp: true });
+  if (dist(o.x, o.y, G.p.x, G.p.y) < 1 || Math.random() < .6) SFX.tone(rnd(520, 760), .12, 'triangle', .04, 260);
+  if (f.hold && DROPS[f.hold] && Math.random() < .5) { f.drop = { k: f.hold, x: f.x + (Math.cos(f.face) < 0 ? -11 : 11), y: f.y + 3 }; f.dropT = 1.4; f.hold = null; }
+}
+function drawDrops() { // things people dropped, lying on the floor
+  for (const f of G.folk || []) if (f.drop && onScreen(f.drop.x, f.drop.y, 20)) { ctx.save(); ctx.translate(f.drop.x, f.drop.y); ctx.rotate(1.25); ctx.translate(-9.4, 6); folkItem(ctx, f.drop.k, 1, false, 0, 0, f.v); ctx.restore(); }
+}
 function drawFolk(f) {
-  const t = G.t + f.ph, c = ctx;
-  swimDraw(f, () => drawPerson(c, f.look, f.x, f.y, t, f.face, 1.12, f.moving, (cc, fl, back, st) => { if (f.look.shades3d && !back) { const ex = Math.abs(Math.cos(f.face)) > .45 ? Math.cos(f.face) * 3.4 : 0; cc.fillStyle = '#fff'; rr(cc, ex - 7, -26.4, 14, 5, 1.4); cc.fill(); cc.strokeStyle = OL; cc.lineWidth = 1; cc.stroke(); cc.fillStyle = '#e53935'; cc.fillRect(ex - 5.8, -25.4, 4.8, 3); cc.fillStyle = '#29b6f6'; cc.fillRect(ex + 1, -25.4, 4.8, 3); } if (!f.swim) folkItem(cc, f.hold, fl, back, st, t, f.v); }));
+  const t = G.t + f.ph, c = ctx, g = f.gaspT > 0, look = g ? f.gaspLook : f.look, hop = g ? Math.sin(clamp((.75 - f.gaspT) / .35, 0, 1) * Math.PI) * 9 : 0;
+  if (g) { c.save(); c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.lineCap = 'round'; for (const a of [-.55, 0, .55]) { const x = f.x + Math.sin(a) * 15, y = f.y - 46 - hop - Math.cos(a) * 5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(a) * 7, y - Math.cos(a) * 7); c.stroke(); } c.restore(); }
+  swimDraw(f, () => drawActor(f, look, f.x, f.y - hop, t, f.face, 1.12, f.moving, (cc, fl, back, st) => { if (f.look.shades3d && !back) { const ex = Math.abs(Math.cos(f.face)) > .45 ? Math.cos(f.face) * 3.4 : 0; cc.fillStyle = '#fff'; rr(cc, ex - 7, -26.4, 14, 5, 1.4); cc.fill(); cc.strokeStyle = OL; cc.lineWidth = 1; cc.stroke(); cc.fillStyle = '#e53935'; cc.fillRect(ex - 5.8, -25.4, 4.8, 3); cc.fillStyle = '#29b6f6'; cc.fillRect(ex + 1, -25.4, 4.8, 3); } if (!f.swim) folkItem(cc, f.hold, fl, back, st, t, f.v); }, (f.hold || '') + (g ? 'g' : '')));
 }
 // what they carry, drawn at the hand on the side they face
 function folkItem(c, k, fl, back, st, t, v) {
@@ -4208,6 +4247,110 @@ function drawFloaters(t) { // positions come straight from the clock, so there i
   }
   c.restore();
 }
+// ===== SECURITY: wall cameras and the alarm level (normal heists and Story Mode only, not in modes or the tutorial) =====
+// Cameras (map 5 onwards) sweep left and right. If one gets a good look at you, the nearest cop comes to check. Shadows, outfits and Blackout work on them.
+const CAM_FROM = 4, CAM = { range: 165, half: .3, swing: .95, see: .75, rest: 6 };
+// The alarm meter fills while you are inside: 1 = guards walk faster, 2 = one more guard, 3 = cops see further.
+const ALARM_T = mi => mi <= 1 ? 75 : 50, ALARM_SAY = ['guards walk faster', 'one more guard is coming', 'cops see further'];
+function securitySetup() {
+  G.cams = []; G.alarm = null; if (G.tut || G.mode) return; G.alarm = { v: 0, lv: 0 };
+  if (G.mi < CAM_FROM) return;
+  const want = (G.mi >= 8 ? 2 : 1) + (G.diff === 2 ? 1 : 0), spots = [], p = G.p, V = G.vault && G.vault.safe, ok = (x, y) => '.,'.includes(G.grid[y][x]);
+  for (let y = 0; y < MH - 3; y++) for (let x = 2; x < MW - 2; x++) {
+    if (G.grid[y][x] !== '#' || !ok(x, y + 1) || G.grid[y][x - 1] !== '#' || G.grid[y][x + 1] !== '#') continue;
+    const X = x * TILE + 16, Y = (y + 1) * TILE + 3; if (dist(X, Y, p.x, p.y) < 230 || dist(X, Y, G.van.x, G.van.y) < 130 || (V && dist(X, Y, V.x, V.y) < 80)) continue;
+    let see = 0; for (let i = -6; i <= 6; i++) see += castRay(X, Y, Math.PI / 2 + i / 6 * (CAM.swing + CAM.half), CAM.range); spots.push({ x: X, y: Y, k: see * (.8 + hsh(x, y, 61) * .4) });
+  }
+  spots.sort((a, b) => b.k - a.k); // same places every time, so you can learn them
+  for (const gap of [220, 130]) for (const s of spots) { if (G.cams.length >= want) break; if (G.cams.every(c => dist(c.x, c.y, s.x, s.y) > gap)) G.cams.push({ x: s.x, y: s.y, a: Math.PI / 2, ph: G.cams.length * 2.1, t: 0, sus: 0, cd: 0 }); }
+}
+function camSees(c) {
+  const p = G.p; if (p.hidden || p.crawl || p.invis > 0 || (p.disg && !G.exposed)) return false;
+  const d = dist(c.x, c.y, p.x, p.y), R = CAM.range * (p.shade ? .45 : 1); if (d > R) return false;
+  return Math.abs(angDiff(Math.atan2(p.y - c.y, p.x - c.x), c.a)) < CAM.half + 6 / Math.max(20, d) && los(c.x, c.y, p.x, p.y - 4);
+}
+const angDiff = (a, b) => { let d = (a - b) % 6.283; if (d > 3.1416) d -= 6.283; if (d < -3.1416) d += 6.283; return d; };
+function securityUpdate(dt) {
+  const A = G.alarm, p = G.p; if (!A || G.over) return;
+  for (const c of G.cams) {
+    if (G.blackT > 0) { c.sus = 0; continue; } // the power is out
+    c.cd = Math.max(0, c.cd - dt);
+    const see = camSees(c); if (see && c.cd <= 0) c.a += clamp(angDiff(Math.atan2(p.y - c.y, p.x - c.x), c.a), -dt * .5, dt * .5); // turns towards you, slowly enough to slip out
+    else { c.t += dt; const to = Math.PI / 2 + clamp(Math.sin(c.t * .62 + c.ph) * 1.3, -1, 1) * CAM.swing; c.a += clamp(to - c.a, -dt * 1.4, dt * 1.4); }
+    if (c.cd > 0) continue; const was = c.sus; c.sus = see ? Math.min(1, c.sus + dt / CAM.see) : Math.max(0, c.sus - dt * 1.2);
+    if (see && Math.floor(c.sus * 4) > Math.floor(was * 4)) SFX.tone(1250, .05, 'square', .05);
+    if (c.sus >= 1) camAlarm(c);
+    if (!SAVE.camTip && G.alertT <= 0 && HUD.bT <= 0 && dist(c.x, c.y, p.x, p.y) < 210) { SAVE.camTip = true; persist(); HUD.banner('SECURITY CAMERA|slip past while it looks away', 3, true); }
+  }
+  if (G.vanT < 0 && A.lv < 3) { A.v += dt / ALARM_T(G.mi); if (A.v >= 1) alarmUp(); }
+}
+function greedyGrab() { // called for every candy taken: keep grabbing while SPOTTED is up and the alarm climbs, faster each time
+  const A = G.alarm; if (!A) return; if (!(G.alertT > 0)) { A.greed = 0; return; } // first one: this is what gets you spotted
+  A.greed = (A.greed || 0) + 1; if (A.lv >= 3 || G.vanT >= 0) return;
+  A.v += Math.min(.75, .15 + A.greed * .2); const e = $('hAlarm'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
+  if (A.v >= 1) alarmUp(); else HUD.banner('TOO GREEDY!|the alarm is rising', 2);
+}
+function camAlarm(c) {
+  const p = G.p; c.sus = 0; c.cd = CAM.rest; SFX.tone(1500, .12, 'square', .08); SFX.tone(1500, .12, 'square', .08, 0, .2); popTxt({ x: c.x, y: c.y + 4, txt: 'CAMERA!', col: '#ff6060', life: 1.2, big: 1 });
+  const free = G.cops.filter(o => o.state !== 'chase' && o.state !== 'seal' && o.stun <= 0 && !(o.enterDelay > 0) && !(o.eatT > 0)).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y))[0];
+  if (free) { investigate(free, p.x, p.y); shout(free, '?'); }
+  if (G.alarm.lv < 3 && G.vanT < 0) { G.alarm.v += .15; if (G.alarm.v >= 1) alarmUp(); }
+}
+function alarmUp() {
+  const A = G.alarm; A.v = 0; A.lv++; SFX.tone(620, .16, 'square', .07); SFX.tone(820, .22, 'square', .07, 0, .18); HUD.banner(`ALARM LEVEL ${A.lv}|${ALARM_SAY[A.lv - 1]}`, 2.4);
+  if (A.lv === 1) G.cop.patrol *= 1.18; else if (A.lv === 3) G.cop.viewR *= 1.12;
+  else { let [x, y] = [G.door.x, G.door.y]; if (dist(x, y, G.p.x, G.p.y) < 260) { const w = G.wps.slice().sort((a, b) => dist(b.x, b.y, G.p.x, G.p.y) - dist(a.x, a.y, G.p.x, G.p.y))[0]; x = w.x; y = w.y; } const r = solidPx(x, y) ? randomFloorNear(x, y, 70) : [x, y], g = mkCop('guard', r[0], r[1]); G.cops.push(g); newRoute(g); shout(g, '!'); }
+}
+function drawCams(t) { // light cones on the floor and the camera on its wall
+  const c = ctx; if (!G.cams) return;
+  for (const m of G.cams) {
+    if (!onScreen(m.x, m.y, CAM.range)) continue; const off = G.blackT > 0, hot = m.cd > 0, col = hot ? '255,70,70' : m.sus > 0 ? '255,190,60' : '80,230,255';
+    if (!off) {
+      c.save(); c.beginPath(); c.moveTo(m.x, m.y); for (let i = 0; i <= 10; i++) { const a = m.a - CAM.half + CAM.half * 2 * i / 10, d = castRay(m.x, m.y, a, CAM.range); c.lineTo(m.x + Math.cos(a) * d, m.y + Math.sin(a) * d); } c.closePath();
+      const g = c.createRadialGradient(m.x, m.y, 4, m.x, m.y, CAM.range), k = hot ? .16 : .3 + m.sus * .2; g.addColorStop(0, `rgba(${col},${k + .12})`); g.addColorStop(1, `rgba(${col},${k * .4})`); c.fillStyle = g; c.fill(); c.strokeStyle = `rgba(${col},.75)`; c.lineWidth = 1.3; c.setLineDash([5, 4]); c.stroke(); c.restore();
+    }
+    c.save(); c.translate(m.x, m.y - 12); c.lineJoin = 'round'; rr(c, -5, -9, 10, 7, 2); fs(c, '#56607a', OL, 1.6); c.rotate(m.a); rr(c, -7, -5, 17, 10, 2.5); fs(c, '#e8edf5', OL, 1.8); c.fillStyle = '#ffffff90'; c.fillRect(-5, -3.6, 12, 1.6); rr(c, 9, -3.6, 4, 7.2, 1); fs(c, '#1d2333', OL, 1.4); circ(c, -3.4, 1, 1.7); c.fillStyle = off ? '#444' : hot || Math.sin(t * 6) > 0 ? '#ff3b4f' : '#7a1522'; c.fill(); c.restore();
+  }
+}
+function alarmHud() { // three small bars next to the candy counter
+  const A = G.alarm, e = $('hAlarm'), k = !A ? '' : A.lv + ':' + Math.floor(A.v * 20); if (e._k === k) return; e._k = k; e.className = A ? 'on lv' + A.lv + (e.classList.contains('bump') ? ' bump' : '') : ''; if (!A) return;
+  if (!e.firstChild) e.innerHTML = '<small>ALARM</small><i><b></b></i><i><b></b></i><i><b></b></i>'; const b = e.querySelectorAll('b'); for (let i = 0; i < 3; i++) b[i].style.width = (i < A.lv ? 100 : i === A.lv ? Math.floor(A.v * 20) * 5 : 0) + '%';
+}
+// ===== PERFORMANCE: keep the iPad smooth =====
+// A person is about 60 filled and outlined shapes. Drawing everyone from scratch every frame made the iPad stutter, so in a level
+// each person (except the thief) is painted into their own small picture, and that picture is only repainted when the pose changes.
+const POSE = { walk: 12, idle: 6, dirs: 24, hw: 36, up: 68, down: 11 }; // walk frames per stride, idle repaints per second, facing directions, picture size
+function drawActor(e, look, x, y, t, face, s, moving, extra, ek = '') { // same as drawPerson; e owns the picture, ek names whatever `extra` draws
+  if (!onScreen(x, y, 75)) return;
+  const sp = look.fast ? 16 : 12, cyc = 6.283 / sp, fr = moving ? Math.floor(t / cyc * POSE.walk) : Math.floor(t * POSE.idle), pose = moving ? fr % POSE.walk : -1 - fr;
+  const dir = Math.round(face / 6.283 * POSE.dirs), k = Math.min(4.5, ZOOM * DPR), w = Math.ceil(POSE.hw * 2 * s * k), h = Math.ceil((POSE.up + POSE.down) * s * k);
+  let S = e.spr; if (!S) { S = e.spr = { cv: document.createElement('canvas') }; S.c = S.cv.getContext('2d'); }
+  if (S.pose !== pose || S.dir !== dir || S.look !== look || S.ek !== ek || S.w !== w || S.h !== h) {
+    if (S.w !== w || S.h !== h) { S.cv.width = S.w = w; S.cv.height = S.h = h; } else { S.c.setTransform(1, 0, 0, 1, 0, 0); S.c.clearRect(0, 0, w, h); }
+    S.pose = pose; S.dir = dir; S.look = look; S.ek = ek; S.c.setTransform(k, 0, 0, k, POSE.hw * s * k, POSE.up * s * k);
+    drawPerson(S.c, look, 0, 0, moving ? (fr + .5) / POSE.walk * cyc : (fr + .5) / POSE.idle, dir / POSE.dirs * 6.283, s, moving, extra);
+  }
+  ctx.drawImage(S.cv, x - POSE.hw * s, y - POSE.up * s, w / k, h / k);
+}
+function warmPlants() { // paint every leaf picture while the level loads, not the first time it scrolls into view
+  if (!G.plants || !G.plants.length) return; const c = document.createElement('canvas').getContext('2d'), k = Math.min(3, G.pr.scale); for (const P of G.plants) drawPlant(c, P, 0, k);
+}
+// Only touch the page when something changed: writing the same text again still makes Safari lay the page out again.
+const setTxt = (e, v) => { v = String(v); if (e._t !== v) { e._t = v; e.textContent = v; } };
+const setHtm = (e, v) => { if (e._ht !== v) { e._ht = v; e.innerHTML = v; } };
+const setCls = (e, v) => { if (e.className !== v) e.className = v; };
+const setSty = (e, k, v) => { const m = e._s || (e._s = {}); if (m[k] !== v) { m[k] = v; k[0] === '-' ? e.style.setProperty(k, v) : (e.style[k] = v); } };
+// If a device still can't keep up, draw the level a little less sharp. If that doesn't help (low power mode caps the speed), go back to sharp.
+const PERF = {
+  caps: [9, 1.6, 1.25], i: 0, n: 0, acc: 0, slow: 0, wait: 0, base: 0, done: false,
+  watch(dt) {
+    if (this.done || G.intro || G.over) { this.n = this.acc = 0; return; } this.acc += dt; this.n++; if (this.acc < 1.5) return;
+    const fps = this.n / this.acc; this.n = this.acc = 0;
+    if (this.wait > 0) { if (--this.wait === 0 && fps < this.base * 1.1) { this.i--; this.done = true; PCAP = this.caps[this.i]; resize(); } return; }
+    this.slow = fps < 50 ? this.slow + 1 : 0;
+    if (this.slow >= 2) { this.slow = 0; if (this.i < this.caps.length - 1 && this.caps[this.i + 1] < DPR) { this.i++; this.base = fps; this.wait = 2; PCAP = this.caps[this.i]; resize(); } else this.done = true; }
+  },
+};
 // ===== DYNAMIC LIGHTING + SHADER PASS =====
 // Lights are drawn as shadow-casting polygons into a low-res lightmap (2D canvas),
 // then a WebGL shader combines scene + lightmap with bloom, grading, lens edge, grain and vignette.
@@ -4481,25 +4624,25 @@ const HUD = {
   spot() {
     const e = $('spot'), on = !!G && G.alertT > 0 && !G.over; if (this.spOn !== on) { this.spOn = on; e.className = on ? 'on' : ''; if (on) $('banner').className = ''; }
     if (!on) return; const n = Math.ceil(G.alertT), sub = this.bT > 0 && this.msg ? this.msg : G.vanT > 0 ? `lose the cops · van waits ${Math.ceil(G.vanT)}` : G.backupT >= 0 ? `backup in ${Math.ceil(G.backupT)}` : 'stay out of sight', key = n + sub;
-    if (this.spK !== key) { this.spK = key; $('spN').textContent = n; $('spS').textContent = sub; } $('spB').style.transform = `scaleX(${Math.min(1, G.alertT / 5)})`;
+    if (this.spK !== key) { this.spK = key; $('spN').textContent = n; $('spS').textContent = sub; } setSty($('spB'), 'transform', `scaleX(${Math.min(1, Math.round(G.alertT * 10) / 50)})`);
   },
   tick(dt) {
-    $('hud').style.opacity = G.intro ? 0 : 1; $('hud').style.pointerEvents = G.intro ? 'none' : '';
-    $('hCount').textContent = `${G.stolen}/${G.total}`; vaultHud();
+    const H = $('hud'); setSty(H, 'opacity', G.intro ? '0' : '1'); setSty(H, 'pointerEvents', G.intro ? 'none' : '');
+    setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud();
     if (this.abWas > 0 && G.abCd <= 0 && !G.over) this.abReadyNote(); this.abWas = G.abCd;
-    const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); $('abCd').style.setProperty('--p', (cd * 100) + '%'); $('abT').textContent = G.abCd > 0 ? Math.ceil(G.abCd) : '';
+    const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); setSty($('abCd'), '--p', Math.round(cd * 100) + '%'); setTxt($('abT'), G.abCd > 0 ? Math.ceil(G.abCd) : '');
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
-    if (G.p.hidden) { hb.textContent = 'EXIT'; hb.classList.add('on'); } else if (nh) { hb.textContent = 'HIDE'; hb.classList.add('on'); } else hb.classList.remove('on');
-    const sb = $('bSwap'); if (G.swap) { sb.innerHTML = 'STOP<small>swapping</small>'; sb.className = 'on busy'; } else if ((!G.tut || G.tut.step >= TUT_SWAP) && swapKid()) { sb.innerHTML = 'SWAP<small>outfit 5s</small>'; sb.className = 'on'; } else sb.className = '';
+    if (G.p.hidden) { setTxt(hb, 'EXIT'); setCls(hb, 'on'); } else if (nh) { setTxt(hb, 'HIDE'); setCls(hb, 'on'); } else setCls(hb, '');
+    const sb = $('bSwap'); if (G.swap) { setHtm(sb, 'STOP<small>swapping</small>'); setCls(sb, 'on busy'); } else if ((!G.tut || G.tut.step >= TUT_SWAP) && swapKid()) { setHtm(sb, 'SWAP<small>outfit 5s</small>'); setCls(sb, 'on'); } else setCls(sb, '');
     const b = $('banner'), setB = h => { if (b._h !== h) { b._h = h; b.innerHTML = h; } };
-    if (G.alertT > 0 && !G.over) { this.bT = Math.max(0, this.bT - dt); b.className = ''; this.wasSp = true; }
-    else if (this.wasSp && !G.over) { this.wasSp = false; this.bT = 0; b.className = ''; }
-    else if (this.bT > 0) { this.bT -= dt; if (this.bT <= 0) b.className = ''; }
-    else if (G.vanT > 0 && G.hot) { b.className = 'on'; b.style.animation = 'none'; setB(G.tut ? '<b>LOSE THE COP!</b><small>van locked</small>' : `<b>LOSE THE COPS!</b><small>van waiting · ${Math.ceil(G.vanT)}</small>`); }
-    else if (G.vanT > 0) { b.className = 'on yel'; b.style.animation = 'none'; setB(G.tut ? '<b>VAN IS OPEN!</b>' : `<b>VAN LEAVES IN ${Math.ceil(G.vanT)}</b>`); }
-    else if (G.backupT >= 0) { b.className = 'on'; b.style.animation = 'none'; setB(`<b>BACKUP INBOUND</b><small>arrives in ${Math.ceil(G.backupT)}</small>`); }
-    else b.className = '';
-    if (this.bT > 0) b.style.animation = '';
+    if (G.alertT > 0 && !G.over) { this.bT = Math.max(0, this.bT - dt); setCls(b, ''); this.wasSp = true; }
+    else if (this.wasSp && !G.over) { this.wasSp = false; this.bT = 0; setCls(b, ''); }
+    else if (this.bT > 0) { this.bT -= dt; if (this.bT <= 0) setCls(b, ''); }
+    else if (G.vanT > 0 && G.hot) { setCls(b, 'on'); setSty(b, 'animation', 'none'); setB(G.tut ? '<b>LOSE THE COP!</b><small>van locked</small>' : `<b>LOSE THE COPS!</b><small>van waiting · ${Math.ceil(G.vanT)}</small>`); }
+    else if (G.vanT > 0) { setCls(b, 'on yel'); setSty(b, 'animation', 'none'); setB(G.tut ? '<b>VAN IS OPEN!</b>' : `<b>VAN LEAVES IN ${Math.ceil(G.vanT)}</b>`); }
+    else if (G.backupT >= 0) { setCls(b, 'on'); setSty(b, 'animation', 'none'); setB(`<b>BACKUP INBOUND</b><small>arrives in ${Math.ceil(G.backupT)}</small>`); }
+    else setCls(b, '');
+    if (this.bT > 0) setSty(b, 'animation', '');
     storyTick();
   },
   pause() { if (!G || G.over) return; this.paused = true; $('pause').classList.add('on'); },
@@ -4954,6 +5097,7 @@ const Scenes = {
     this.run((c, W, H, t) => {
       const S = Math.min(W / 600, H / 430), cx = W / 2, fy = H * .66, yC = fy + 26 * S, K = 3.1 * S;
       const cL = cx + 10 * S, cD = cx + 100 * S, cR = cx + 250 * S, top = fy - 250 * S; // cell: door spans cL..cD, fixed bars cD..cR
+      const fb = fy - 52 * S, lieY = fy - 45 * S, inY = fy - 9 * S; // the bars stand at fy, the cell floor runs back to fb, so there is room to lie down behind the bars
       // ----- sound cues -----
       if (t > T_CUFF1) once('c1', () => { SFX.tone(2400, .03, 'square', .06); SFX.tone(1700, .05, 'square', .05, 0, .03); });
       if (t > T_CUFF2) once('c2', () => { SFX.tone(2600, .03, 'square', .06); SFX.tone(1800, .05, 'square', .05, 0, .03); });
@@ -4982,11 +5126,13 @@ const Scenes = {
       g = c.createLinearGradient(0, H * .17, 0, fy); g.addColorStop(0, 'rgba(255,236,170,.33)'); g.addColorStop(1, 'rgba(255,236,170,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-14 * S, H * .16 + 14 * S); c.lineTo(14 * S, H * .16 + 14 * S); c.lineTo(160 * S, fy + 40 * S); c.lineTo(-160 * S, fy + 40 * S); c.fill(); c.restore();
       // ----- cell interior -----
       c.fillStyle = '#141626'; c.fillRect(cL, top, cR - cL, fy - top);
-      for (let y = top + 8; y < fy; y += 26 * S) { c.fillStyle = '#ffffff06'; c.fillRect(cL, y, cR - cL, 2); }
+      c.fillStyle = '#23263b'; c.fillRect(cL, fb, cR - cL, fy - fb); c.fillStyle = '#00000070'; c.fillRect(cL, fb, cR - cL, 5 * S); c.strokeStyle = '#ffffff0d'; c.lineWidth = 2; for (let x = cL + 30 * S; x < cR; x += 40 * S) { c.beginPath(); c.moveTo(x, fb + 5 * S); c.lineTo(x + (x - (cL + cR) / 2) * .25, fy); c.stroke(); }
+      for (let y = top + 8; y < fb; y += 26 * S) { c.fillStyle = '#ffffff06'; c.fillRect(cL, y, cR - cL, 2); }
       const wx = cx + 175 * S, wy = top + 40 * S; c.fillStyle = '#26345e'; c.fillRect(wx - 26 * S, wy, 52 * S, 40 * S); c.fillStyle = '#e8eefc'; circ(c, wx + 10 * S, wy + 14 * S, 7 * S); c.fill(); c.fillStyle = '#555c6a'; for (let k = -1; k <= 1; k++) c.fillRect(wx + k * 15 * S - 2 * S, wy, 4 * S, 40 * S);
       c.fillStyle = 'rgba(200,215,255,.07)'; c.beginPath(); c.moveTo(wx - 26 * S, wy + 40 * S); c.lineTo(wx + 26 * S, wy + 40 * S); c.lineTo(wx - 20 * S, fy); c.lineTo(wx - 110 * S, fy); c.fill();
+      c.save(); c.translate(0, -40 * S); // bed and bucket against the back wall
       c.fillStyle = '#2c3048'; rr(c, cx + 150 * S, fy - 34 * S, 90 * S, 14 * S, 3); c.fill(); c.fillStyle = '#1d2033'; c.fillRect(cx + 158 * S, fy - 20 * S, 8 * S, 20 * S); c.fillRect(cx + 224 * S, fy - 20 * S, 8 * S, 20 * S);
-      c.fillStyle = '#c9ced8'; rr(c, cx + 222 * S, fy - 26 * S, 22 * S, 26 * S, 6); c.fill(); c.fillStyle = '#9aa1ad'; rr(c, cx + 220 * S, fy - 30 * S, 26 * S, 7 * S, 3); c.fill();
+      c.fillStyle = '#c9ced8'; rr(c, cx + 222 * S, fy - 26 * S, 22 * S, 26 * S, 6); c.fill(); c.fillStyle = '#9aa1ad'; rr(c, cx + 220 * S, fy - 30 * S, 26 * S, 7 * S, 3); c.fill(); c.restore();
       // ----- characters -----
       // cop path
       let copX, copF = 0, copMove = false;
@@ -5000,12 +5146,13 @@ const Scenes = {
       let px, py = yC, pr = 0, look = me, pf = 0, pMove = false;
       if (t < T_MARCH) { px = cx - 180 * S; look = t < T_CUFF1 ? (t > T_UP * .4 ? hands : me) : cuffed; }
       else if (t < T_DOOR) { px = copX + 45 * S; look = cuffed; pMove = true; }
-      else if (t < T_FLY) { const k = (t - T_DOOR) / (T_FLY - T_DOOR); px = cx - 10 * S + 115 * S * k; py = yC + (fy - 4 * S - yC) * k - Math.sin(k * Math.PI) * 60 * S; pr = easeOut(k) * Math.PI / 2; look = cuffed; }
-      else if (t < T_UPAGAIN) { px = cx + 105 * S; py = fy - 4 * S; pr = Math.PI / 2; look = cuffed; }
-      else if (t < T_UPAGAIN + .3) { const k = (t - T_UPAGAIN) / .3; px = cx + 105 * S; py = fy - 4 * S; pr = (1 - easeOut(k)) * Math.PI / 2; look = cuffed; }
-      else if (t < T_BARS) { const k = clamp((t - T_UPAGAIN - .3) / (T_BARS - T_UPAGAIN - .3), 0, 1); px = cx + 105 * S - 50 * S * k; py = fy - 4 * S; look = cuffed; pf = Math.PI; pMove = k < 1; }
-      else { px = cx + 55 * S; py = fy - 4 * S; look = sad; pf = Math.PI / 2; }
-      c.save(); c.translate(px, py); c.rotate(pr); const land = t > T_FLY && t < T_FLY + .2 ? 1 - Math.sin((t - T_FLY) / .2 * Math.PI) * .25 : 1; c.scale(1 / land, land);
+      else if (t < T_FLY) { const k = (t - T_DOOR) / (T_FLY - T_DOOR); px = cx - 10 * S + 115 * S * k; py = yC + (lieY - yC) * k - Math.sin(k * Math.PI) * 60 * S; pr = easeOut(k) * Math.PI / 2; look = cuffed; }
+      else if (t < T_UPAGAIN) { px = cx + 105 * S; py = lieY; pr = Math.PI / 2; look = cuffed; }
+      else if (t < T_UPAGAIN + .3) { const k = (t - T_UPAGAIN) / .3; px = cx + 105 * S; py = lieY + (inY - lieY) * easeOut(k); pr = (1 - easeOut(k)) * Math.PI / 2; look = cuffed; }
+      else if (t < T_BARS) { const k = clamp((t - T_UPAGAIN - .3) / (T_BARS - T_UPAGAIN - .3), 0, 1); px = cx + 105 * S - 50 * S * k; py = inY; look = cuffed; pf = Math.PI; pMove = k < 1; }
+      else { px = cx + 55 * S; py = inY; look = sad; pf = Math.PI / 2; }
+      c.save(); if (t >= T_FLY) { c.beginPath(); c.rect(cL, top, cR - cL, fy - top); c.clip(); } // nothing pokes out through the bars, whatever the hat
+      c.translate(px, py); c.rotate(pr); const land = t > T_FLY && t < T_FLY + .2 ? 1 - Math.sin((t - T_FLY) / .2 * Math.PI) * .25 : 1; c.scale(1 / land, land);
       drawPerson(c, look, 0, 0, t, pf, K, pMove); c.restore();
       if (t > T_FLY && t < T_FLY + .5) { const k = (t - T_FLY) / .5; for (let i = 0; i < 7; i++) { const a = Math.PI + i / 6 * Math.PI; c.fillStyle = `rgba(190,190,210,${.6 * (1 - k)})`; circ(c, px + 60 * S + Math.cos(a) * 60 * S * k, py + Math.sin(a) * 18 * S * k, (6 + 10 * k) * S); c.fill(); } }
       if (t > T_FLY && t < T_UPAGAIN + .3) for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; drawStar(c, px + 95 * S + Math.cos(a) * 22 * S, py - 34 * S + Math.sin(a) * 6 * S, 7 * S, '#ffd21f'); }
@@ -5017,7 +5164,7 @@ const Scenes = {
       // sliding door: open (slid right) until the shove, slams shut after
       const open = t < T_FLY + .1 ? 1 : 1 - clamp((t - T_FLY - .1) / (T_SHUT - T_FLY - .1), 0, 1) ** 2;
       c.save(); c.translate(open * (cD - cL - 8 * S), 0); for (let x = cL + 8 * S; x < cD; x += 22 * S) bar(x, top + 6 * S, fy + 2); c.fillStyle = '#6c737d'; c.fillRect(cL, top + 60 * S, cD - cL, 9 * S); c.fillRect(cL, fy - 64 * S, cD - cL, 9 * S); c.restore();
-      c.fillStyle = '#4a4f57'; c.fillRect(cL - 8 * S, top - 12 * S, cR - cL + 16 * S, 16 * S); c.fillRect(cL - 8 * S, top - 12 * S, 10 * S, fy - top + 14 * S);
+      c.fillStyle = '#4a4f57'; c.fillRect(cL - 8 * S, top - 12 * S, cR - cL + 16 * S, 16 * S); c.fillRect(cL - 8 * S, top - 12 * S, 10 * S, fy - top + 14 * S); c.fillRect(cR - 2 * S, top - 12 * S, 10 * S, fy - top + 14 * S); c.fillRect(cL - 8 * S, fy - 2 * S, cR - cL + 16 * S, 8 * S);
       // padlock
       if (t > T_LOCK - .3) { const k = clamp((t - T_LOCK + .3) / .3, 0, 1); c.save(); c.translate(cL + 6 * S, fy - 120 * S); c.scale(S * 1.4, S * 1.4); c.beginPath(); c.arc(0, -8 + (1 - k) * -6, 7, Math.PI, 0); c.strokeStyle = '#000'; c.lineWidth = 6; c.stroke(); c.strokeStyle = '#c9cdd3'; c.lineWidth = 3; c.stroke(); rr(c, -10, -8, 20, 16, 3); fs(c, '#ffd21f', '#000', 2); c.fillStyle = '#000'; circ(c, 0, -1, 2); c.fill(); c.restore(); }
       // cop: hand on your shoulder while marching, then the big shove
@@ -5033,7 +5180,7 @@ const Scenes = {
       if (t > T_CUFF2 && t < T_MARCH + .3) pow(c, 'CLICK!', cx - 95 * S, yC - 115 * S, 30 * S, '#e8ecf2', .1, 1 + Math.max(0, .25 - (t - T_CUFF2)) * 2);
       if (t > T_MARCH + .2 && t < T_DOOR) sceneBubble(c, copX, yC - 130 * S, quip, S, gum ? '#ffd1e6' : '#fff');
       if (t > T_DOOR && t < T_DOOR + .6) pow(c, 'SHOVE!', cx + 20 * S, yC - 150 * S, 46 * S, '#ff4f8b', -.1, 1 + Math.max(0, .2 - (t - T_DOOR)) * 3);
-      if (t > T_FLY && t < T_FLY + .5) pow(c, 'THUD!', cx + 170 * S, fy - 70 * S, 30 * S, '#fff', .12);
+      if (t > T_FLY && t < T_FLY + .5) pow(c, 'THUD!', cx + 170 * S, fy - 118 * S, 30 * S, '#fff', .12);
       if (t > T_SHUT && t < T_SHUT + .6) pow(c, 'CLANG!', cL + 40 * S, top - 24 * S, 50 * S, '#ffd21f', -.06, 1 + Math.max(0, .2 - (t - T_SHUT)) * 3);
       if (t > T_BARS + .3 && t < T_BARS + 3.5) sceneBubble(c, px, py - 125 * S, sob, S);
       // JAILED! stamp + reason
@@ -5264,7 +5411,7 @@ function boot(hot) {
   document.fonts?.ready?.then(() => { buildLogo(); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
+window.KT = { PERF, camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====
 function abEditor() {

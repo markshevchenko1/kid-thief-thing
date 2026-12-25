@@ -125,8 +125,10 @@ function folkUpdate(dt) {
   const p = G.p; if (!G.folk) return;
   for (const f of G.folk) {
     const d = dist(f.x, f.y, p.x, p.y), cop = G.cops.find(c => c.state === 'chase' && dist(c.x, c.y, f.x, f.y) < 120);
-    if ((cop || (G.hot && d < 130)) && !f.swim) f.stare = 1.2; // a chase runs past: stop and stare
-    if (f.stare > 0) { f.stare -= dt; f.moving = false; const o = cop && d > 130 ? cop : p; f.face = lerpA(f.face, Math.atan2(o.y - f.y, o.x - f.x), dt * 8); continue; }
+    if ((cop || (G.hot && d < 130)) && !f.swim) { if (!(f.stare > 0) && !(f.calm > 0)) folkGasp(f, cop || p); f.stare = 1.2; f.calm = 5; } // a chase runs past: stop and stare
+    f.gaspT = Math.max(0, (f.gaspT || 0) - dt); if (!(f.stare > 0)) f.calm = Math.max(0, (f.calm || 0) - dt);
+    if (f.drop && !(f.stare > 0) && (f.dropT -= dt) <= 0) { f.hold = f.drop.k; f.drop = null; } // calm again: pick it up
+    if (f.stare > 0) { f.stare -= dt; if (f.gaspT > .35) moveEnt(f, f.jx * 75 * dt, f.jy * 75 * dt, 8); f.moving = false; const o = cop && d > 130 ? cop : p; f.face = lerpA(f.face, Math.atan2(o.y - f.y, o.x - f.x), dt * 8); continue; }
     if (f.path.length) {
       const [tx, ty] = f.path[0], q = dist(tx, ty, f.x, f.y), sp = f.spd * (f.swim ? .7 : 1);
       if (q < 3) f.path.shift(); else { const s = Math.min(q, sp * dt); f.x += (tx - f.x) / q * s; f.y += (ty - f.y) / q * s; f.face = lerpA(f.face, Math.atan2(ty - f.y, tx - f.x), dt * 9); }
@@ -139,9 +141,20 @@ function folkUpdate(dt) {
     f.swim = f.swims && waterAt(f.x, f.y);
   }
 }
+const DROPS = { bag: 1, bags: 1, case: 1, coffee: 1, coffees: 1, drink: 1, popcorn: 1, book: 1, books: 1, clip: 1, papers: 1, phone: 1, ticket: 1, icecream: 1, cotton: 1, teddy: 1, basket: 1, crate: 1, can: 1, towel: 1, map: 1 };
+function folkGasp(f, o) { // jump back, arms up, and maybe drop whatever they were holding. They still never tell on you
+  const d = dist(f.x, f.y, o.x, o.y) || 1; f.jx = (f.x - o.x) / d; f.jy = (f.y - o.y) / d; f.gaspT = .75; f.path = [];
+  if (!f.gaspLook) f.gaspLook = Object.assign({}, f.look, { cheer: true, gasp: true });
+  if (dist(o.x, o.y, G.p.x, G.p.y) < 1 || Math.random() < .6) SFX.tone(rnd(520, 760), .12, 'triangle', .04, 260);
+  if (f.hold && DROPS[f.hold] && Math.random() < .5) { f.drop = { k: f.hold, x: f.x + (Math.cos(f.face) < 0 ? -11 : 11), y: f.y + 3 }; f.dropT = 1.4; f.hold = null; }
+}
+function drawDrops() { // things people dropped, lying on the floor
+  for (const f of G.folk || []) if (f.drop && onScreen(f.drop.x, f.drop.y, 20)) { ctx.save(); ctx.translate(f.drop.x, f.drop.y); ctx.rotate(1.25); ctx.translate(-9.4, 6); folkItem(ctx, f.drop.k, 1, false, 0, 0, f.v); ctx.restore(); }
+}
 function drawFolk(f) {
-  const t = G.t + f.ph, c = ctx;
-  swimDraw(f, () => drawPerson(c, f.look, f.x, f.y, t, f.face, 1.12, f.moving, (cc, fl, back, st) => { if (f.look.shades3d && !back) { const ex = Math.abs(Math.cos(f.face)) > .45 ? Math.cos(f.face) * 3.4 : 0; cc.fillStyle = '#fff'; rr(cc, ex - 7, -26.4, 14, 5, 1.4); cc.fill(); cc.strokeStyle = OL; cc.lineWidth = 1; cc.stroke(); cc.fillStyle = '#e53935'; cc.fillRect(ex - 5.8, -25.4, 4.8, 3); cc.fillStyle = '#29b6f6'; cc.fillRect(ex + 1, -25.4, 4.8, 3); } if (!f.swim) folkItem(cc, f.hold, fl, back, st, t, f.v); }));
+  const t = G.t + f.ph, c = ctx, g = f.gaspT > 0, look = g ? f.gaspLook : f.look, hop = g ? Math.sin(clamp((.75 - f.gaspT) / .35, 0, 1) * Math.PI) * 9 : 0;
+  if (g) { c.save(); c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.lineCap = 'round'; for (const a of [-.55, 0, .55]) { const x = f.x + Math.sin(a) * 15, y = f.y - 46 - hop - Math.cos(a) * 5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(a) * 7, y - Math.cos(a) * 7); c.stroke(); } c.restore(); }
+  swimDraw(f, () => drawActor(f, look, f.x, f.y - hop, t, f.face, 1.12, f.moving, (cc, fl, back, st) => { if (f.look.shades3d && !back) { const ex = Math.abs(Math.cos(f.face)) > .45 ? Math.cos(f.face) * 3.4 : 0; cc.fillStyle = '#fff'; rr(cc, ex - 7, -26.4, 14, 5, 1.4); cc.fill(); cc.strokeStyle = OL; cc.lineWidth = 1; cc.stroke(); cc.fillStyle = '#e53935'; cc.fillRect(ex - 5.8, -25.4, 4.8, 3); cc.fillStyle = '#29b6f6'; cc.fillRect(ex + 1, -25.4, 4.8, 3); } if (!f.swim) folkItem(cc, f.hold, fl, back, st, t, f.v); }, (f.hold || '') + (g ? 'g' : '')));
 }
 // what they carry, drawn at the hand on the side they face
 function folkItem(c, k, fl, back, st, t, v) {
