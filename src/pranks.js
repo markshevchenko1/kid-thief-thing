@@ -70,5 +70,5 @@ function prankHud() { const b = $('bPrank'), P = nearPrank(); if (P) { setHtm(b,
 // ---------- trophy shelf in the hideout: every golden candy you brought home ----------
 function trophyShelf() {
   const got = SAVE.vault || {}, n = MAPS.filter(m => got[m.id]).length;
-  return `<div class="troph"><p><b>${n}/${MAPS.length}</b> ${n === MAPS.length ? 'Every vault is empty. You are a legend.' : 'golden candies. Crack the secret vault on each map to fill the shelf.'}</p><div class="tshelf">${MAPS.map((m, i) => { const own = got[m.id], un = mapUnlocked(i); return `<div class="tspot ${own ? 'own' : ''}"><img src="${goldIcon()}" alt="${own ? 'Golden candy' : 'Missing'}"><span>${un || own ? m.name : 'LOCKED'}</span></div>`; }).join('')}</div></div>`;
+  return `<div class="troph"><p><b>${n}/${MAPS.length}</b> ${n === MAPS.length ? 'Every vault in the city is empty.' : 'vaults emptied. Every location hides one. Find the code, crack it, get out with it.'}</p><div class="tshelf">${MAPS.map((m, i) => { const own = got[m.id], un = mapUnlocked(i); return `<div class="tspot ${own ? 'own' : ''}"><img src="${goldIcon()}" alt="${own ? 'Taken' : 'Missing'}"><span>${un || own ? m.name : 'Locked'}</span></div>`; }).join('')}</div></div>`;
 }

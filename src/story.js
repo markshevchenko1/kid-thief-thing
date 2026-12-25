@@ -64,9 +64,9 @@ function renderStory() {
   const done = SAVE.storyDone || 0, list = $('stList');
   list.innerHTML = CHAPTERS.map((ch, i) => {
     const m = MAPS[ch.map], st = i < done ? 'done' : i === done ? 'next' : 'locked';
-    return `<button class="chap ${st}" data-ch="${i}" ${st === 'locked' ? 'disabled' : ''}><b>CHAPTER ${i + 1}</b><h4>${st === 'locked' ? '???' : ch.title}</h4><span>${st === 'locked' ? 'Locked' : m.name + ' · ' + DIFFS[ch.diff]}</span>${st !== 'locked' ? `<em>${OBJ[ch.obj].txt}</em>` : ''}${ch.gum && st !== 'locked' ? '<i>DET. GUMDROP</i>' : ''}${st === 'done' ? '<s>CLEARED</s>' : ''}${st === 'next' ? `<u>+${ch.reward} candy</u>` : ''}</button>`;
+    return `<button class="chap ${st}" data-ch="${i}" ${st === 'locked' ? 'disabled' : ''}><b>CHAPTER ${i + 1}</b><h4>${st === 'locked' ? '<span class="redact"></span>' : ch.title}</h4><span>${st === 'locked' ? 'Finish the one before it' : m.name + ' · ' + DIFFS[ch.diff]}</span>${st !== 'locked' ? `<em>${OBJ[ch.obj].txt}</em>` : ''}${ch.gum && st !== 'locked' ? '<i>DET. GUMDROP</i>' : ''}${st === 'done' ? '<s>CLOSED</s>' : ''}${st === 'next' ? `<u>+${money(ch.reward)}</u>` : ''}</button>`;
   }).join('');
-  $('stProg').textContent = `${Math.min(done, CHAPTERS.length)}/${CHAPTERS.length} CHAPTERS`;
+  $('stProg').textContent = `${Math.min(done, CHAPTERS.length)} OF ${CHAPTERS.length} CLOSED`;
   list.querySelectorAll('.chap').forEach(b => b.onclick = () => { SFX.click(); playChapter(+b.dataset.ch); });
   const nx = list.querySelector('.next'); if (nx) setTimeout(() => nx.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80);
 }

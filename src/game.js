@@ -1,33 +1,33 @@
 // ===== DATA =====
 const CHARS = [
-  { id: 'sam', name: 'Sneaky Sam', cost: 0, tier: 'Starter', look: { skin: '#d8a878', hair: '#1c1410', hs: 'short', jacket: '#17181f', shirt: '#d9dbe0', tie: '#8f1620', pants: '#14151a', glove: '#2a4a8a', mask: 'grin', sack: true }, passive: 'No passive. Pure talent.', abil: { id: 'dash', name: 'Dash', cd: 8, desc: 'Quick burst forward.' }, mods: {} },
+  { id: 'sam', name: 'Sneaky Sam', cost: 0, tier: 'Starter', look: { skin: '#d8a878', hair: '#1c1410', hs: 'short', jacket: '#17181f', shirt: '#d9dbe0', tie: '#8f1620', pants: '#14151a', glove: '#2a4a8a', mask: 'grin', sack: true }, passive: 'No bonus. No debts.', abil: { id: 'dash', name: 'Dash', cd: 8, desc: 'Quick burst forward.' }, mods: {} },
   { id: 'betty', name: 'Bubblegum Betty', cost: 200, tier: 'Budget', look: { skin: '#e0b898', hair: '#5a2438', hs: 'pony', jacket: '#2a2028', shirt: '#cfc4c8', tie: '#a03a62', pants: '#201a20', glove: '#15131a', mask: 'doll', sack: true, sackC: '#3a2430' }, passive: '+5% move speed.', abil: { id: 'gum', name: 'Gum Trap', cd: 14, desc: 'Drop gum. The first cop to step in is stuck for 2.5s.' }, mods: { speed: .05 } },
   { id: 'bo', name: 'Butterfingers Bo', cost: 350, tier: 'Budget', look: { skin: '#a86b36', hair: '#1a1a1a', hs: 'short', jacket: '#4a3524', shirt: '#b8a98c', pants: '#2c2119', glove: '#7a6a4a', mask: 'sackcloth', sack: true, sackC: '#4a3f2c' }, passive: '+25% snatch reach, but 5% slower.', abil: { id: 'smoke', name: 'Smoke Puff', cd: 15, desc: 'Cops close to you lose sight of you.' }, mods: { reach: .25, speed: -.05 } },
-  { id: 'pockets', name: "Lil' Pockets", cost: 500, tier: 'Budget', look: { skin: '#7a4a22', hair: '#1b120a', hs: 'short', jacket: '#1d2738', shirt: '#9aa7b8', tie: '#11151d', pants: '#171c26', glove: '#111', mask: 'gas', sack: true }, passive: '+15% candy rewards.', abil: { id: 'dash', name: 'Dash', cd: 10, desc: 'Quick burst forward.' }, mods: { reward: .15 } },
+  { id: 'pockets', name: "Lil' Pockets", cost: 500, tier: 'Budget', look: { skin: '#7a4a22', hair: '#1b120a', hs: 'short', jacket: '#1d2738', shirt: '#9aa7b8', tie: '#11151d', pants: '#171c26', glove: '#111', mask: 'gas', sack: true }, passive: '+15% on every payout.', abil: { id: 'dash', name: 'Dash', cd: 10, desc: 'Quick burst forward.' }, mods: { reward: .15 } },
   { id: 'gus', name: 'Gus the Goblin', cost: 800, tier: 'Budget', look: { skin: '#caa27a', hair: '#222', hs: 'short', jacket: '#2f3424', shirt: '#a7a58a', tie: '#1d2015', pants: '#22241b', glove: '#1a1a14', mask: 'goblin', sack: true, sackC: '#2b2f20' }, passive: 'Hides 0.3s longer before rustling.', abil: { id: 'peel', name: 'Banana Peel', cd: 12, desc: 'Cops who step on it slip for 2s.' }, mods: { hide: .3 } },
   { id: 'nina', name: 'Ninja Nina', cost: 1500, tier: 'Pro', look: { skin: '#e0b898', hair: '#111', hs: 'long', jacket: '#101116', shirt: '#1c1d24', tie: '#7c1218', pants: '#0f1015', glove: '#7c1218', mask: 'oni', sack: true, sackC: '#17181d' }, passive: 'Cops see 15% less far.', abil: { id: 'vanish', name: 'Vanish', cd: 20, desc: 'Turn invisible for 2.5s.' }, mods: { stealth: .15 } },
   { id: 'rex', name: 'Rollerblade Rex', cost: 2500, tier: 'Pro', look: { skin: '#d8a878', hair: '#8a6a30', hs: 'spiky', jacket: '#3b4250', shirt: '#7fa0c0', tie: '#8f1a20', pants: '#2a2f3a', glove: '#1a1a1f', mask: 'goalie', sack: true, fast: true, skates: true }, passive: '+10% move speed.', abil: { id: 'turbo', name: 'Turbo', cd: 14, desc: '1.7x speed for 2.5s.' }, mods: { speed: .10 } },
   { id: 'dana', name: 'Decoy Dana', cost: 4000, tier: 'Pro', look: { skin: '#e0b898', hair: '#c0a060', hs: 'bun', jacket: '#c4c5ca', shirt: '#15161b', tie: '#c4c5ca', pants: '#15161b', glove: '#c4c5ca', mask: 'split', sack: true }, passive: 'Backup takes 14s instead of 10s.', abil: { id: 'decoy', name: 'Decoy', cd: 18, desc: 'A fake thief runs off and pulls cops after it.' }, mods: { backup: 4 } },
-  { id: 'baron', name: 'The Candy Baron', cost: 6500, tier: 'Legend', look: { skin: '#e0b898', hair: '#ccc', hs: 'short', jacket: '#3a1018', shirt: '#d9d2c3', tie: '#b8923e', pants: '#1a0c10', glove: '#e6e0d2', hat: 'tophat', mask: 'skull', cape: '#1a0a10' }, passive: '+30% candy rewards.', abil: { id: 'bomb', name: 'Candy Bomb', cd: 20, desc: 'Toss candy. Nearby cops stop to eat it for 3s.' }, mods: { reward: .30 } },
+  { id: 'baron', name: 'The Candy Baron', cost: 6500, tier: 'Legend', look: { skin: '#e0b898', hair: '#ccc', hs: 'short', jacket: '#3a1018', shirt: '#d9d2c3', tie: '#b8923e', pants: '#1a0c10', glove: '#e6e0d2', hat: 'tophat', mask: 'skull', cape: '#1a0a10' }, passive: '+30% on every payout.', abil: { id: 'bomb', name: 'Candy Bomb', cd: 20, desc: 'Toss candy. Nearby cops stop to eat it for 3s.' }, mods: { reward: .30 } },
   { id: 'phil', name: 'Phantom Phil', cost: 10000, tier: 'Legend', look: { skin: '#aab0b8', hair: '#889', hs: 'bald', jacket: '#3c4350', shirt: '#161920', tie: '#8ff0ff', pants: '#2b303b', glove: '#0c0d12', mask: 'wraith', sack: true, ghost: true }, passive: 'Hides 0.6s longer. Spots recharge in 6s.', abil: { id: 'blackout', name: 'Blackout', cd: 24, desc: 'All cop vision shrinks and they slow down for 4s.' }, mods: { hide: .6, hideCd: 4 } },
 ];
 const UPGRADES = [
-  { id: 'speed', name: 'Sneakers', desc: '+4% move speed per level' },
-  { id: 'reach', name: 'Long Arms', desc: '+12% snatch reach per level' },
-  { id: 'reward', name: 'Sweet Tooth', desc: '+10% candy rewards per level' },
-  { id: 'stealth', name: 'Shadow Step', desc: 'Cop vision 5% shorter per level' },
-  { id: 'hide', name: 'Steady Nerves', desc: '+0.1s before rustling per level' },
-  { id: 'cd', name: 'Quick Hands', desc: 'Ability cooldown 6% shorter per level' },
+  { id: 'speed', name: 'Soft Soles', desc: '+4% move speed per level.' },
+  { id: 'reach', name: 'Long Reach', desc: '+12% snatch reach per level.' },
+  { id: 'reward', name: 'Better Fence', desc: '+10% on every payout per level.' },
+  { id: 'stealth', name: 'Shadow Step', desc: 'Police see 5% less far per level.' },
+  { id: 'hide', name: 'Steady Nerves', desc: '+0.1s in cover before you make noise, per level.' },
+  { id: 'cd', name: 'Quick Hands', desc: 'Your ability returns 6% sooner per level.' },
 ];
 const UP_COST = [150, 300, 600, 1000, 1600];
 const CRY = [
-  { id: 'classic', name: 'Classic Tears', cost: 0, desc: 'Two streams and a loud WAAAH.' },
-  { id: 'fountain', name: 'Waterworks', cost: 300, desc: 'Tears shoot out like garden hoses.' },
-  { id: 'tantrum', name: 'Full Tantrum', cost: 600, desc: 'Stomping, shaking, dust clouds.' },
-  { id: 'snot', name: 'Snot Bubble', cost: 900, desc: 'A giant bubble that grows and pops.' },
-  { id: 'faint', name: 'Dramatic Faint', cost: 1500, desc: 'Falls over. Sees stars. Very theatrical.' },
-  { id: 'rainbow', name: 'Rainbow Sob', cost: 3000, desc: 'Sparkly rainbow tears.' },
-  { id: 'flood', name: 'Tear Flood', cost: 5000, desc: 'Cries a puddle big enough for a rubber duck.' },
+  { id: 'classic', name: 'Quiet Tears', cost: 0, desc: 'Barely a sound.' },
+  { id: 'fountain', name: 'Waterworks', cost: 300, desc: 'It does not stop.' },
+  { id: 'tantrum', name: 'Tantrum', cost: 600, desc: 'Stamps the floor and kicks up dust.' },
+  { id: 'snot', name: 'Cold Breath', cost: 900, desc: 'Short breaths you can see in the night air.' },
+  { id: 'faint', name: 'Sit-In', cost: 1500, desc: 'Drops to the floor and refuses to move.' },
+  { id: 'rainbow', name: 'Glass Tears', cost: 3000, desc: 'Every one of them catches the light.' },
+  { id: 'flood', name: 'High Water', cost: 5000, desc: 'Leaves a puddle on the floor.' },
 ];
 const COPSKINS = [
   { id: 'classic', name: 'Classic Blue', cost: 0, look: { shirt: '#1d2a4a', pants: '#12172a', tac: 'POLICE', hat: 'police', hatC: '#141b30', badge: true, belt: true, glove: '#111217', torch: true } },
@@ -975,41 +975,23 @@ function drawKid(c, k, t, fx) {
   const jy = k.jT > 0 ? -Math.sin((1 - k.jT / .4) * Math.PI) * 12 : 0;
   drawCryFX(c, k, look, k.x, k.y + jy, k.cryT, fx, .92);
 }
-// Cry animations (shared by game + shop preview)
+// how a kid takes it (shared by game + shop preview): small, muted, no speech bubbles
 function drawCryFX(c, k, look, x, y, ct, fx, s) {
-  const tt = ct, ph = (k.ph || 0);
-  const tears = (cols, spread = 1, n = 5) => { for (const d of [-1, 1]) for (let i = 0; i < n; i++) { const q = ((tt * 1.6 + i / n) % 1); const tx = x + d * (2.4 + q * 12 * spread) * s, ty = y + (-35 - Math.sin(q * Math.PI) * 7 * spread + q * 30) * s; c.fillStyle = Array.isArray(cols) ? cols[(i + (d > 0 ? 2 : 0)) % cols.length] : cols; c.beginPath(); c.ellipse(tx, ty, 1.1 * s, 1.7 * s, 0, 0, 7); c.fill(); } };
-  const quiet = k.stolen && (ct < .9 || ct > 3); // in a level the words go away after a moment, the tears stay
-  const bubble = (txt, col = '#fff', tc = '#000') => { if (quiet) return; const by = y - 56 * s + Math.sin(tt * 8) * 2; c.save(); c.font = `${Math.round(16 * s)}px Anton`; const w = c.measureText(txt).width + 12; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, by - 13 * s, w, 18 * s, 6) : c.rect(x - w / 2, by - 13 * s, w, 18 * s); fs(c, col, '#000', 2); c.fillStyle = tc; c.textAlign = 'center'; c.fillText(txt, x, by + 1); c.restore(); };
-  if (fx === 'flood') { const r = Math.min(34, 8 + tt * 6) * s; ell(c, x, y + 2, r, r * .5); c.fillStyle = 'rgba(79,179,232,.55)'; c.fill(); if (r > 20) { const dx = x + Math.cos(tt) * r * .6, dy = y + 2 + Math.sin(tt) * r * .25; ell(c, dx, dy, 5 * s, 4 * s); fs(c, '#ffd21f', OL, 1.2); circ(c, dx + 3 * s, dy - 4 * s, 3 * s); fs(c, '#ffd21f', OL, 1.2); c.fillStyle = '#ff9800'; c.fillRect(dx + 5 * s, dy - 4 * s, 3 * s, 1.5 * s); } }
-  if (fx === 'faint') {
-    const fall = Math.min(1, tt * 2.5);
-    c.save(); c.translate(x, y - 4 * s); c.rotate(-fall * Math.PI / 2); c.translate(-x, -(y - 4 * s));
-    drawPerson(c, look, x, y, tt, Math.PI / 2, s, false); c.restore();
-    for (let i = 0; i < 3; i++) { const a = tt * 5 + i * 2.1; drawStar(c, x - 34 * s + Math.cos(a) * 10 * s, y - 12 * s + Math.sin(a) * 4 * s, 4 * s, '#ffd21f'); }
-    if (tt > .6) { c.save(); c.globalAlpha = .6 * (1 - ((tt * .4) % 1)); const gy = y - 20 * s - ((tt * .4) % 1) * 30 * s; c.fillStyle = '#fff'; c.beginPath(); c.arc(x - 34 * s, gy, 6 * s, Math.PI, 0); c.lineTo(x - 28 * s, gy + 9 * s); c.lineTo(x - 40 * s, gy + 9 * s); c.fill(); c.restore(); }
-    bubble('*gasp*', '#fff'); return;
+  const tt = ct, W = '#9fbdd2', drop = (tx, ty, r, col) => { c.fillStyle = col; ell(c, tx, ty, r * .62 * s, r * s); c.fill(); };
+  const tears = (spread = 1, n = 4, r = 1.3) => { for (const d of [-1, 1]) for (let i = 0; i < n; i++) { const q = (tt * 1.3 + i / n) % 1; c.globalAlpha = 1 - q * .6; drop(x + d * (1.9 + q * 6 * spread) * s, y + (-34.5 - Math.sin(q * Math.PI) * 3 * spread + q * 31) * s, r, W); } c.globalAlpha = 1; };
+  const wet = (dx, r) => { ell(c, x + dx * s, y + 1.5, r * s, r * .36 * s); c.fillStyle = 'rgba(120,160,190,.34)'; c.fill(); ell(c, x + (dx - r * .3) * s, y + .8, r * .4 * s, r * .08 * s); c.fillStyle = 'rgba(220,235,250,.34)'; c.fill(); };
+  if (fx === 'flood') wet(0, Math.min(30, 8 + tt * 6)); if (fx === 'fountain') { wet(-13, 6); wet(13, 6); }
+  if (fx === 'faint') { // sits down on the spot: the legs fold away under the body
+    const q = Math.min(1, tt * 2.2), dn = q * q * 13 * s; ell(c, x, y, 10 * s, 3.6 * s); c.fillStyle = 'rgba(0,0,0,.34)'; c.fill(); c.save(); c.beginPath(); c.rect(x - 60 * s, y - 90 * s, 120 * s, 91.5 * s); c.clip(); drawPerson(c, look, x, y + dn, tt, Math.PI / 2, s, false); c.restore();
+    if (q === 1) { c.strokeStyle = INK; for (const [w, col] of [[5.4, INK], [4.2, look.pants || '#23252e']]) { c.strokeStyle = col; c.lineWidth = w * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 7 * s, y - .6 * s); c.lineTo(x + 7 * s, y - .6 * s); c.stroke(); } } return;
   }
-  let ox = 0; if (fx === 'tantrum') ox = Math.sin(tt * 30) * 2.5 * s;
-  if (c === ctx && k.stolen) drawActor(k, look, x + ox, y, tt * 2, Math.PI / 2, s, fx === 'tantrum'); else drawPerson(c, look, x + ox, y, tt * 2, Math.PI / 2, s, fx === 'tantrum');
-  if (fx === 'classic') { tears('#8fb4cc'); bubble(tt % 1.6 < .8 ? 'WAAAH!' : 'WAAAAH!'); }
-  else if (fx === 'fountain') {
-    for (const d of [-1, 1]) for (let i = 0; i < 9; i++) { const q = ((tt * 2.2 + i / 9) % 1), tx = x + d * (6 + q * 34) * s, ty = y + (-35 - Math.sin(q * Math.PI) * 16 + q * 36) * s; c.fillStyle = '#8fb4cc'; circ(c, tx, ty, (2.6 - q) * s); c.fill(); }
-    c.fillStyle = 'rgba(79,179,255,.4)'; ell(c, x - 34 * s, y + 2, 9 * s, 3 * s); c.fill(); ell(c, x + 34 * s, y + 2, 9 * s, 3 * s); c.fill(); bubble('BWAAAA!');
-  } else if (fx === 'tantrum') {
-    for (let i = 0; i < 4; i++) { const q = (tt * 2 + i / 4) % 1; c.fillStyle = `rgba(200,180,150,${.6 * (1 - q)})`; circ(c, x + (i % 2 ? 1 : -1) * (6 + q * 16) * s, y - q * 6 * s, (3 + q * 5) * s); c.fill(); }
-    tears('#8fb4cc', .7, 3);
-    if (!quiet) { c.save(); c.font = `${Math.round(19 * s)}px Anton`; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#000'; const j = Math.sin(tt * 25) * 2; c.strokeText('NOOOO!', x + j, y - 56 * s); c.fillStyle = '#ff3b3b'; c.fillText('NOOOO!', x + j, y - 56 * s); c.restore(); }
-  } else if (fx === 'snot') {
-    const q = (tt * .55) % 1, r = (2 + q * 11) * s; if (q < .93) { circ(c, x + 1.6 * s, y - 33 * s + r * .6, r); c.fillStyle = 'rgba(180,240,150,.55)'; c.fill(); c.strokeStyle = 'rgba(80,160,60,.8)'; c.lineWidth = 1.3; c.stroke(); c.fillStyle = '#fff9'; circ(c, x + 1.6 * s - r * .35, y - 33 * s + r * .3, r * .22); c.fill(); }
-    else { for (let i = 0; i < 6; i++) { c.fillStyle = '#b4f096'; circ(c, x + 3 * s + Math.cos(i) * 14 * s, y - 30 * s + Math.sin(i) * 10 * s, 2 * s); c.fill(); } }
-    tears('#8fb4cc', .8, 3); bubble('*sniff*');
-  } else if (fx === 'rainbow') {
-    tears(['#ff4f4f', '#ff9f1c', '#ffe14d', '#4cd964', '#29b6f6', '#a259ff'], 1.2, 7);
-    for (let i = 0; i < 5; i++) { const a = tt * 2 + i * 1.26; drawStar(c, x + Math.cos(a) * 24 * s, y - 24 * s + Math.sin(a) * 14 * s, 3 * s, ['#ff4f8b', '#ffd21f', '#4cd964', '#29b6f6', '#a259ff'][i]); }
-    bubble('WAAAH~', `hsl(${(tt * 120) % 360},90%,70%)`);
-  } else if (fx === 'flood') { tears('#8fb4cc', 1, 6); bubble('BLUB BLUB'); }
-  else { tears('#8fb4cc'); bubble('WAAAH!'); }
+  const mad = fx === 'tantrum', ox = mad ? Math.sin(tt * 14) * .8 * s : 0;
+  if (c === ctx && k.stolen) drawActor(k, look, x + ox, y, tt * 2, Math.PI / 2, s, mad); else drawPerson(c, look, x + ox, y, tt * 2, Math.PI / 2, s, mad);
+  if (mad) { for (let i = 0; i < 4; i++) { const q = (tt * 1.6 + i / 4) % 1; c.fillStyle = `rgba(150,146,138,${.3 * (1 - q)})`; circ(c, x + (i % 2 ? 1 : -1) * (6 + q * 13) * s, y - q * 4 * s, (2 + q * 5) * s); c.fill(); } tears(.8, 3); }
+  else if (fx === 'fountain') tears(1.9, 9, 1.5);
+  else if (fx === 'snot') { for (let i = 0; i < 3; i++) { const q = (tt * .6 + i * .16) % 1; if (q > .7) continue; c.fillStyle = `rgba(205,220,238,${.3 * (1 - q / .7)})`; circ(c, x + (3 + q * 13) * s, y - (32 + q * 8) * s, (1.4 + q * 5.5) * s); c.fill(); } tears(.6, 2); }
+  else if (fx === 'rainbow') { tears(1.1, 5, 1.6); for (let i = 0; i < 4; i++) { const q = (tt * .9 + i / 4) % 1, a = Math.sin(q * Math.PI), X = x + (i % 2 ? 1 : -1) * (3 + q * 7) * s, Y = y + (-34 + q * 28) * s; c.strokeStyle = `rgba(240,248,255,${a})`; c.lineWidth = .5 * s; c.beginPath(); c.moveTo(X - 3 * a * s, Y); c.lineTo(X + 3 * a * s, Y); c.moveTo(X, Y - 3 * a * s); c.lineTo(X, Y + 3 * a * s); c.stroke(); } }
+  else tears(fx === 'flood' ? 1.2 : 1, fx === 'flood' ? 6 : 4);
 }
 function drawMini() {
   if (!HUD.paused && (miniNo = (miniNo + 1) % 4) !== 0) return; // 15 times a second is plenty for dots
@@ -1019,7 +1001,7 @@ function drawMini() {
   c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 0, W, H);
   for (const v of G.vents) for (const e of [v.a, v.b]) { c.fillStyle = v.sealed ? '#ff5050' : v.sealer ? '#ff9800' : '#9fd0ff'; c.fillRect(e[0] * sx - 3 * u, e[1] * sy - 3 * u, 6 * u, 6 * u); }
   if (G.exit2) { c.fillStyle = G.vanT >= 0 ? '#7dff8a' : '#5a6'; c.fillRect(G.exit2.x * sx - 6 * u, G.exit2.y * sy - 6 * u, 12 * u, 12 * u); }
-  for (const k of G.kids) { if (k.stolen) continue; c.fillStyle = k.tattle ? '#ff9800' : '#ff4f8b'; circ(c, k.x * sx, k.y * sy, 5 * u); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5 * u; c.stroke(); }
+  for (const k of G.kids) { if (k.stolen) continue; c.fillStyle = k.tattle ? '#ff7a2a' : '#e8b85a'; circ(c, k.x * sx, k.y * sy, 4.4 * u); c.fill(); c.strokeStyle = '#07090f'; c.lineWidth = 1.5 * u; c.stroke(); }
   for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
   if (G.dog && !(G.dog.wait > 0)) { c.fillStyle = '#c98a4b'; circ(c, G.dog.x * sx, G.dog.y * sy, 3.6 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.4 * u; c.stroke(); }
   if (G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
@@ -1042,19 +1024,19 @@ requestAnimationFrame(loop);
 
 // ===== INTERACTIVE TUTORIAL =====
 const TUT_STEPS = [
-  { say: 'Tap the <em>yellow arrow</em> to walk there. (Or drag anywhere for a joystick.)', tag: 'WALK HERE' },
-  { say: 'Walk into the kid to <em>snatch their candy!</em>', tag: 'SNATCH!' },
-  { say: 'A cop is coming! Run into the <em>BUSH</em> to hide.', tag: 'HIDE HERE', danger: true },
-  { say: '<em>Keep still</em> inside the bush. Moving makes it rustle. Wait for the cop to give up.', tag: 'STAY STILL' },
-  { say: '<em>Shadows hide you too!</em> Stand in the <em>shadow of the tree</em>.', tag: 'STAND IN THE SHADOW' },
-  { say: 'Vents are <em>secret tunnels</em>. Step on the <em>VENT GRATE</em> to crawl across the map.', tag: 'VENT' },
-  { say: 'Now steal an outfit! Stand <em>next to the kid</em> and tap <em>SWAP</em>. Hold still 5 seconds where no cop can see.', tag: 'SWAP HERE' },
-  { say: "You're in disguise! Cops <em>barely notice you</em> now. Snatch the candy!", tag: 'SNATCH!' },
-  { say: 'Coast is clear! <em>Run to the VAN</em> to escape.', tag: 'GET IN!' },
+  { say: 'Tap the <em>marker</em> to walk there. Or drag anywhere to steer.', tag: 'GO HERE' },
+  { say: 'Get close to the kid and <em>empty their pocket</em>. No contact, no fuss.', tag: 'SNATCH' },
+  { say: 'An officer is coming. Get into the <em>bush</em>.', tag: 'HIDE', danger: true },
+  { say: '<em>Do not move.</em> Moving makes noise. Wait until he gives up.', tag: 'STAY STILL' },
+  { say: 'Shadows hide you too. Stand in the <em>shadow of the tree</em>.', tag: 'SHADOW' },
+  { say: 'Vents connect two places. Step on the <em>grate</em> and crawl through.', tag: 'VENT' },
+  { say: 'Stand <em>next to the kid</em> and tap <em>DISGUISE</em>. You need a hoodie, a cap and 5 seconds with nobody watching.', tag: 'DISGUISE' },
+  { say: 'In a disguise the police <em>barely notice you</em>. Take the second pocket.', tag: 'SNATCH' },
+  { say: 'That is everything. <em>Get to the van.</em>', tag: 'VAN' },
 ];
 const TUT_SHADE = 4, TUT_VENT = 5, TUT_SWAP = 6, TUT_SNATCH2 = 7, TUT_VAN = 8;
-const TUT_SHADE_IN = 'See the <em>closed eye?</em> Cops must come <em>twice as close</em> to spot you in any shadow. Stay a moment!';
-const TUT_VAN_HOT = '<em>VAN LOCKED!</em> You can NOT escape while a cop is chasing you. Break line of sight or hide in a bush until he gives up.';
+const TUT_SHADE_IN = 'The <em>closed eye</em> means it works. In a shadow they have to come <em>twice as close</em> to see you. Stay a moment.';
+const TUT_VAN_HOT = '<em>The van is locked.</em> It never opens while someone is chasing you. Break line of sight, or hide until he gives up.';
 function tutTarget() {
   const T = G.tut, b = G.hides[0], k = G.kids.find(k => !k.stolen);
   const p = G.p, free = G.hides.filter(h => h.cd <= 0 || (p.hidden && p.hidden.h === h)).sort((a, c) => dist(a.x, a.y, p.x, p.y) - dist(c.x, c.y, p.x, p.y))[0] || b;
@@ -1071,41 +1053,39 @@ function tutTarget() {
 function tutUpdate(dt) {
   const T = G.tut, p = G.p; T.t += dt;
   if (!T.safe) T.safe = [p.x, p.y];
-  const next = (txt = 'NICE!') => { T.step++; T.t = 0; T.msg = null; SFX.buy(); HUD.coach(); popTxt({ x: p.x, y: p.y - 88, txt, col: '#7dff8a', life: 1.2, big: 1 }); };
+  const next = (txt = 'GOOD') => { T.step++; T.t = 0; T.msg = null; SFX.buy(); HUD.coach(); popTxt({ x: p.x, y: p.y - 88, txt, col: '#a9d3bb', life: 1.2, big: 1 }); };
   if (T.step === 0) { const [x, y] = tutTarget(); if (dist(p.x, p.y, x, y) < 34) next(); }
   else if (T.step === 1) { if (G.stolen >= 1) { next(); T.safe = [G.hides[0].x - 40, G.hides[0].y]; } }
   else if (T.step === 2) { if (p.hidden) next(); }
   else if (T.step === 3) {
-    if (!p.hidden) { T.step = 2; T.msg = 'Whoa! That spot now needs 10 SECONDS to recharge. Follow the arrow to the OTHER bush!'; popTxt({ x: p.x, y: p.y - 88, txt: '! 10 SEC RECHARGE !', col: '#ffd21f', life: 2, big: 1 }); SFX.alert(); HUD.coach(); return; }
+    if (!p.hidden) { T.step = 2; T.msg = 'Too early. That spot is burned for <em>10 seconds</em>. Use the other bush.'; popTxt({ x: p.x, y: p.y - 88, txt: '10 SECONDS', col: '#ebe5d8', life: 2, big: 1 }); SFX.alert(); HUD.coach(); return; }
     const busy = G.cops.some(c => c.state === 'chase' || c.state === 'bsearch' || c.enterDelay > 0);
     T.calm = busy ? 0 : (T.calm || 0) + dt;
-    if (T.calm > .8 && T.t > 2) { next('HE LOST YOU!'); T.safe = [p.x, p.y + 40]; }
+    if (T.calm > .8 && T.t > 2) { next('HE LOST YOU'); T.safe = [p.x, p.y + 40]; }
   }
   else if (T.step === TUT_SHADE) { // hold still in a real shadow for a moment
     if (!!T.inSh !== !!p.shade) { T.inSh = p.shade; if (p.shade || (T.sh || 0) > .4) { T.msg = p.shade ? TUT_SHADE_IN : null; HUD.coach(); } }
-    T.sh = p.shade ? (T.sh || 0) + dt : 0; if (T.sh > 4) { next('HIDDEN IN THE DARK!'); T.safe = [p.x, p.y]; }
+    T.sh = p.shade ? (T.sh || 0) + dt : 0; if (T.sh > 4) { next('OUT OF SIGHT'); T.safe = [p.x, p.y]; }
   }
-  else if (T.step === TUT_VENT) { if (G.stat.vent > 0 && !p.crawl) { next('POP! OUT THE OTHER SIDE'); T.safe = [p.x + (p.x < MW * TILE / 2 ? 40 : -40), p.y]; } }
-  else if (T.step === TUT_SWAP) { if (G.swap && T.msg) { T.msg = null; HUD.coach(); } if (p.disg) next('DISGUISED!'); }
+  else if (T.step === TUT_VENT) { if (G.stat.vent > 0 && !p.crawl) { next('CLEAR'); T.safe = [p.x + (p.x < MW * TILE / 2 ? 40 : -40), p.y]; } }
+  else if (T.step === TUT_SWAP) { if (G.swap && T.msg) { T.msg = null; HUD.coach(); } if (p.disg) next('DISGUISE ON'); }
   else if (T.step === TUT_SNATCH2) { if (G.stolen >= 2) next(); }
-  else if (T.step === TUT_VAN) { const hot = !!G.hot; if (hot !== T.wasHot) { T.wasHot = hot; T.msg = hot ? TUT_VAN_HOT : null; HUD.coach(); if (!hot) popTxt({ x: p.x, y: p.y - 88, txt: 'COAST IS CLEAR!', col: '#7dff8a', life: 1.4, big: 1 }); } }
+  else if (T.step === TUT_VAN) { const hot = !!G.hot; if (hot !== T.wasHot) { T.wasHot = hot; T.msg = hot ? TUT_VAN_HOT : null; HUD.coach(); if (!hot) popTxt({ x: p.x, y: p.y - 88, txt: 'CLEAR', col: '#a9d3bb', life: 1.4, big: 1 }); } }
 }
-function tutDraw(cx, cy, t) {
+function tutDraw(cx, cy, t) { // the marker: corner brackets round the target and a small label, or an arrow at the edge of the screen
   const tg = tutTarget(); if (!tg || (G.tut.step === TUT_SHADE && G.p.shade)) return; // in the shadow: let the closed eye be seen
-  const st = G.tut.step, locked = st === TUT_VAN && G.hot;
-  const tag = locked ? 'LOCKED' : (st === 3 && G.p.hidden ? 'STAY STILL' : TUT_STEPS[st].tag), col = locked ? '#ff3b3b' : '#ffd21f';
-  const sx = (tg[0] - cx) * ZOOM + VW / 2, sy = (tg[1] - cy) * ZOOM + VH / 2, m = 50, b = Math.abs(Math.sin(t * 5)) * 12;
-  const label = (x, y) => { ctx.font = '24px Anton'; const w = ctx.measureText(tag).width + 22; ctx.save(); ctx.translate(x, y); ctx.rotate(-.04); ctx.fillStyle = '#000'; ctx.fillRect(-w / 2 + 4, -17, w, 32); ctx.fillStyle = col; ctx.fillRect(-w / 2, -21, w, 32); ctx.fillStyle = locked ? '#fff' : '#000'; ctx.textAlign = 'center'; ctx.fillText(tag, 0, 4); ctx.restore(); };
-  ctx.save();
+  const st = G.tut.step, locked = st === TUT_VAN && G.hot, tag = locked ? 'LOCKED' : (st === 3 && G.p.hidden ? 'STAY STILL' : TUT_STEPS[st].tag), col = locked ? '#e0303a' : '#ebe5d8';
+  const sx = (tg[0] - cx) * ZOOM + VW / 2, sy = (tg[1] - cy) * ZOOM + VH / 2, m = 50, b = (Math.sin(t * 4) * .5 + .5) * 5;
+  const label = (x, y) => { ctx.font = '500 17px Oswald, sans-serif'; const w = ctx.measureText(tag).width + 26; x = clamp(x, w / 2 + 6, VW - w / 2 - 6); ctx.fillStyle = '#070a11ee'; ctx.fillRect(x - w / 2, y - 14, w, 28); ctx.fillStyle = '#cf1722'; ctx.fillRect(x - w / 2, y - 14, 3, 28); ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tag, x + 1.5, y + 1); };
+  ctx.save(); ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
   if (sx > m && sx < VW - m && sy > 140 && sy < VH - m) {
-    for (let i = 0; i < 2; i++) { const q = (t * .9 + i / 2) % 1; ctx.globalAlpha = 1 - q; ctx.strokeStyle = col; ctx.lineWidth = 5; circ(ctx, sx, sy, (16 + q * 26) * ZOOM); ctx.stroke(); }
-    ctx.globalAlpha = 1;
-    ctx.save(); ctx.translate(sx, sy - 44 * ZOOM - b); ctx.scale(1.3, 1.3); ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(-16, -4); ctx.lineTo(-6, -4); ctx.lineTo(-6, -20); ctx.lineTo(6, -20); ctx.lineTo(6, -4); ctx.lineTo(16, -4); ctx.closePath(); fs(ctx, col, '#000', 3); ctx.restore();
-    label(sx, sy - 44 * ZOOM - b - 46);
+    const r = 25 * ZOOM + b, y = sy - 9 * ZOOM; ctx.beginPath(); for (const [a, d] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(sx + a * r, y + d * (r - 11)); ctx.lineTo(sx + a * r, y + d * r); ctx.lineTo(sx + a * (r - 11), y + d * r); }
+    ctx.strokeStyle = '#07090fcc'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sx - 9, y - r - 14 - b); ctx.lineTo(sx, y - r - 4 - b); ctx.lineTo(sx + 9, y - r - 14 - b); ctx.closePath(); ctx.fillStyle = '#cf1722'; ctx.fill(); label(sx, y - r - 34 - b);
   } else {
     const ax = clamp(sx, m, VW - m), ay = clamp(sy, 150, VH - m - 30), an = Math.atan2(sy - VH / 2, sx - VW / 2);
-    ctx.save(); ctx.translate(ax, ay); ctx.rotate(an); ctx.scale(1.3, 1.3); ctx.beginPath(); ctx.moveTo(24 + b / 2, 0); ctx.lineTo(-8, -17); ctx.lineTo(-2, 0); ctx.lineTo(-8, 17); ctx.closePath(); fs(ctx, col, '#000', 3); ctx.restore();
-    label(clamp(ax - Math.cos(an) * 60, 70, VW - 70), clamp(ay - Math.sin(an) * 50, 150, VH - 60));
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(an); ctx.beginPath(); ctx.moveTo(22 + b, 0); ctx.lineTo(-6 + b, -15); ctx.lineTo(1 + b, 0); ctx.lineTo(-6 + b, 15); ctx.closePath(); fs(ctx, '#cf1722', '#07090f', 3); ctx.restore();
+    label(ax - Math.cos(an) * 60, clamp(ay - Math.sin(an) * 50, 150, VH - 60));
   }
   ctx.restore();
 }
