@@ -1148,7 +1148,7 @@ function drawStandoff(t, a) { // you against whoever is on shift
   c.save(); c.globalAlpha = a; c.fillStyle = '#030408'; c.fillRect(0, 0, W, H);
   const half = (s, id, look, x, y, face, L, name, line, tx, ty, al) => {
     c.save(); standCut(c, W, H, wide, s); c.clip(); c.drawImage(art, 0, 0, W, H); if (s > 0) { softGlow(c, W * .98, wide ? H * .16 : 0, H * .5, P_BLUE, .34 * b1); softGlow(c, wide ? W * .6 : 0, wide ? H * .1 : H * .1, H * .4, P_RED, .26 * b2); }
-    const d = (1 - k) * s * W * .16 + s * -t * 3; filmPerson(c, id, look, x + d, y, t, face, K, false, L, look.coat ? coatTail(look, face) : undefined);
+    const d = (1 - k) * s * W * .16 + s * -t * 3; filmPerson(c, id, look, x + d, y, 0, face, K, false, L, look.coat ? coatTail(look, face) : undefined);
     c.save(); c.translate(tx, ty); const h = T * (s > 0 && !wide ? 1.5 : 2.4); c.fillStyle = lg(c, 0, -h, 0, h * .55, 'rgba(3,4,9,0)', 'rgba(3,4,9,.86)', 'rgba(3,4,9,.9)'); c.fillRect(-W, -h, W * 2, h + H * .3); c.restore();
     filmTitle(c, name, tx, ty - T * .1, fitTitle(name, wide ? W * .42 : W * .9, T), t - .3, { align: al }); typeLine(c, line, tx, ty + T * .72 + f * .55, f * .82, t - .45, { align: al, cps: 60, col: '#c3c6cd' }); c.restore();
   };

@@ -152,8 +152,8 @@ function dialogue(lines, kicker, title, done) {
     c.save(); if (rev) { c.translate(W, 0); c.scale(-1, 1); } if (who.at === 'hide') hideoutBG(c, V, t); else setArt(c, 'dlg' + who.at, V, DLG_SET[who.at]); c.restore(); // the reverse shot looks the other way
     c.fillStyle = 'rgba(3,5,10,.3)'; c.fillRect(0, 0, W, H);
     const kid = lookOf(w).kid, x = W * .5 + dir * (other ? Math.min(W * .1, K * 6) : 0), y = top + (kid ? 13 : 24) * K + Math.sin(t * 1.3) * .12 * K, rim = who.at === 'board' ? [190, 176, 214] : who.at === 'office' ? [214, 190, 150] : [255, 205, 140];
-    filmPerson(c, 'dlg' + w, lookOf(w), x, y, t, Math.PI / 2 + dir * .42, K, false, { side: dir, dark: .52, rim, w: .42, box: kid ? KID_BOX : DLG_BOX }, lookOf(w).coat ? coatTail(lookOf(w), Math.PI / 2 + dir * .42) : undefined);
-    if (other) { const o = lookOf(other), s2 = K * 1.35, X = W * .5 - dir * Math.max(W * .34, K * 17); filmPerson(c, 'dlgB' + other, o, X, top + (o.kid ? 20 : 33) * s2, t, -Math.PI / 2 + dir * .5, s2, false, { flat: '#04050a', side: dir, rim, edge: .3, w: .34, box: o.kid ? KID_BOX : DLG_BOX }); }
+    filmPerson(c, 'dlg' + w, lookOf(w), x, y, t * .6, Math.PI / 2 + dir * .42, K, false, { side: dir, dark: .52, rim, w: .42, box: kid ? KID_BOX : DLG_BOX }, lookOf(w).coat ? coatTail(lookOf(w), Math.PI / 2 + dir * .42) : undefined);
+    if (other) { const o = lookOf(other), s2 = K * 1.35, X = W * .5 - dir * Math.max(W * .34, K * 17); filmPerson(c, 'dlgB' + other, o, X, top + (o.kid ? 20 : 33) * s2, 0, -Math.PI / 2 + dir * .5, s2, false, { flat: '#04050a', side: dir, rim, edge: .3, w: .34, box: o.kid ? KID_BOX : DLG_BOX }); }
     c.restore(); vignette(c, W, H); letterbox(c, W, H, .7); cutBlack(c, W, H, 1 - (now - tCut) / 160);
     // typewriter
     if (shown < full.length) { const n = Math.min(full.length, Math.floor((now - tStart) / 22)); if (n !== shown) { shown = n; box.textContent = full.slice(0, shown); if (shown % 4 === 0) SFX.tone(210 + (shown % 5) * 14, .018, 'square', .012); } }
