@@ -21,31 +21,61 @@ const mapUnlocked = i => i === 0 || clearsOf(MAPS[i - 1].id).every(Boolean);
 const diffUnlocked = (i, d) => mapUnlocked(i) && (d === 0 || clearsOf(MAPS[i].id)[d - 1]);
 
 // ===== SOUND =====
+// Dull, close, real-world sounds. `sound` plays one of the recordings SYN makes (music.js), `tone` is a plain electronic note behind a
+// muffler, and everything goes through one bus into the same limiter as the music.
 const SFX = {
-  ac: null,
+  ac: null, near: 0, hitAt: -9, beat: 0, wail: null,
   init() { if (!this.ac) { try { this.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } try { this.ac && this.ac.resume(); } catch (e) { } },
+  bus() { const a = this.ac; if (this.busOf !== a) { this.busOf = a; const g = this.out = a.createGain(), f = a.createBiquadFilter(), lo = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 8800; f.Q.value = .5; lo.type = 'lowshelf'; lo.frequency.value = 130; lo.gain.value = -5; g.connect(f); f.connect(lo); lo.connect(master(a)); } return this.out; },
+  sound(n, v = .4, rate = 1, delay = 0, dur = 0) { if (!SAVE.snd || !this.ac) return; try { SYN.play(this.ac, this.bus(), n, this.ac.currentTime + delay, v, rate, dur); } catch (e) { } },
+  sweep(type, f1, f2, d, v1, v2, delay = 0, q = 1) { if (!SAVE.snd || !this.ac) return; try { SYN.hiss(this.ac, this.bus(), this.ac.currentTime + delay, d, type, f1, f2, v1, v2, q); } catch (e) { } },
   tone(f, d, type = 'square', v = .07, slide = 0, delay = 0) {
     if (!SAVE.snd || !this.ac) return; try {
-      const a = this.ac, t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
-      o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.linearRampToValueAtTime(Math.max(40, f + slide), t + d);
-      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .02);
+      const a = this.ac, t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain(), m = a.createBiquadFilter(), hard = type === 'square' || type === 'sawtooth';
+      o.type = hard ? 'sawtooth' : type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.linearRampToValueAtTime(Math.max(40, f + slide), t + d); m.type = 'lowpass'; m.frequency.value = hard ? Math.min(1500, 260 + f * 1.3) : 2400;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * (hard ? 1.2 : .8), t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + Math.max(.02, d)); g.gain.linearRampToValueAtTime(0, t + d + .015); o.connect(m); m.connect(g); g.connect(this.bus()); o.kt = g; o.onended = SYN.off; o.start(t); o.stop(t + d + .02);
     } catch (e) { }
   },
-  noise(d, v = .08, delay = 0) { if (!SAVE.snd || !this.ac) return; try { const a = this.ac, b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length); const s = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; s.buffer = b; g.gain.value = v; s.connect(f); f.connect(g); g.connect(a.destination); s.start(a.currentTime + delay); } catch (e) { } },
-  click() { this.tone(900, .04, 'square', .04); },
-  steal() { this.noise(.08, .14); this.tone(660, .06, 'square', .06); this.tone(990, .08, 'square', .06, 0, .05); this.tone(1480, .18, 'triangle', .07, 300, .1); },
-  alert() { this.tone(500, .1, 'sawtooth', .06); this.tone(760, .2, 'sawtooth', .06, 0, .09); },
-  siren() { for (let i = 0; i < 6; i++) this.tone(i % 2 ? 620 : 880, .26, 'sawtooth', .035, i % 2 ? 200 : -200, i * .26); },
-  rustle() { this.noise(.25, .12); },
-  alarm() { this.noise(.4, .18); this.tone(300, .3, 'sawtooth', .06, -100); },
-  ability() { this.tone(300, .18, 'triangle', .1, 600); },
-  bark() { for (const d of [0, .2]) { this.tone(430, .09, 'sawtooth', .1, -210, d); this.noise(.07, .09, d); } },
-  sniff() { for (const d of [0, .14, .28]) this.noise(.07, .05, d); },
-  slip() { this.tone(700, .35, 'sine', .09, -500); },
-  horn() { this.tone(233, .22, 'square', .07); this.tone(233, .3, 'square', .07, 0, .3); },
-  busted() { [392, 370, 349, 311].forEach((f, i) => this.tone(f, i === 3 ? .9 : .35, 'sawtooth', .07, i === 3 ? -40 : 0, i * .38)); },
-  win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, .16, 'square', .06, 0, i * .11)); },
-  buy() { [660, 880, 1320].forEach((f, i) => this.tone(f, .1, 'square', .05, 0, i * .07)); },
+  noise(d, v = .08, delay = 0) { this.sweep('bandpass', 1500, 700, d, v * 2, v * .1, delay, .6); },
+  click() { this.sound('tap', .4, .9 + Math.random() * .2); },
+  steal() { this.sound('cloth', .42, 1.1); this.sound('paper', .4, 1, .05); this.sound('thud', .34, 1.3, .02); },
+  alert() { // one heavy hit, then something tight and rising under it
+    if (!SAVE.snd || !this.ac) return; const a = this.ac, t = a.currentTime; if (t - this.hitAt < 1.5) return; this.hitAt = t; this.sound('boom', .85); this.sound('slam', .42, .8); this.sound('crash', .2, .8); this.sound('stab', .3, .5, .01); this.sweep('bandpass', 240, 3600, 1.7, .006, .1, .1, 1.2);
+    try { const f = a.createBiquadFilter(), g = a.createGain(); f.type = 'lowpass'; f.Q.value = 4; f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(1900, t + 1.8); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.075, t + 1.7); g.gain.linearRampToValueAtTime(0, t + 1.85); f.connect(g); g.connect(this.bus()); for (const m of [40, 41, 46]) { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(hz(m), t); o.frequency.exponentialRampToValueAtTime(hz(m + 3), t + 1.8); o.connect(f); o.start(t); o.stop(t + 1.9); if (m === 40) { o.kt = g; o.onended = SYN.off; } } } catch (e) { }
+  },
+  siren() { if (this.ac) this.near = this.ac.currentTime + 4.5; }, // pulls up close, then stays out in the street as long as they are after you (see live)
+  rustle() { for (let i = 0; i < 3; i++) this.sound('cloth', .32 - i * .07, .8 + Math.random() * .4, i * .09); },
+  alarm() { this.sound('cloth', .6, .75); this.sound('paper', .4, .8, .04); this.sound('thud', .6, .9); this.sound('stab', .3, .6, .05); },
+  ability() { this.sweep('bandpass', 300, 1900, .16, .03, .16); this.sweep('bandpass', 1900, 260, .3, .16, .004, .16); this.sound('thud', .35, .8, .1); },
+  bark() { this.sound('bark', .5); this.sound('bark', .44, 1.06, .21); },
+  sniff() { for (const d of [0, .15, .29]) this.sweep('bandpass', 1300, 2100, .08, .2, .05, d, 1.4); },
+  slip() { this.sound('cloth', .36, .8); this.sound('thud', .5, .95, .09); },
+  horn() { this.sound('engine', .4, .95); this.sound('thud', .3, .7, .1); }, // the van: only its engine, muffled
+  busted() { for (let i = 0; i < 7; i++) this.sound('clank', .05 + i * .012, 1.5 + (i % 2) * .2, i * .045, .09); this.sound('slam', .95, .9, .34); this.sound('boom', .5, .9, .34); this.sound('clank', .16, .62, .74); },
+  win() { [[[0, 7, 12], 0, .17, .26], [[3, 10, 15], .21, .17, .26], [[5, 12, 17, 21], .42, 0, .28]].forEach(([c, d, len, v]) => c.forEach((n, i) => this.sound('brass', v * (1 - i * .13), semi(n), d + i * .006, len))); this.sound('pulse', .55, 1, .42); },
+  buy() { this.sound('count', .5); },
+  // ----- things in the building -----
+  go() { this.sound('boom', .3, .85); this.sound('thud', .3); }, vent() { this.sound('clank', .24, .55); this.sound('thud', .34, 1.1, .02); this.sweep('bandpass', 900, 400, .24, .05, .003, .03); }, creak() { this.sound('clank', .1, 1.5 + Math.random() * .8, 0, .07); },
+  clunk() { this.sound('clank', .22, .45, 0, .3); this.sound('thud', .45); }, tape() { this.sweep('bandpass', 1500, 3400, .11, .24, .08, 0, 2); }, splash() { this.sweep('lowpass', 2600, 260, .55, .22, .004); this.sound('thud', .3, .8); }, note() { this.sound('paper', .55, .9); this.sound('cloth', .16, 1.4); },
+  dial() { this.sound('tap', .5, 2.1); }, beep() { this.tone(1180, .06, 'sine', .2); }, camera() { this.beep(); this.tone(1180, .1, 'sine', .2, 0, .11); this.sound('clank', .16, .6, .02, .25); }, gasp() { this.sweep('bandpass', 900, 1900, .16, .1, .14, 0, 1.6); },
+  klaxon() { for (const d of [0, .42]) { this.tone(233, .32, 'sawtooth', .1, -6, d); this.tone(196, .32, 'sawtooth', .08, -5, d); } this.sound('boom', .3, 1, 0); }, power() { this.sound('slam', .5, .6); this.tone(118, .8, 'sawtooth', .12, -76); this.sweep('bandpass', 3200, 300, .3, .1, .004); },
+  ring(k, hi) { if (k === 'horn') { this.tone(hi ? 392 : 330, .24, 'sawtooth', .09); this.sweep('bandpass', 900, 900, .2, .012, .008); } else if (k === 'bell') { this.sound('clank', .15, hi ? 2.3 : 2.1, 0, .22); } else { this.tone(hi ? 940 : 720, .23, 'sawtooth', .08); } },
+  // ----- sounds that last, looked at 20 times a second (from the music clock) -----
+  street(t) { // two cars at different distances: a rising and falling wail each, through a wall and a street echo
+    const a = this.ac, g = a.createGain(), w = a.createBiquadFilter(), d = a.createDelay(.5), e = a.createGain(), src = []; g.gain.value = 0; w.type = 'lowpass'; w.frequency.value = 1500; w.Q.value = .4; d.delayTime.value = .21; e.gain.value = .45; w.connect(g); w.connect(d); d.connect(e); e.connect(g); g.connect(this.bus());
+    for (const [f, sweep, rate, v] of [[905, 345, .235, 1], [790, 300, .31, .42]]) { const o = a.createOscillator(), l = a.createOscillator(), k = a.createGain(), b = a.createBiquadFilter(), q = a.createGain(); o.type = 'sawtooth'; o.frequency.value = f; l.type = 'triangle'; l.frequency.value = rate; k.gain.value = sweep; b.type = 'bandpass'; b.frequency.value = 950; b.Q.value = .9; q.gain.value = v; l.connect(k); k.connect(o.frequency); o.connect(b); b.connect(q); q.connect(w); o.start(t); l.start(t); src.push(o, l); }
+    return { g, src, v: 0, off: 0 };
+  },
+  dread() { // 0 to 1: somebody close is getting suspicious, and nobody has you yet
+    if (G.intro) return 0; const p = G.p; let k = 0; for (const c of G.cops) { if (c.stun > 0 || c.enterDelay > 0 || c.decoy || c.state === 'chase' || c.state === 'seal' || (c.state === 'patrol' && c.sus < .05)) continue; const d = dist(c.x, c.y, p.x, p.y); if (d < 230) k = Math.max(k, (1 - d / 230) * .75 + c.sus * .4 + (c.state === 'bsearch' ? .3 : 0)); }
+    const D = G.dog; if (D && D.state === 'track') { const d = dist(D.x, D.y, p.x, p.y); if (d < 200) k = Math.max(k, 1 - d / 200); } return Math.min(1, k);
+  },
+  live() {
+    const a = this.ac; if (!a || a.state !== 'running') return; const now = a.currentTime, on = SAVE.snd && G && running && !HUD.paused && !G.over, chase = on && MUSIC.want() === 'chase', v = !on ? 0 : now < this.near ? .13 : chase && G.policeIn ? .05 : 0;
+    if (v && !this.wail) this.wail = this.street(now); const W = this.wail;
+    if (W) { if (v !== W.v) { W.g.gain.setTargetAtTime(v, now, !on ? .12 : v > W.v ? .35 : 1.1); W.v = v; } if (v) W.off = now + 6; else if (now > W.off) { for (const s of W.src) s.stop(); W.g.disconnect(); this.wail = null; } }
+    const k = on && !chase ? this.dread() : 0; if (k > .12 && now >= this.beat) { this.sound('heart', .2 + .42 * k, 1 + .12 * k); this.beat = now + 1.04 - .52 * k; }
+  },
 };
 
 // ===== MONEY =====
@@ -900,3 +930,4 @@ function abEditor() {
   $('aeDone').onclick = () => { const d = def(); SAVE.abBtn = (Math.abs(L.x - d.x) < .01 && Math.abs(L.y - d.y) < .01 && L.s === 84) ? null : L; persist(); applyAbBtn(); E.classList.remove('on'); SFX.click(); UI.renderSettings(); };
   place(); E.classList.add('on');
 }
+Object.assign(window.KT, { SYN, RADIO, HEAT, SFX, mapPart }); // test hooks for the sound
