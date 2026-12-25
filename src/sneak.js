@@ -7,7 +7,7 @@ const inShade = (x, y) => { const g = G.shade; return !!g && x >= 0 && y >= 0 &&
 function shadeUpdate(dt) {
   const p = G.p; p.shade = !p.hidden && !p.crawl && !p.swim && inShade(p.x, p.y);
   p.shadeK = clamp((p.shadeK || 0) + (p.shade ? dt : -dt) * 5, 0, 1);
-  if (p.shade && !SAVE.shadeTip && !G.tut) { SAVE.shadeTip = true; persist(); popTxt({ x: p.x, y: p.y - 92, txt: 'IN THE SHADOWS', col: '#a9b8ff', life: 1.5, big: 1 }); }
+  if (p.shade && !SAVE.shadeTip && !G.tut) { SAVE.shadeTip = true; persist(); popTxt({ x: p.x, y: p.y - 92, txt: 'HARD TO SEE HERE', col: '#8b93a3', life: 1.5, big: 1 }); }
 }
 function tutShadeSpot() { // the middle of the nearest tree shadow you can walk to
   const p = G.p; let b = null, bs = 1e9;
@@ -21,8 +21,8 @@ function tutShadeSpot() { // the middle of the nearest tree shadow you can walk 
 function drawShadeEye() { // closed eye over your head = hard to see; hidden while cops already know where you are
   const p = G.p, k = p.shadeK || 0; if (k <= 0 || p.hidden || p.crawl || G.hot || G.over || G.intro) return;
   const c = ctx; c.save(); c.globalAlpha = k; c.translate(p.x, p.y - 82 + Math.sin(G.t * 3) * 1.5); c.scale(.5 + .25 * k, .5 + .25 * k); c.lineCap = 'round';
-  rr(c, -15, -10, 30, 20, 9); fs(c, '#0b0d1c', '#a9b8ff', 2);
-  c.strokeStyle = '#dfe5ff'; c.lineWidth = 2.4; c.beginPath(); c.arc(0, -5, 9, .35, Math.PI - .35); c.stroke();
+  c.fillStyle = 'rgba(8,9,14,.88)'; c.fillRect(-15, -10, 30, 20); c.strokeStyle = '#6f7a91'; c.lineWidth = 1.3; c.strokeRect(-15, -10, 30, 20);
+  c.strokeStyle = '#c9d0de'; c.lineWidth = 2; c.beginPath(); c.arc(0, -5, 9, .35, Math.PI - .35); c.stroke();
   c.lineWidth = 2; for (const a of [.7, 1.57, 2.44]) { c.beginPath(); c.moveTo(Math.cos(a) * 9, -5 + Math.sin(a) * 9); c.lineTo(Math.cos(a) * 12.5, -5 + Math.sin(a) * 12.5); c.stroke(); }
   c.restore();
 }
@@ -43,11 +43,11 @@ function scentUpdate() {
   if (p.hidden || p.crawl || p.swim || p.disg) return;
   const l = S[S.length - 1]; if (!l || dist(l.x, l.y, p.x, p.y) >= SCENT_STEP) S.push({ x: p.x, y: p.y, t: G.t });
 }
-function dogLose(D, txt) { D.state = 'heel'; D.floor = G.t; D.cd = 5; D.sniff = 0; D.path = null; if (txt) popTxt({ x: D.x, y: D.y - 34, txt, col: '#8fd6ff', life: 1.3 }); }
+function dogLose(D, txt) { D.state = 'heel'; D.floor = G.t; D.cd = 5; D.sniff = 0; D.path = null; if (txt) popTxt({ x: D.x, y: D.y - 34, txt, col: '#7fa9c9', life: 1.3 }); }
 function dogStun(D, k, t) { D.stun = t; D.stunK = k; if (D.state === 'track') dogLose(D); }
 function dogBark(D) {
   const p = G.p; D.state = 'bark'; D.bark = 1.5; D.floor = G.t; D.path = null; D.sniff = 0; SFX.bark();
-  popTxt({ x: D.x, y: D.y - 38, txt: 'WOOF!', col: '#ffd21f', life: 1.4, big: 1 }); HUD.banner('THE DOG FOUND YOU!', 1.8);
+  HUD.banner('THE DOG FOUND YOU', 1.8);
   if (p.hidden) { p.hidden.rustled = true; G.rustleA = 1; }
   for (const c of G.cops) if (!(c.stun > 0) && !(c.enterDelay > 0) && !c.decoy && (c === D.h || dist(c.x, c.y, D.x, D.y) < 260)) { goChase(c, p.x, p.y); shout(c, '!', 1.4); }
 }
@@ -56,10 +56,10 @@ function dogStep(D, tx, ty, spd, dt) {
   D.face = lerpA(D.face, Math.atan2(ty - D.y, tx - D.x), dt * 12); if (Math.abs(tx - D.x) > 3) D.side = tx > D.x ? 1 : -1; D.moving = true;
 }
 function dogUpdate(dt) {
-  if (G.dogTip > 0) { G.dogTip -= dt; if (G.dogTip <= 0) HUD.banner('POLICE DOG!|vents and new outfits hide your smell', 3); }
+  if (G.dogTip > 0) { G.dogTip -= dt; if (G.dogTip <= 0) HUD.banner('POLICE DOG|vents and new clothes break your scent', 3); }
   if (G.tut || G.mi < DOG_FROM) return;
   const p = G.p, D = G.dog; scentUpdate(); if (!D) return;
-  if (p.disg && p.disg !== D.disg) { G.scent.length = 0; if (D.state === 'track') { dogLose(D, 'lost the smell'); D.cd = 8; } } D.disg = p.disg;
+  if (p.disg && p.disg !== D.disg) { G.scent.length = 0; if (D.state === 'track') { dogLose(D, 'LOST THE SCENT'); D.cd = 8; } } D.disg = p.disg;
   D.moving = false; if (D.wait > 0) { D.wait -= dt; D.x = D.h.x; D.y = D.h.y; return; }
   if (D.stun > 0) { D.stun -= dt; if (D.stunK === 'peel') D.face += dt * 12; return; }
   D.cd = Math.max(0, D.cd - dt);
@@ -68,7 +68,7 @@ function dogUpdate(dt) {
   if (D.state === 'heel') {
     if (D.cd <= 0 && G.alertT <= 0 && h.state !== 'chase' && !p.disg) { // crossed your trail?
       let best = null; for (let i = S.length - 1; i >= 0; i--) { const s = S[i]; if (s.t <= D.floor) break; if (G.t - s.t > 1.2 && dist(s.x, s.y, D.x, D.y) < 96 && los(D.x, D.y, s.x, s.y)) { best = s; break; } }
-      if (best) { D.state = 'track'; D.at = best.t; D.prog = [D.x, D.y, G.t]; D.sniff = 0; SFX.sniff(); popTxt({ x: D.x, y: D.y - 34, txt: 'sniff sniff...', col: '#ffd21f', life: 1.4 }); return; }
+      if (best) { D.state = 'track'; D.at = best.t; D.prog = [D.x, D.y, G.t]; D.sniff = 0; SFX.sniff(); popTxt({ x: D.x, y: D.y - 34, txt: 'ON YOUR TRAIL', col: TAG_AMBER, life: 1.4 }); return; }
     }
     const bx = h.x - Math.cos(h.face) * 6 + 22 * (D.hs || (D.hs = 1)), by = h.y + 4, d = dist(h.x, h.y, D.x, D.y);
     if (d < 34) { D.path = null; if (!h.moving) return; }
@@ -81,19 +81,19 @@ function dogUpdate(dt) {
   if ((h.state === 'patrol' || h.state === 'invest') && !(h.stun > 0) && !h.sealJob && (D.hp = (D.hp || 0) - dt) <= 0) { D.hp = .4; h.state = 'invest'; h.last = [D.x, D.y]; h.search = []; h.scan = 0; h.path = null; h.repath = 0; } // handler jogs along behind
   if (!gone && p.invis <= 0 && !p.disg) {
     if (p.hidden && reach < 50) { // sniffs at your hiding spot: about a second and a half to slip away
-      if (!D.sniff) { SFX.sniff(); popTxt({ x: D.x, y: D.y - 34, txt: 'sniff?', col: '#ff9800', life: 1.2 }); }
+      if (!D.sniff) { SFX.sniff(); popTxt({ x: D.x, y: D.y - 34, txt: 'IT SMELLS YOU', col: TAG_RED, life: 1.2 }); }
       D.sniff += dt; D.side = p.x > D.x ? 1 : -1; D.prog = [D.x, D.y, G.t]; if (D.sniff >= 1.6) dogBark(D); return;
     }
     if (!p.hidden && reach < 58 && los(D.x, D.y, p.x, p.y)) return dogBark(D);
   }
   D.sniff = 0;
   let next = null; for (const s of S) if (s.t > D.at) { next = s; break; }
-  if (next && dist(next.x, next.y, D.x, D.y) > 110) return dogLose(D, 'lost the smell'); // the trail jumps: you took a vent
+  if (next && dist(next.x, next.y, D.x, D.y) > 110) return dogLose(D, 'LOST THE SCENT'); // the trail jumps: you took a vent
   if (!next) { // end of the trail
-    if (p.hidden && reach < 90) next = p; else return dogLose(D, 'lost the smell');
+    if (p.hidden && reach < 90) next = p; else return dogLose(D, 'LOST THE SCENT');
   } else if (dist(next.x, next.y, D.x, D.y) < 12) { D.at = next.t; return dogStep(D, next.x, next.y, D.spd * slow, dt); }
   dogStep(D, next.x, next.y, D.spd * slow, dt);
-  if (dist(D.x, D.y, D.prog[0], D.prog[1]) > 10) D.prog = [D.x, D.y, G.t]; else if (G.t - D.prog[2] > 1.4) dogLose(D, 'lost the smell');
+  if (dist(D.x, D.y, D.prog[0], D.prog[1]) > 10) D.prog = [D.x, D.y, G.t]; else if (G.t - D.prog[2] > 1.4) dogLose(D, 'LOST THE SCENT');
 }
 function drawScent() { // while the dog is on your trail you can see what it smells
   const D = G.dog; if (!D || D.state !== 'track') return;
@@ -102,10 +102,11 @@ function drawScent() { // while the dog is on your trail you can see what it sme
 function drawDogEnt(D) {
   const t = G.t + D.ph, tiny = G.mode && G.mode.mut.tiny ? .62 : 1;
   drawDog(ctx, D.x, D.y, t, D.side * (D.stun > 0 && D.stunK === 'peel' ? Math.sign(Math.cos(D.face)) || 1 : 1), 1.05 * tiny, D.moving, D.state === 'bark' ? 'bark' : D.state === 'track' ? 'sniff' : '');
-  if (D.stun > 0) { for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; drawStar(ctx, D.x + Math.cos(a) * 11, D.y - 30 + Math.sin(a) * 4, 3.5, '#ffd21f'); } return; }
-  if (D.state === 'heel') return; const red = D.state === 'bark';
-  ctx.save(); ctx.translate(D.x, D.y - 42); circ(ctx, 0, 0, 9); fs(ctx, red ? '#e3001b' : '#ffd21f', '#000', 2); ctx.fillStyle = red ? '#fff' : '#000'; ctx.font = '15px Anton'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(red ? '!' : '?', 0, 1);
-  if (D.sniff > 0) { ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, D.sniff / 1.6)); ctx.stroke(); } ctx.restore();
+}
+function dogSign() {
+  const D = G.dog; if (!D || D.wait > 0) return;
+  if (D.stun > 0) return drawTag(ctx, D.x, D.y - 38, 'OFF THE TRAIL', '#7fa9c9', 11);
+  if (D.state !== 'heel') drawMark(ctx, D.x, D.y - 46, D.state === 'bark' ? '!' : '?', D.state === 'bark' || D.sniff > 0 ? TAG_RED : TAG_AMBER, D.sniff / 1.6);
 }
 function drawDog(c, x, y, t, side, k, moving, mood) { // cartoon German shepherd in a police vest
   const st = moving ? Math.sin(t * 15) : 0, bob = moving ? Math.abs(Math.cos(t * 15)) * 1.5 : Math.sin(t * 3) * .4, low = mood === 'sniff' ? 7 : 0, hop = mood === 'bark' ? Math.abs(Math.sin(t * 13)) * 3 : 0;

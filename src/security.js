@@ -29,7 +29,7 @@ function securityUpdate(dt) {
     const see = camSees(c); if (see && c.cd <= 0) c.a += clamp(angDiff(Math.atan2(p.y - c.y, p.x - c.x), c.a), -dt * .5, dt * .5); // turns towards you, slowly enough to slip out
     else { c.t += dt; const to = Math.PI / 2 + clamp(Math.sin(c.t * .62 + c.ph) * 1.3, -1, 1) * CAM.swing; c.a += clamp(to - c.a, -dt * 1.4, dt * 1.4); }
     if (c.cd > 0) continue; const was = c.sus; c.sus = see ? Math.min(1, c.sus + dt / CAM.see) : Math.max(0, c.sus - dt * 1.2);
-    if (see && Math.floor(c.sus * 4) > Math.floor(was * 4)) SFX.tone(1250, .05, 'square', .05);
+    if (see && Math.floor(c.sus * 4) > Math.floor(was * 4)) SFX.beep();
     if (c.sus >= 1) camAlarm(c);
     if (!SAVE.camTip && G.alertT <= 0 && HUD.bT <= 0 && dist(c.x, c.y, p.x, p.y) < 210) { SAVE.camTip = true; persist(); HUD.banner('SECURITY CAMERA|slip past while it looks away', 3, true); }
   }
@@ -39,16 +39,16 @@ function greedyGrab() { // called for every candy taken: keep grabbing while SPO
   const A = G.alarm; if (!A) return; if (!(G.alertT > 0)) { A.greed = 0; return; } // first one: this is what gets you spotted
   A.greed = (A.greed || 0) + 1; if (A.lv >= 3 || G.vanT >= 0) return;
   A.v += Math.min(.75, .15 + A.greed * .2); const e = $('hAlarm'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
-  if (A.v >= 1) alarmUp(); else HUD.banner('TOO GREEDY!|the alarm is rising', 2);
+  if (A.v >= 1) alarmUp(); else HUD.banner('ALARM RISING|they see every grab', 2);
 }
 function camAlarm(c) {
-  const p = G.p; c.sus = 0; c.cd = CAM.rest; SFX.tone(1500, .12, 'square', .08); SFX.tone(1500, .12, 'square', .08, 0, .2); popTxt({ x: c.x, y: c.y + 4, txt: 'CAMERA!', col: '#ff6060', life: 1.2, big: 1 });
+  const p = G.p; c.sus = 0; c.cd = CAM.rest; SFX.camera(); popTxt({ x: c.x, y: c.y + 4, txt: 'ON CAMERA', col: TAG_RED, life: 1.2, big: 1 });
   const free = G.cops.filter(o => o.state !== 'chase' && o.state !== 'seal' && o.stun <= 0 && !(o.enterDelay > 0) && !(o.eatT > 0)).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y))[0];
   if (free) { investigate(free, p.x, p.y); shout(free, '?'); }
   if (G.alarm.lv < 3 && G.vanT < 0) { G.alarm.v += .15; if (G.alarm.v >= 1) alarmUp(); }
 }
 function alarmUp() {
-  const A = G.alarm; A.v = 0; A.lv++; SFX.tone(620, .16, 'square', .07); SFX.tone(820, .22, 'square', .07, 0, .18); HUD.banner(`ALARM LEVEL ${A.lv}|${ALARM_SAY[A.lv - 1]}`, 2.4);
+  const A = G.alarm; A.v = 0; A.lv++; SFX.klaxon(); HUD.banner(`ALARM LEVEL ${A.lv}|${ALARM_SAY[A.lv - 1]}`, 2.4);
   if (A.lv === 1) G.cop.patrol *= 1.18; else if (A.lv === 3) G.cop.viewR *= 1.12;
   else { let [x, y] = [G.door.x, G.door.y]; if (dist(x, y, G.p.x, G.p.y) < 260) { const w = G.wps.slice().sort((a, b) => dist(b.x, b.y, G.p.x, G.p.y) - dist(a.x, a.y, G.p.x, G.p.y))[0]; x = w.x; y = w.y; } const r = solidPx(x, y) ? randomFloorNear(x, y, 70) : [x, y], g = mkCop('guard', r[0], r[1]); G.cops.push(g); newRoute(g); shout(g, '!'); }
 }

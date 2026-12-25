@@ -97,7 +97,7 @@ function lootTap(w) { // tapping loot walks you to where you can reach it
 }
 
 // ---------- art: every piece is painted once into a small picture, standing at 0,0 ----------
-const CASH_COL = ['#73876b', '#8d9f82', '#4a5a45'], STEEL = '#525c5a', LP = { k: 4, w: 52, h: 50, y: 40 }, LPICS = {};
+const CASH_COL = ['#73876b', '#8d9f82', '#4a5a45'], SAFE_COL = '#525c5a', LP = { k: 4, w: 52, h: 50, y: 40 }, LPICS = {};
 const LOOT_ART = {
   one(c) { flat(c, 9, 3.4); bundle(c, 2.6, -1.4, .5); bundle(c, -2.4, -.6, -.22); },
   pile(c) { flat(c, 13, 4.6); bundle(c, -6.6, -3.4, .06); bundle(c, 6.4, -3.6, -.08); bundle(c, -5.6, -.2, -.1); bundle(c, 6.8, 0, .1); bundle(c, .4, -4.8, .03); bundle(c, -.6, -7.6, -.16); },
@@ -133,12 +133,12 @@ function bundle(c, x, y, r) { // notes with a paper band
 }
 function safeBody(c) { // scuffed steel, about knee high
   ell(c, 4, 2.4, 17, 5); c.fillStyle = 'rgba(2,2,8,.5)'; c.fill(); for (const x of [-12, 8]) { rr(c, x, -.5, 5, 3.4, .6); fs(c, '#1a1c20', OL, 1.2); }
-  c.beginPath(); c.moveTo(-14, -25); c.lineTo(-12.4, -31); c.lineTo(12.4, -31); c.lineTo(14, -25); c.closePath(); fs(c, lg(c, 0, -31, 0, -25, shd(STEEL, .12), shd(STEEL, .3)), OL, 2);
-  rr(c, -14, -25.4, 28, 26, 1.4); fs(c, lg(c, -14, 0, 14, 0, shd(STEEL, .14), STEEL, shd(STEEL, -.42)), OL, 2.2); c.fillStyle = '#ffffff2e'; c.fillRect(-13.2, -24.8, 26.4, .8); scuff(c, -13, -24, 26, 23, 16, 8);
+  c.beginPath(); c.moveTo(-14, -25); c.lineTo(-12.4, -31); c.lineTo(12.4, -31); c.lineTo(14, -25); c.closePath(); fs(c, lg(c, 0, -31, 0, -25, shd(SAFE_COL, .12), shd(SAFE_COL, .3)), OL, 2);
+  rr(c, -14, -25.4, 28, 26, 1.4); fs(c, lg(c, -14, 0, 14, 0, shd(SAFE_COL, .14), SAFE_COL, shd(SAFE_COL, -.42)), OL, 2.2); c.fillStyle = '#ffffff2e'; c.fillRect(-13.2, -24.8, 26.4, .8); scuff(c, -13, -24, 26, 23, 16, 8);
   for (let i = 0; i < 22; i++) { const low = i < 15; c.fillStyle = i % 3 ? 'rgba(98,62,38,.5)' : 'rgba(60,38,26,.6)'; ell(c, -12.6 + hsh(i, 1, 9) * 25, low ? -.6 - hsh(i, 2, 9) ** 2 * 4 : -24.4 + hsh(i, 2, 9) * 1.6, .4 + hsh(i, 3, 9) * .9, .3 + hsh(i, 4, 9) * .5); c.fill(); } // rust along the edges
 }
 function safeDoor(c) { // shut: hinges on the left, dial and handle
-  rr(c, -11, -22.4, 22.4, 19.8, 1); fs(c, lg(c, -11, -22, 11, -3, shd(STEEL, .24), shd(STEEL, .02), shd(STEEL, -.3)), OL, 1.8); c.strokeStyle = '#00000050'; c.lineWidth = .8; c.strokeRect(-9.2, -20.6, 18.8, 16.2);
+  rr(c, -11, -22.4, 22.4, 19.8, 1); fs(c, lg(c, -11, -22, 11, -3, shd(SAFE_COL, .24), shd(SAFE_COL, .02), shd(SAFE_COL, -.3)), OL, 1.8); c.strokeStyle = '#00000050'; c.lineWidth = .8; c.strokeRect(-9.2, -20.6, 18.8, 16.2);
   for (const y of [-19.6, -8]) { rr(c, -13, y, 3, 4.4, .6); fs(c, '#2a2f31', OL, 1); } circ(c, 1.5, -14.6, 4.3); fs(c, '#1b1d21', OL, 1.4); circ(c, 1.5, -14.6, 2.7); fs(c, '#9aa19e', OL, .8); c.fillStyle = '#c9cfca'; for (let i = 0; i < 12; i++) { const a = i * .5236; c.fillRect(1.5 + Math.cos(a) * 3.5 - .2, -14.6 + Math.sin(a) * 3.5 - .2, .5, .5); }
   c.strokeStyle = OL; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-1.8, -7); c.lineTo(5.4, -7); c.stroke(); c.strokeStyle = '#a7ada9'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#b9ab7c'; c.fillRect(-8, -19, 4.6, 2.6); c.fillStyle = '#4a4331'; c.fillRect(-7.4, -18.3, 3.4, .5); c.fillRect(-7.4, -17.4, 2.4, .5); scuff(c, -10, -21, 20, 17, 14, 12);
 }
@@ -155,7 +155,7 @@ const putPic = (k, x, y) => ctx.drawImage(lootPic(k), x - LP.w / 2, y - LP.y, LP
 function lootDraw(t) { // on the floor, under people
   const L = G.loot; if (!L) return; for (const q of L.cash) if (!q.got && onScreen(q.x, q.y, 30)) putPic(q.k, q.x, q.y);
   const S = L.safe, c = ctx; if (!S || !onScreen(S.x, S.y, 40)) return; const x = S.x, y = S.y + 13, run = S.st === 'drill';
-  if (S.st === 'open' || S.st === 'empty') { putPic(S.st === 'open' ? 'in' : 'out', x, y); const k = easeOut(S.open), w = 22.4 * (1 - k) + 6 * k; c.beginPath(); c.moveTo(x - 11, y - 22.4); c.lineTo(x - 11 + (k < .5 ? w : -w), y - 22.4 + 5 * k); c.lineTo(x - 11 + (k < .5 ? w : -w), y - 2.6 + 5 * k); c.lineTo(x - 11, y - 2.6); c.closePath(); fs(c, shd(STEEL, -.16), OL, 1.8); if (k >= .5) { circ(c, x - 11 - w * .5, y - 9, 1.6); fs(c, '#0b0c10', '#8b9099', .6); } } // the door swings round to the left, with a neat hole where the lock was
+  if (S.st === 'open' || S.st === 'empty') { putPic(S.st === 'open' ? 'in' : 'out', x, y); const k = easeOut(S.open), w = 22.4 * (1 - k) + 6 * k; c.beginPath(); c.moveTo(x - 11, y - 22.4); c.lineTo(x - 11 + (k < .5 ? w : -w), y - 22.4 + 5 * k); c.lineTo(x - 11 + (k < .5 ? w : -w), y - 2.6 + 5 * k); c.lineTo(x - 11, y - 2.6); c.closePath(); fs(c, shd(SAFE_COL, -.16), OL, 1.8); if (k >= .5) { circ(c, x - 11 - w * .5, y - 9, 1.6); fs(c, '#0b0c10', '#8b9099', .6); } } // the door swings round to the left, with a neat hole where the lock was
   else putPic('shut', x, y);
   if (run || S.st === 'jam') {
     const j = run ? Math.sin(t * 90) * .45 : 0; putPic('drill', x + j, y + (run ? Math.cos(t * 77) * .3 : 0));
