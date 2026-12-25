@@ -197,7 +197,7 @@ function modeUpdate(dt) {
 }
 function modeSteal(k) {
   const S = G.ms, M = G.mode;
-  if (M.id === 'speed') { S.clock += 5; popTxt({ x: G.p.x, y: G.p.y - 70, txt: '+5s', col: '#7dff8a', life: 1.1, big: 1 }); }
+  if (M.id === 'speed') { S.clock += 5; popTxt({ x: G.p.x, y: G.p.y - 90, txt: '+5s', col: '#7dff8a', life: 1.1, big: 1 }); }
   if (M.id === 'hot' && k.giant) { S.carry = true; HUD.banner('GIANT CANDY! TOO BIG TO HIDE', 2.4); }
 }
 function modeLose(why) { if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why; G.cause = 'mode'; SFX.busted(); G.shake = .4; HUD.banner('FAILED!', 3); }
@@ -246,7 +246,7 @@ function duelRoute(c) {
 function duelUpdate(dt) {
   const S = G.ms, p = G.p, gum = G.cops.find(c => c.gum);
   if (p.hidden && S.lastHide !== p.hidden.h) { S.lastHide = p.hidden.h; const m = duelMem(), k = p.hidden.h.ty * MW + p.hidden.h.tx; m[k] = (m[k] || 0) + 1;
-    if (m[k] === 3) popTxt({ x: p.x, y: p.y - 60, txt: 'GUMDROP LEARNED THIS SPOT!', col: '#ff6fae', life: 1.8, big: 1 }); }
+    if (m[k] === 3) popTxt({ x: p.x, y: p.y - 86, txt: 'GUMDROP LEARNED THIS SPOT!', col: '#ff6fae', life: 1.8, big: 1 }); }
   if (!p.hidden) S.lastHide = null;
   if (!gum || gum.enterDelay > 0) return;
   if (gum.state !== 'chase' && gum.stun <= 0) { S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(9, 14); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(['I have a hunch...', 'My gut says... over there.', 'I can smell candy.', 'You can\'t hide forever!']), t: 2.4 }; } }

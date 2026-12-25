@@ -7,7 +7,7 @@ const inShade = (x, y) => { const g = G.shade; return !!g && x >= 0 && y >= 0 &&
 function shadeUpdate(dt) {
   const p = G.p; p.shade = !p.hidden && !p.crawl && !p.swim && inShade(p.x, p.y);
   p.shadeK = clamp((p.shadeK || 0) + (p.shade ? dt : -dt) * 5, 0, 1);
-  if (p.shade && !SAVE.shadeTip && !G.tut) { SAVE.shadeTip = true; persist(); popTxt({ x: p.x, y: p.y - 66, txt: 'IN THE SHADOWS', col: '#a9b8ff', life: 1.5, big: 1 }); }
+  if (p.shade && !SAVE.shadeTip && !G.tut) { SAVE.shadeTip = true; persist(); popTxt({ x: p.x, y: p.y - 92, txt: 'IN THE SHADOWS', col: '#a9b8ff', life: 1.5, big: 1 }); }
 }
 function tutShadeSpot() { // the middle of the nearest tree shadow you can walk to
   const p = G.p; let b = null, bs = 1e9;
@@ -20,7 +20,7 @@ function tutShadeSpot() { // the middle of the nearest tree shadow you can walk 
 }
 function drawShadeEye() { // closed eye over your head = hard to see; hidden while cops already know where you are
   const p = G.p, k = p.shadeK || 0; if (k <= 0 || p.hidden || p.crawl || G.hot || G.over || G.intro) return;
-  const c = ctx; c.save(); c.globalAlpha = k; c.translate(p.x, p.y - 62 + Math.sin(G.t * 3) * 1.5); c.scale(.5 + .25 * k, .5 + .25 * k); c.lineCap = 'round';
+  const c = ctx; c.save(); c.globalAlpha = k; c.translate(p.x, p.y - 82 + Math.sin(G.t * 3) * 1.5); c.scale(.5 + .25 * k, .5 + .25 * k); c.lineCap = 'round';
   rr(c, -15, -10, 30, 20, 9); fs(c, '#0b0d1c', '#a9b8ff', 2);
   c.strokeStyle = '#dfe5ff'; c.lineWidth = 2.4; c.beginPath(); c.arc(0, -5, 9, .35, Math.PI - .35); c.stroke();
   c.lineWidth = 2; for (const a of [.7, 1.57, 2.44]) { c.beginPath(); c.moveTo(Math.cos(a) * 9, -5 + Math.sin(a) * 9); c.lineTo(Math.cos(a) * 12.5, -5 + Math.sin(a) * 12.5); c.stroke(); }

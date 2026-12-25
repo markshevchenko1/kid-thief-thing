@@ -28,7 +28,7 @@ function vaultUpdate(dt) {
     HUD.banner(V.got.length < 3 ? `CLUE ${V.got.length} OF 3|number ${n.i + 1} is ${V.code[n.i]}` : 'YOU HAVE THE CODE!|now find the wall safe', 2.2, true);
   }
   const near = dist(p.x, p.y, V.safe.x, V.safe.y) < 28;
-  if (near && V.got.length < 3) { if (!V.nag) { V.nag = true; SFX.tone(200, .12, 'square', .05); popTxt({ x: p.x, y: p.y - 58, txt: `NEED ${3 - V.got.length} MORE CLUE${V.got.length < 2 ? 'S' : ''}`, col: '#ffd21f', life: 1.5, big: 1 }); } } else if (!near) V.nag = false;
+  if (near && V.got.length < 3) { if (!V.nag) { V.nag = true; SFX.tone(200, .12, 'square', .05); popTxt({ x: p.x, y: p.y - 86, txt: `NEED ${3 - V.got.length} MORE CLUE${V.got.length < 2 ? 'S' : ''}`, col: '#ffd21f', life: 1.5, big: 1 }); } } else if (!near) V.nag = false;
   const was = V.t; V.t = near && V.got.length === 3 && !p.moving ? V.t + dt : Math.max(0, V.t - dt * 3);
   if (V.t > was && Math.floor(V.t * 6) !== Math.floor(was * 6)) SFX.tone(1500 + (Math.floor(V.t * 6) % 2) * 300, .02, 'square', .04); // dial clicks
   if (V.t >= CRACK_T) { V.gold = true; V.t = 0; SFX.buy(); SFX.tone(1760, .5, 'triangle', .06, 0, .22); burst(V.safe.wx, V.safe.wy + 6, '#ffd21f', 26); HUD.banner('GOLDEN CANDY!|escape to keep it', 2.6, true); G.flash = Math.max(G.flash, .12); }
@@ -59,10 +59,10 @@ function vaultOver(t) { // above the lighting: twinkles, so notes can be found i
   const V = G.vault; if (!V || V.done) return; const c = ctx, p = G.p;
   for (const n of V.notes) { if (n.got) continue; const k = Math.sin(t * 2.2 + n.i * 2); if (k > .55) { c.save(); c.globalAlpha = (k - .55) * 2; drawStar(c, n.x + 5, n.y - 8, 5, '#fff'); c.restore(); } }
   if (V.t > 0) {
-    const k = V.t / CRACK_T, x = p.x, y = p.y - 104; c.save(); rr(c, x - 37, y - 16, 74, 30, 5); fs(c, '#0b0b14', '#ffd21f', 2.4); c.font = '20px Anton'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const k = V.t / CRACK_T, x = p.x, y = p.y - 98; c.save(); rr(c, x - 37, y - 16, 74, 30, 5); fs(c, '#0b0b14', '#ffd21f', 2.4); c.font = '20px Anton'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (let i = 0; i < 3; i++) { const ok = k > (i + 1) / 3.2; c.fillStyle = ok ? '#7dff8a' : '#ffffff90'; c.fillText(ok ? V.code[i] : Math.floor(t * 18 + i * 3) % 10, x - 22 + i * 22, y - 2); } c.fillStyle = '#ffd21f'; c.fillRect(x - 34, y + 10, 68 * k, 2.6); c.restore();
   }
-  if (V.gold && !G.over) goldCandy(c, p.x + 15, p.y - 50 + Math.sin(t * 3) * 2, 17, t);
+  if (V.gold && !G.over) goldCandy(c, p.x + 17, p.y - 62 + Math.sin(t * 3) * 2, 17, t);
 }
 function vaultHud() { // the three code boxes next to the candy counter
   const e = $('hVault'), V = G.vault, k = !V || V.done ? '' : V.gold ? 'gold' : V.code.map((n, i) => V.got.includes(i) ? n : '?').join(''); if (e._k === k) return; e._k = k; e.className = k ? 'on' : '';
@@ -72,13 +72,13 @@ function vaultHud() { // the three code boxes next to the candy counter
 // ---------- fireflies outside, dust in the light inside ----------
 let GLOW = null; const glowSprite = () => GLOW || (GLOW = (() => { const v = document.createElement('canvas'); v.width = v.height = 48; const c = v.getContext('2d'), g = c.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, 'rgba(255,255,190,1)'); g.addColorStop(.14, 'rgba(250,255,120,.95)'); g.addColorStop(.32, 'rgba(225,255,80,.36)'); g.addColorStop(1, 'rgba(200,255,60,0)'); c.fillStyle = g; c.fillRect(0, 0, 48, 48); return v; })());
 function drawFloaters(t) { // positions come straight from the clock, so there is nothing to simulate
-  const c = ctx, out = OUTDOOR[G.map.theme], W = (MW - 2) * TILE, H = (MH - 2) * TILE, n = out ? 46 : 130; c.save();
-  if (!out) { const f = parseInt(G.th.floor[1].slice(1), 16), pale = ((f >> 16) + (f >> 8 & 255) + (f & 255)) / 3 > 170; c.fillStyle = pale && !FX.on ? '#b98d45' : '#ffe7ab'; }
+  const c = ctx, out = OUTDOOR[G.map.theme], W = (MW - 2) * TILE, H = (MH - 2) * TILE, n = out ? 16 : 90; c.save();
+  if (!out) { const f = parseInt(G.th.floor[1].slice(1), 16), pale = ((f >> 16) + (f >> 8 & 255) + (f & 255)) / 3 > 170; void pale; c.fillStyle = '#ffe7ab'; }
   for (let i = 0; i < n; i++) {
     const a = hsh(i, 1, 5) * 6.283, sp = out ? 1 : .45;
     const x = TILE + ((hsh(i, 2, 5) * W + t * sp * (hsh(i, 3, 5) - .5) * 16 + Math.sin(t * .5 * sp + a) * 26) % W + W) % W, y = TILE + ((hsh(i, 4, 5) * H + t * sp * (hsh(i, 5, 5) - .6) * 12 + Math.sin(t * .8 * sp + a * 2) * 15) % H + H) % H;
     if (!onScreen(x, y, 14)) continue; const dark = inShade(x, y);
-    if (out) { const b = Math.max(0, Math.sin(t * 1.5 + a * 3)); if (b < .06) continue; c.globalAlpha = b * (dark || FX.on ? 1 : .8); const r = 9 + 4 * b; c.drawImage(glowSprite(), x - r, y - r, r * 2, r * 2); }
+    if (out) { const b = Math.max(0, Math.sin(t * 1.5 + a * 3)); if (b < .06) continue; c.globalAlpha = b * .7; const r = 4 + 2 * b; c.drawImage(glowSprite(), x - r, y - r, r * 2, r * 2); }
     else if (!dark) { c.globalAlpha = .3 + .4 * Math.sin(t * .9 + a * 3); if (c.globalAlpha <= .05) continue; const r = 1 + hsh(i, 6, 5) * .9; c.fillRect(x - r / 2, y - r / 2, r, r); } // dust only shows where light falls
   }
   c.restore();

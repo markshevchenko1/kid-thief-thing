@@ -1,111 +1,117 @@
-// ===== DYNAMIC LIGHTING + SHADER PASS =====
-// Lights are drawn as shadow-casting polygons into a low-res lightmap (2D canvas),
-// then a WebGL shader combines scene + lightmap with bloom, grading, lens edge, grain and vignette.
-const DANGER = () => Math.max(G.chasedT || 0, G.alertT > 0 ? .7 : 0);
-const LIGHTS = { // ambient [r,g,b] and lamp colour per place
-  park: { amb: [.5, .55, .82], g: .85, lamp: [255, 196, 110], n: 7, r: 170 }, school: { amb: [.7, .68, .74], g: .55, lamp: [255, 236, 190], n: 6, r: 190 },
-  pool: { amb: [.56, .64, .8], g: .38, lamp: [190, 240, 255], n: 6, r: 170 }, mall: { amb: [.6, .56, .74], g: .5, lamp: [255, 120, 220], n: 7, r: 170 },
-  market: { amb: [.66, .7, .74], g: .4, lamp: [230, 255, 245], n: 7, r: 190 }, library: { amb: [.56, .5, .54], g: .9, lamp: [255, 190, 120], n: 7, r: 160 },
-  office: { amb: [.56, .62, .8], g: .65, lamp: [200, 225, 255], n: 7, r: 175 }, cinema: { amb: [.5, .44, .6], g: 1, lamp: [255, 140, 160], n: 6, r: 160 },
-  station: { amb: [.5, .5, .62], g: .75, lamp: [255, 170, 80], n: 7, r: 175 }, museum: { amb: [.52, .5, .58], g: .7, lamp: [255, 222, 160], n: 7, r: 160 },
-  fair: { amb: [.48, .5, .78], g: 1, lamp: [255, 150, 90], n: 8, r: 160 }, airport: { amb: [.66, .7, .84], g: .42, lamp: [215, 235, 255], n: 7, r: 185 },
+// ===== NIGHT: every level is dark, and light cuts holes in the dark =====
+// One small see-through picture (the "night layer") holds the darkness. Lamps, torches and police lights rub holes in it and add a
+// little colour, then it is laid over the level once per frame. That is a single plain drawImage: no 'multiply', no WebGL, no full-screen
+// gradients (those made the iPad stutter). The layer is a bit bigger than the screen, so it can be repainted less often than the screen.
+// dark: how black the dark is, amb: its colour, lamp: colour of the wall lamps, n: how many, r: how far they reach.
+const NIGHT = {
+  park: { dark: .74, amb: [9, 17, 40], lamp: [255, 176, 92], n: 6, r: 165 }, school: { dark: .77, amb: [8, 13, 30], lamp: [196, 236, 214], n: 6, r: 165 },
+  pool: { dark: .74, amb: [7, 18, 38], lamp: [170, 226, 255], n: 5, r: 160 }, mall: { dark: .77, amb: [14, 10, 34], lamp: [255, 96, 190], n: 6, r: 150, alt: [70, 190, 255] },
+  market: { dark: .77, amb: [8, 14, 28], lamp: [214, 238, 255], n: 6, r: 170 }, library: { dark: .78, amb: [16, 11, 22], lamp: [255, 184, 104], n: 6, r: 155 },
+  office: { dark: .76, amb: [8, 15, 36], lamp: [168, 204, 255], n: 6, r: 160 }, cinema: { dark: .8, amb: [16, 7, 24], lamp: [255, 74, 74], n: 6, r: 135 },
+  station: { dark: .77, amb: [12, 13, 28], lamp: [255, 164, 74], n: 7, r: 160 }, museum: { dark: .79, amb: [10, 11, 26], lamp: [255, 220, 168], n: 5, r: 140 },
+  fair: { dark: .75, amb: [15, 9, 36], lamp: [255, 138, 70], n: 6, r: 150, alt: [120, 90, 255] }, airport: { dark: .75, amb: [8, 14, 34], lamp: [190, 218, 255], n: 7, r: 170 },
 };
+const LQ = { high: { k: .36, every: 1, rays: 34, bloom: true }, normal: { k: .27, every: 2, rays: 26, bloom: false }, low: { k: .2, every: 3, rays: 16, bloom: false } };
+const lightQ = () => LQ[FX.auto || SAVE.light] || LQ.normal;
+const DANGER = () => Math.max(G.chasedT || 0, G.alertT > 0 ? .7 : 0);
+const GTEX = new Map();
+function glowTex(r, g, b) { // a soft round light, painted once per colour
+  const key = r << 16 | g << 8 | b; let v = GTEX.get(key); if (v) return v;
+  v = document.createElement('canvas'); v.width = v.height = 96; const c = v.getContext('2d'), q = c.createRadialGradient(48, 48, 0, 48, 48, 48);
+  for (const [s, a] of [[0, 1], [.12, .86], [.28, .56], [.48, .27], [.7, .09], [1, 0]]) q.addColorStop(s, `rgba(${r},${g},${b},${a})`); c.fillStyle = q; c.fillRect(0, 0, 96, 96); GTEX.set(key, v); return v;
+}
+const glow = (c, x, y, r, col, a) => { if (a <= .004) return; c.globalAlpha = Math.min(1, a); c.drawImage(glowTex(...col), x - r, y - r, r * 2, r * 2); };
+const reach = (x, y, a, R, past = 9) => { const d = castRay(x, y, a, R); return d < R ? Math.min(R, d + past) : R; }; // light also catches the front of whatever stops it
+function lightPoly(x, y, r, dir, half, n, past) { const pts = [[x, y]]; for (let i = 0; i <= n; i++) { const a = dir - half + 2 * half * i / n, d = reach(x, y, a, r, past); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); } return pts; }
+const tracePts = (c, pts) => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); };
+
 const FX = {
-  ok: true, on: false, lm: null, lc: null, LS: .3, res: 2, q: 0, lmSkip: 0,
-  // Lighting is blended straight onto the game canvas (no WebGL copy of the whole screen every frame):
-  //  1) a small "light" layer = ambient colour + coloured lights (with shadows)  -> multiply over the scene
-  //  2) the same lights added back on top -> warm glow / bloom where it's bright
-  //  3) a cached vignette + danger tint
-  init() {
-    this.lm = document.createElement('canvas'); this.lc = this.lm.getContext('2d');
-    this.mul = document.createElement('canvas'); this.mc = this.mul.getContext('2d');
-    this.vig = document.createElement('canvas');
-    const c = document.createElement('canvas'); c.id = 'glc'; c.style.display = 'none'; this.cv = c; // kept for compatibility
+  ok: true, on: true, res: 2, auto: null, L: null, n: 0, x: 0, y: 0, w: 0, h: 0, m: 46, g: null,
+  init() { this.L = document.createElement('canvas'); this.c = this.L.getContext('2d'); this.vig = document.createElement('canvas'); this.vig.width = this.vig.height = 128; const v = this.vig.getContext('2d'), g = v.createRadialGradient(64, 64, 26, 64, 64, 84); g.addColorStop(0, 'rgba(2,2,8,0)'); g.addColorStop(.6, 'rgba(2,2,8,.3)'); g.addColorStop(1, 'rgba(2,2,8,.78)'); v.fillStyle = g; v.fillRect(0, 0, 128, 128); },
+  enabled() { return true; },
+  show(on) { if (FXON !== on) { FXON = on; resize(); } this.acc = this.cnt = this.slow = 0; },
+  watch(dt) { // if the device struggles, light is refreshed less often before anything else is given up
+    if (G.intro) return; this.acc += dt; this.cnt++; if (this.acc < 1.5) return; const fps = this.cnt / this.acc; this.acc = this.cnt = 0; this.slow = fps < 47 ? this.slow + 1 : 0;
+    if (this.slow >= 2) { this.slow = 0; const q = this.auto || SAVE.light || 'normal'; if (q !== 'low') this.auto = q === 'high' ? 'normal' : 'low'; }
   },
-  enabled() { return SAVE.fx !== false; },
-  show(on) { if (this.on !== on) { this.on = on; FXON = on; resize(); } document.getElementById('cv').style.opacity = 1; this.acc = 0; this.n = 0; this.slow = 0; },
-  watch(dt) { // if the device struggles, refresh the light layer less often (it's soft light, nobody can tell)
-    if (G.intro) return; this.acc += dt; this.n++;
-    if (this.acc >= 1) { const fps = this.n / this.acc; this.acc = 0; this.n = 0;
-      if (fps < 45) this.slow++; else this.slow = 0;
-      if (this.slow >= 2 && this.q < 2) { this.q++; this.slow = 0; }
-      else if (this.slow >= 6 && this.q >= 2) { SAVE.fx = false; persist(); this.show(false); toast('Lighting off for smoother play (Settings)'); } }
+  level() { // lamps that never move are painted once: `hole` = how much dark they rub out, `tint` = the colour they add
+    const N = G.night = NIGHT[G.map.theme] || NIGHT.park, k = .4, mk = () => { const v = document.createElement('canvas'); v.width = Math.ceil(MW * TILE * k); v.height = Math.ceil(MH * TILE * k); const c = v.getContext('2d'); c.scale(k, k); c.globalCompositeOperation = 'lighter'; return c; };
+    const H = mk(), T = mk(), L = G.lamps = placeLamps(N); this.g = null; this.auto = null;
+    for (const l of L) { if (l.dead) continue;
+      for (const [c, a, col] of [[H, l.k, [255, 255, 255]], [T, l.k * (l.tk ?? .3), l.col]]) { c.save(); if (l.poly) { tracePts(c, l.poly); c.clip(); } glow(c, l.x, l.y, l.r, col, a); c.restore(); } }
+    G.holes = H.canvas; G.tints = T.canvas; paintFixtures(L);
   },
-  level() { // precompute static lamps for this map. Lamps only glow: the sun shadows in scenery.js are the only shadows on the floor
-    const L = LIGHTS[G.map.theme] || LIGHTS.park, lamps = [], wps = G.wps.slice(0, 18);
-    for (let i = 0; i < wps.length && lamps.length < L.n; i += 2) { const w = wps[i]; if (lamps.some(l => dist(l.x, l.y, w.x, w.y) < 150)) continue; lamps.push({ x: w.x, y: w.y, r: L.r, col: L.lamp, ph: Math.random() * 6 }); }
-    G.lamps = lamps; G.lightCfg = L;
-    // bake everything that never moves (lamps + water glow) into one small world-space light layer
-    const k = .3, sc = document.createElement('canvas'); sc.width = Math.ceil(MW * TILE * k); sc.height = Math.ceil(MH * TILE * k);
-    const c = sc.getContext('2d'); c.globalCompositeOperation = 'lighter'; c.scale(k, k);
-    for (const l of lamps) paintLight(c, null, l.x, l.y, l.r, l.col, .55);
-    const th = G.th.W;
-    if (th) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W') {
-      if (th === 'pool' || th === 'fountain' || th === 'pond') { c.fillStyle = 'rgba(60,190,255,.24)'; c.fillRect(x * TILE - 6, y * TILE - 6, TILE + 12, TILE + 12); }
-      else if (th === 'screen') { c.fillStyle = 'rgba(255,240,200,.5)'; c.fillRect(x * TILE, y * TILE, TILE, TILE * 3); }
+  paint(q, W, H) { // the night layer for what is on screen now
+    const c = this.c, k = q.k, t = G.t, p = G.p, N = G.night, [cx, cy, Z] = G.camInfo, vw = VW / Z, vh = VH / Z, off = G.blackT > 0;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H);
+    const dk = Math.min(.92, N.dark + (off ? .1 : 0)); c.fillStyle = `rgba(${N.amb},${dk})`; c.fillRect(0, 0, W, H);
+    c.setTransform(k, 0, 0, k, -this.x * k, -this.y * k); const seen = (x, y, r) => x + r > this.x && x - r < this.x + this.w && y + r > this.y && y - r < this.y + this.h;
+    // ----- rub out the dark -----
+    c.globalCompositeOperation = 'destination-out'; const W1 = [255, 255, 255], fl = .965 + Math.sin(t * 9) * .012 + Math.sin(t * 23.7) * .012;
+    if (!off) { c.globalAlpha = fl; c.drawImage(G.holes, 0, 0, MW * TILE, MH * TILE); }
+    for (const l of G.lamps) if (l.dead && !off && seen(l.x, l.y, l.r)) { l.on = Math.sin(t * 3.1 + l.ph) + Math.sin(t * 7.7 + l.ph * 2) > .5 && Math.sin(t * 61) > -.7 ? 1 : .08; c.save(); tracePts(c, l.poly); c.clip(); glow(c, l.x, l.y, l.r, W1, l.k * l.on); c.restore(); } // one broken lamp per place
+    glow(c, p.x, p.y - 14, p.hidden ? 88 : 128, W1, (p.invis > 0 ? .3 : .6) * (1 - .38 * (p.shadeK || 0)));
+    for (const e of G.kids) if (!e.stolen && seen(e.x, e.y, 60)) glow(c, e.x, e.y - 16, 58, W1, .5);
+    for (const e of G.folk || []) if (seen(e.x, e.y, 50)) glow(c, e.x, e.y - 20, 46, W1, .3);
+    for (const e of G.glints || []) if (seen(e.x, e.y, e.r || 40)) glow(c, e.x, e.y, e.r || 40, W1, e.k || .45); // loot and other things worth finding
+    const beams = [];
+    for (const o of G.cops) {
+      if (o.enterDelay > 0 || !seen(o.x, o.y, G.cop.viewR)) continue; glow(c, o.x, o.y - 24, 54, W1, .5); if (o.stun > 0 || o.blind > 0) continue;
+      const b = torchBeam(o, q.rays), g = c.createRadialGradient(o.x, o.y, 6, o.x, o.y, b.R); for (const [s, a] of [[0, .2], [.12, .78], [.45, .86], [.8, .55], [1, .06]]) g.addColorStop(s, `rgba(255,255,255,${a})`);
+      c.globalAlpha = 1; c.fillStyle = g; tracePts(c, b.pts); c.fill(); beams.push([o, b]);
     }
-    if (th === 'screen') { const g = c.createLinearGradient(0, TILE, 0, TILE * 9); g.addColorStop(0, 'rgba(255,235,190,.45)'); g.addColorStop(1, 'rgba(255,235,190,0)'); c.fillStyle = g; c.fillRect(TILE, TILE, (MW - 2) * TILE, TILE * 8); }
-    G.staticLight = sc;
-  },
-  frame() {
-    const c = ctx, W = VW, H = VH;
-    const ls = SHQ() === 'high' ? this.LS : .22, lw = Math.max(64, Math.round(W * ls)), lh = Math.max(64, Math.round(H * ls));
-    if (this.lm.width !== lw || this.lm.height !== lh) { this.lm.width = this.mul.width = lw; this.lm.height = this.mul.height = lh; this.lmSkip = 0; }
-    const every = this.q >= 2 ? 3 : this.q >= 1 ? 2 : 1;
-    if ((this.lmSkip = (this.lmSkip + 1) % every) === 0 || !this.ready) {
-      this.ready = true; drawLightmap(this.lc, lw / W);
-      // light layer = ambient + lights * gain (clamped by the canvas, which is what we want for multiply)
-      const m = this.mc, a = G.lightCfg.amb, g = G.lightCfg.g || .9;
-      m.globalCompositeOperation = 'source-over'; m.globalAlpha = 1; m.fillStyle = `rgb(${a[0] * 255 | 0},${a[1] * 255 | 0},${a[2] * 255 | 0})`; m.fillRect(0, 0, lw, lh);
-      m.globalCompositeOperation = 'lighter'; m.globalAlpha = Math.min(1, g * 1.15); m.drawImage(this.lm, 0, 0); if (g > .87) { m.globalAlpha = g * 1.15 - 1; m.drawImage(this.lm, 0, 0); }
-      m.globalAlpha = 1; m.globalCompositeOperation = 'source-over';
+    if (G.dog && !(G.dog.wait > 0)) glow(c, G.dog.x, G.dog.y - 8, 44, W1, .5);
+    // ----- colour -----
+    c.globalCompositeOperation = 'lighter'; if (!off) { c.globalAlpha = fl; c.drawImage(G.tints, 0, 0, MW * TILE, MH * TILE); } for (const l of G.lamps) if (l.dead && l.on > .5 && !off) glow(c, l.x, l.y, l.r * .7, l.col, l.k * .2);
+    for (const [o, b] of beams) { const col = b.hot ? '255,64,48' : b.sus ? '255,170,70' : '255,236,190', g = c.createRadialGradient(o.x, o.y, 6, o.x, o.y, b.R); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.12, `rgba(${col},.2)`); g.addColorStop(1, `rgba(${col},.02)`); c.globalAlpha = 1; c.fillStyle = g; tracePts(c, b.pts); c.fill(); }
+    if (G.vanT >= 0 && G.vanArr > 0) { const v = G.van; c.globalCompositeOperation = 'destination-out'; glow(c, v.x, v.y, 120, W1, .6 * G.vanArr); c.globalCompositeOperation = 'lighter'; glow(c, v.x, v.y, 130, G.hot ? [255, 50, 40] : [120, 255, 160], .3 * G.vanArr); }
+    // police lights: red and blue flashing from the door they came through, and washing over the edges of the screen in a chase
+    if (G.policeIn && !G.tut) {
+      const f = s => Math.pow(Math.max(0, Math.sin(t * 6.6 + s)), 2) * (.75 + .25 * Math.sin(t * 41)), rd = f(0), bl = f(Math.PI), d = G.door, dg = DANGER(), near = clamp(1.15 - dist(p.x, p.y, d.x, d.y) / 900, .25, 1);
+      for (const [a, col, s] of [[rd, [255, 26, 40], -1], [bl, [40, 84, 255], 1]]) { glow(c, d.x + s * 16 - d.dx * 20, d.y - d.dy * 20, 330, col, a * .62); glow(c, this.x + this.w * (.5 + s * .56), cy - vh * .1, vw * .5, col, a * (.1 + .32 * dg) * near); }
     }
-    c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.imageSmoothingEnabled = true;
-    c.globalCompositeOperation = 'multiply'; c.drawImage(this.mul, 0, 0, W, H);
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = .2 * (G.lightCfg.g || .9); c.drawImage(this.lm, 0, 0, W, H); c.globalAlpha = 1;
-    // vignette (cached per screen size) + red pulse when you're in trouble
-    if (this.vig.width !== Math.round(W / 4) || this.vig.height !== Math.round(H / 4)) { const v = this.vig; v.width = Math.round(W / 4); v.height = Math.round(H / 4); const vc = v.getContext('2d'), gr = vc.createRadialGradient(v.width / 2, v.height / 2, Math.min(v.width, v.height) * .35, v.width / 2, v.height / 2, Math.hypot(v.width, v.height) * .55); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.5)'); vc.fillStyle = gr; vc.fillRect(0, 0, v.width, v.height); }
-    c.globalCompositeOperation = 'source-over'; c.drawImage(this.vig, 0, 0, W, H);
-    const dg = DANGER(); if (dg > 0) { c.globalAlpha = dg * .14 * (.6 + .4 * Math.sin(G.t * 9)); c.fillStyle = '#ff2030'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+    const dg = DANGER(); if (dg > 0 && !G.over) { c.globalAlpha = dg * (.05 + .03 * Math.sin(t * 9)); c.fillStyle = '#ff1424'; c.fillRect(this.x, this.y, this.w, this.h); }
+    // dark edges, like looking through the eye holes of a mask
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.drawImage(this.vig, cx - vw / 2 - 12, cy - vh / 2 - 12, vw + 24, vh + 24);
+  },
+  frame() { // called with the camera already set, after everything in the level is drawn
+    const q = lightQ(), [cx, cy, Z] = G.camInfo, m = this.m, w = VW / Z / 2 + m, h = VH / Z / 2 + m, W = Math.ceil(w * 2 * q.k), H = Math.ceil(h * 2 * q.k), plan = !!(G.intro && G.intro.mode === 'plan'); if (plan && Z < ZOOM * .98 && w * 2 * q.k > 900) return;
+    const size = this.L.width !== W || this.L.height !== H; if (size) { this.L.width = W; this.L.height = H; }
+    if (size || this.g !== G || (this.n = (this.n + 1) % q.every) === 0 || Math.abs(cx - this.x - w) > m * .8 || Math.abs(cy - this.y - h) > m * .8) { this.g = G; this.x = Math.round(cx - w); this.y = Math.round(cy - h); this.w = W / q.k; this.h = H / q.k; this.paint(q, W, H); }
+    const c = ctx; c.save(); c.imageSmoothingEnabled = true; c.drawImage(this.L, this.x, this.y, this.w, this.h);
+    if (q.bloom) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .28; c.drawImage(G.tints, 0, 0, MW * TILE, MH * TILE); }
     c.restore();
   },
 };
-const SHQ = () => SAVE.shadows || 'low'; // 'high' | 'low' | 'off'
-function fanPoly(x, y, r, dir, half, n) { const pts = [[x, y]]; for (let i = 0; i <= n; i++) { const a = dir - half + 2 * half * i / n; pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); } return pts; }
-function lightPoly(x, y, r, dir, half, n) { // visibility polygon: walls and tall things cast shadows
-  const pts = [[x, y]];
-  for (let i = 0; i <= n; i++) { const a = dir - half + 2 * half * i / n, d = castRay(x, y, a, r); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); }
-  return pts;
+function torchBeam(c, rays) { // the lit area in front of a cop: worked out once per frame and shared by the light and the edge line
+  if (c.beam && c.beam.t === G.t && c.beam.pts.length >= rays) return c.beam;
+  const R = G.cop.viewR * G.mods.stealth * (G.blackT > 0 ? .4 : 1) * (c.eatT > 0 ? .6 : 1); return c.beam = { t: G.t, R, pts: lightPoly(c.x, c.y, R, c.face, G.cop.viewA, rays, 7), hot: c.state === 'chase' || !!c.decoy, sus: c.sus > 0 || c.state === 'sus' || c.state === 'invest' || c.state === 'bsearch' };
 }
-function paintLight(c, poly, x, y, r, col, k) {
-  const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${k})`); g.addColorStop(.45, `rgba(${col[0]},${col[1]},${col[2]},${k * .45})`); g.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
-  c.fillStyle = g; c.beginPath(); if (poly) { c.moveTo(poly[0][0], poly[0][1]); for (let i = 1; i < poly.length; i++) c.lineTo(poly[i][0], poly[i][1]); c.closePath(); } else c.arc(x, y, r, 0, 7); c.fill();
+
+// ---------- lamps: always on something real (a wall, a bench, a screen), so every light has a source ----------
+function placeLamps(N) {
+  const L = [], g = G.grid, at = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? '#' : g[y][x], free = (x, y) => '.,'.includes(at(x, y)), out = OUTDOOR[G.map.theme], spots = [];
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const X = x * TILE + 16;
+    if (at(x, y) === '#' && free(x, y + 1) && (x === 0 || at(x - 1, y) === '#') && (x === MW - 1 || at(x + 1, y) === '#')) spots.push({ x: X, y: (y + 1) * TILE + 8, fx: X, fy: (y + 1) * TILE - 9, kind: out ? 'post' : 'wall', k: hsh(x, y, 41) });
+    if (out && at(x, y) === 't' && free(x, y + 1)) spots.push({ x: X, y: (y + 1) * TILE + 6, fx: x * TILE + 4, fy: y * TILE + 14, kind: 'post', k: hsh(x, y, 42) + .5 });
+    if (y === MH - 1 && at(x, y) === '#' && free(x, y - 1) && x % 2) spots.push({ x: X, y: y * TILE - 8, fx: X, fy: y * TILE + 4, kind: 'low', k: hsh(x, y, 43) - .1 });
+  }
+  const busy = [...(G.cams || []).map(c => [c.x, c.y]), ...(G.vault ? [[G.vault.safe.wx, G.vault.safe.wy]] : []), [G.van.x, G.van.y], [G.door.x, G.door.y]]; spots.sort((a, b) => b.k - a.k);
+  for (const gap of [230, 170, 130]) for (const s of spots) { if (L.length >= N.n) break; if (busy.some(b => dist(b[0], b[1], s.fx, s.fy) < 56) || L.some(l => dist(l.x, l.y, s.x, s.y) < gap)) continue; L.push({ ...s, r: N.r, col: N.alt && L.length % 2 ? N.alt : N.lamp, k: .8, ph: L.length * 1.7, poly: lightPoly(s.x, s.y, N.r, 0, Math.PI, 60, 10) }); }
+  if (L.length > 3) L[L.length - 1].dead = true;
+  const add = (x, y, r, col, k, tk) => L.push({ x, y, r, col, k, tk, kind: '', ph: 0 });
+  add(G.door.x - G.door.dx * 20, G.door.y - G.door.dy * 20, 62, [90, 130, 255], .5, .35); if (G.exit2) add(G.exit2.x - G.exit2.dx * 14, G.exit2.y - G.exit2.dy * 14, 74, [70, 255, 140], .5, .3); add(G.van.x - G.van.dx * 14, G.van.y - G.van.dy * 14, 80, [255, 214, 150], .5, .16);
+  const th = G.th; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const ch = g[y][x], X = x * TILE + 16, Y = y * TILE + 14, h = hsh(x, y, 44);
+    if (ch === 'W') { if (th.W === 'screen') { if (at(x, y + 1) !== 'W') { add(X, Y + 10, 60, [255, 226, 170], .55, .4); if (x % 3 === 0) add(X, Y + 80, 130, [255, 214, 160], .4, .25); } } else if (th.W !== 'tracks' && th.W !== 'belt') { if ((x + y) % 2 === 0) add(X, Y, 52, th.W === 'pool' ? [40, 170, 255] : [60, 140, 220], th.W === 'pool' ? .5 : .3, .42); } else if (th.W === 'tracks' && h < .06) add(X, Y, 60, [255, 40, 40], .3, .4); }
+    else if (ch === 'T') { if (th.T === 'exhibit') add(X, Y, 48, [255, 232, 190], .62, .22); else if (th.T === 'kiosk' && h < .5) add(X, Y + 8, 70, h < .25 ? [80, 200, 255] : [255, 90, 200], .4, .4); else if (th.T === 'ride' && h < .22) add(X, Y, 84, h < .11 ? [255, 90, 70] : [110, 120, 255], .45, .4); else if (th.T === 'checkin' && h < .4) add(X, Y, 46, [90, 180, 255], .45, .4); else if (th.T === 'counter' && h < .4) add(X, Y, 54, [255, 190, 90], .5, .3); }
+    else if (ch === 't') { if (th.t === 'odesk' && h < .55) add(X, Y, 50, [110, 190, 255], .5, .4); else if (th.t === 'table' && h < .6) add(X + 8, Y - 4, 48, [255, 200, 110], .6, .3); } }
+  return L;
 }
-function drawLightmap(c, s) {
-  const [cx, cy, Z] = G.camInfo, t = G.t, p = G.p;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
-  c.globalCompositeOperation = 'lighter'; c.setTransform(Z * s, 0, 0, Z * s, (VW / 2 - cx * Z) * s, (VH / 2 - cy * Z) * s);
-  // only work on lights you can actually see
-  const hw = VW / 2 / Z, hh = VH / 2 / Z, x0 = cx - hw, x1 = cx + hw, y0 = cy - hh, y1 = cy + hh;
-  const seen = (x, y, r) => x + r > x0 && x - r < x1 && y + r > y0 && y - r < y1;
-  // baked lamps + water (one cheap image draw), with a gentle global flicker
-  if (G.staticLight) { c.globalAlpha = .97 + Math.sin(t * 7) * .03; c.drawImage(G.staticLight, 0, 0, MW * TILE, MH * TILE); c.globalAlpha = 1; }
-  const q = SHQ();
-  if (!p.hidden && seen(p.x, p.y, 150)) {
-    paintLight(c, null, p.x, p.y - 8, 150, [255, 230, 200], (p.invis > 0 ? .15 : .42) * (1 - .65 * (p.shadeK || 0)));
-  }
-  for (const k of G.kids) if (!k.stolen && seen(k.x, k.y, 50)) paintLight(c, null, k.x, k.y - 16, 46 + Math.sin(t * 4 + k.ph) * 6, [255, 120, 200], .5);
-  for (const cop of G.cops) {
-    if (cop.enterDelay > 0 || cop.stun > 0) continue;
-    const R = G.cop.viewR * G.mods.stealth * (G.blackT > 0 ? .4 : 1) * (cop.eatT > 0 ? .6 : 1) * 1.05, A = G.cop.viewA;
-    if (!seen(cop.x, cop.y, R)) continue;
-    const col = cop.state === 'chase' ? [255, 90, 90] : cop.state === 'sus' || cop.state === 'invest' || cop.state === 'bsearch' ? [255, 200, 120] : [255, 244, 200];
-    const lp = cop.lpC, hi = q === 'high', tol = hi ? 2 : 6, ftol = hi ? .04 : .12;
-    if (!lp || lp.q !== q || Math.abs(lp.x - cop.x) > tol || Math.abs(lp.y - cop.y) > tol || Math.abs(lp.f - cop.face) > ftol || lp.R !== R || (!hi && t - lp.t > .2 && (lp.x !== cop.x || lp.f !== cop.face)))
-      cop.lpC = { x: cop.x, y: cop.y, f: cop.face, R, q, t, poly: q === 'off' ? fanPoly(cop.x, cop.y - 6, R, cop.face, A, 8) : lightPoly(cop.x, cop.y - 6, R, cop.face, A, hi ? 20 : 9) };
-    paintLight(c, cop.lpC.poly, cop.x, cop.y - 6, R, col, G.policeIn ? .95 : .6);
-  }
-  if (G.vanT >= 0 && G.vanArr > 0 && seen(G.van.px, G.van.py, 120)) { const v = G.van; paintLight(c, null, v.px, v.py, 120, G.hot ? [255, 60, 60] : [160, 255, 170], .55); }
-  if (G.policeIn && G.cars.length && G.cars[0].t < 6 && seen(G.door.x, G.door.y, 160)) { const d = G.door, on = Math.floor(t * 6) % 2; paintLight(c, null, d.x, d.y, 160, on ? [255, 40, 60] : [60, 90, 255], .55 * Math.max(0, 1 - G.cars[0].t / 6)); }
-  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over';
+function paintFixtures(L) { // the lamps themselves, painted into the level picture
+  const pr = G.pr, c = pr.cv.getContext('2d'); c.save(); c.setTransform(pr.scale, 0, 0, pr.scale, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale); c.lineJoin = c.lineCap = 'round';
+  for (const l of L) { const x = l.fx, y = l.fy, col = `rgb(${l.col})`, hot = `rgb(${l.col.map(v => Math.round(v + (255 - v) * .7))})`;
+    if (l.kind === 'wall' || l.kind === 'low') { rr(c, x - 9, y - 4, 18, 7.4, 2); fs(c, '#23262e', INK, 1.1); rr(c, x - 7, y - 2.6, 14, 4.4, 1.4); fs(c, l.dead ? '#555b66' : hot, INK, .7); c.strokeStyle = '#0a0b0f'; c.lineWidth = .8; for (const a of [-3.5, 0, 3.5]) { c.beginPath(); c.moveTo(x + a, y - 3); c.lineTo(x + a, y + 2.4); c.stroke(); } }
+    else if (l.kind === 'post') { c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y + 8); c.lineTo(x, y - 24); c.quadraticCurveTo(x, y - 31, x + 7, y - 31); c.stroke(); c.strokeStyle = '#3a3f4a'; c.lineWidth = 2; c.stroke(); rr(c, x + 3, y - 33, 13, 5, 2); fs(c, '#23262e', INK, 1.1); rr(c, x + 5, y - 29, 9, 2.6, 1.2); fs(c, l.dead ? '#555b66' : hot); void col; } }
+  c.restore();
 }

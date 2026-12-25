@@ -4,7 +4,7 @@ const SKEY = 'kidthief_save_v1';
 let SLOT = 1; try { SLOT = +localStorage.getItem('kidthief_slot') || 1; } catch (e) { }
 const slotKey = n => n === 1 ? SKEY : SKEY + '_slot' + n;
 function readSlot(n) { try { return JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); } catch (e) { return null; } }
-const DEF_SAVE = () => ({ candy: 0, chars: ['sam'], cry: ['classic'], eq: { char: 'sam', cry: 'classic' }, up: { speed: 0, reach: 0, reward: 0, stealth: 0, hide: 0, cd: 0 }, clears: {}, snd: true, music: true, musicVol: 'medium', vault: {}, skins: ['classic'], eqSkins: ['classic'], introStyle: 'plan', fx: false, abBtn: null, abNote: true, shadows: 'low' });
+const DEF_SAVE = () => ({ candy: 0, chars: ['sam'], cry: ['classic'], eq: { char: 'sam', cry: 'classic' }, up: { speed: 0, reach: 0, reward: 0, stealth: 0, hide: 0, cd: 0 }, clears: {}, snd: true, music: true, musicVol: 'medium', vault: {}, skins: ['classic'], eqSkins: ['classic'], introStyle: 'plan', fx: false, abBtn: null, abNote: true, light: 'normal' });
 let SAVE = DEF_SAVE();
 function loadSave(hot) {
   if (hot && hot.slot) SLOT = hot.slot;
@@ -14,7 +14,6 @@ function loadSave(hot) {
   if (s) { const d = DEF_SAVE(); SAVE = Object.assign(d, s); SAVE.up = Object.assign(d.up, s.up || {}); SAVE.eq = Object.assign(d.eq, s.eq || {}); }
   if (s && s.music === undefined) SAVE.music = s.snd !== false; // sound was off before music existed: stay quiet
   if (!SAVE.introPicked) SAVE.introStyle = 'plan';
-  if (!SAVE.fxPicked) SAVE.fx = false;
 }
 function persist() { try { localStorage.setItem(slotKey(SLOT), JSON.stringify(SAVE)); localStorage.setItem('kidthief_slot', SLOT); } catch (e) { } UI.wallet(); }
 const clearsOf = id => SAVE.clears[id] || [false, false, false];
@@ -176,15 +175,13 @@ const UI = {
       gameplay: row('LEVEL INTRO', 'How each heist starts.', [['plan', 'BLUEPRINT'], ['vs', 'FIGHTER 3-2-1'], ['walk', 'WALK-IN'], ['none', 'NONE']].map(([k, l]) => `<button class="btn ${on(intro, k)}" data-intro="${k}">${l}</button>`).join(''))
         + row('GETAWAY REPLAY', 'After you win, watch a fast replay of your route before the candy stash.', `<button class="btn ${on(SAVE.replay !== false, true)}" data-rep="1">ON</button><button class="btn ${on(SAVE.replay !== false, false)}" data-rep="0">OFF</button>`)
         + row('"ABILITY AVAILABLE" MESSAGE', 'A quick pop-up and chime when your ability is ready again.', `<button class="btn ${on(SAVE.abNote !== false, true)}" data-abn="1">ON</button><button class="btn ${on(SAVE.abNote !== false, false)}" data-abn="0">OFF</button>`),
-      graphics: row('SHADERS', FX.ok ? 'Coloured lighting, glow and shadows. Built to run smoothly on tablets.' : 'Shaders are not supported on this device.', `<button class="btn ${FX.ok && SAVE.fx !== false ? 'yel' : ''}" data-fx="1" ${FX.ok ? '' : 'disabled'}>ON</button><button class="btn ${!FX.ok || SAVE.fx === false ? 'yel' : ''}" data-fx="0">OFF</button>`)
-        + row('SHADOWS', 'Only matters with shaders on. Lower runs smoother.', ['high', 'low', 'off'].map(k => `<button class="btn ${on(SAVE.shadows || 'low', k)}" data-shq="${k}">${k.toUpperCase()}</button>`).join('')),
+      graphics: row('LIGHT QUALITY', 'Torches, lamps and police lights. High looks best, low runs smoothest.', ['high', 'normal', 'low'].map(k => `<button class="btn ${on(SAVE.light || 'normal', k)}" data-lq="${k}">${k.toUpperCase()}</button>`).join('')),
     };
     $('setBody').innerHTML = `<div class="stabs" role="tablist">${TABS.map(([k, l]) => `<button class="stab ${k === tab ? 'on' : ''}" data-tab="${k}" role="tab">${l}</button>`).join('')}</div><div class="spanel">${body[tab]}</div>`;
     const Q = sel => $('setBody').querySelectorAll(sel), redo = () => { persist(); SFX.click(); this.renderSettings(); };
     for (const b of Q('[data-tab]')) b.onclick = () => { this.setTab = b.dataset.tab; SFX.click(); this.renderSettings(); };
     for (const b of Q('[data-intro]')) b.onclick = () => { SAVE.introStyle = b.dataset.intro; SAVE.introPicked = true; redo(); };
-    for (const b of Q('[data-fx]')) b.onclick = () => { if (b.disabled) return; SAVE.fx = b.dataset.fx === '1'; SAVE.fxPicked = true; redo(); };
-    for (const b of Q('[data-shq]')) b.onclick = () => { SAVE.shadows = b.dataset.shq; redo(); };
+    for (const b of Q('[data-lq]')) b.onclick = () => { SAVE.light = b.dataset.lq; FX.auto = null; redo(); };
     for (const b of Q('[data-abn]')) b.onclick = () => { SAVE.abNote = b.dataset.abn === '1'; redo(); };
     for (const b of Q('[data-mini]')) b.onclick = () => { SAVE.mini = b.dataset.mini; applyMini(false); redo(); };
     for (const b of Q('[data-rep]')) b.onclick = () => { SAVE.replay = b.dataset.rep === '1'; redo(); };

@@ -100,7 +100,7 @@ const FLOWERS = ['poppy', 'dandelion', 'daisy', 'cornflower', 'tulip', 'allium']
 function coverSprite(kind, v, k, dark) {
   const key = ['cv', kind, v, k, dark].join(); if (SPR.has(key)) return SPR.get(key);
   const W = 22, H = 24, cv = document.createElement('canvas'); cv.width = Math.ceil(W * k); cv.height = Math.ceil(H * k); const c = cv.getContext('2d'); c.scale(k, k); c.translate(W / 2, H - 2); c.lineJoin = c.lineCap = 'round';
-  const G4 = ['#2f7d3a', '#4fa544', '#6cc24f', '#a8e070'];
+  const G4 = ['#1b3a24', '#2c5230', '#3d683c', '#5d8452'];
   const blade = (bx, lean, h, w, col) => { c.beginPath(); c.moveTo(bx - w, 0); c.quadraticCurveTo(bx - w * .4 + lean * .3, -h * .55, bx + lean, -h); c.quadraticCurveTo(bx + w * .7 + lean * .3, -h * .5, bx + w, 0); c.closePath(); c.fillStyle = col; c.fill(); };
   if (kind === 'tgrass') {
     const n = 6 + v % 3; for (let i = 0; i < n; i++) { const q = hsh(i, v, 31), bx = (i - (n - 1) / 2) * 2.1 + (q - .5) * 1.6, lean = (i - (n - 1) / 2) * 1.5 + (hsh(i, v, 32) - .5) * 3, h = 7.5 + hsh(i, v, 33) * 8.5; blade(bx, lean, h + 1.2, 1.9, G4[0]); }
@@ -111,12 +111,12 @@ function coverSprite(kind, v, k, dark) {
     blade(-2.6, -3.4, 6, 1.3, G4[1]); blade(2.4, 3.2, 5, 1.3, G4[2]);
     c.strokeStyle = G4[0]; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(sx * .3, -h * .5, sx, -h); c.stroke(); c.strokeStyle = G4[1]; c.lineWidth = 1; c.stroke();
     c.translate(sx, -h); const ol = (col) => { c.fillStyle = col; c.fill(); c.strokeStyle = '#2a1620'; c.lineWidth = .7; c.stroke(); };
-    if (f === 'poppy') { for (let i = 0; i < 4; i++) { ell(c, Math.cos(i * 1.57 + .5) * 2.3, Math.sin(i * 1.57 + .5) * 2.1, 2.6, 2.3); ol(i % 2 ? '#e53935' : '#f4511e'); } circ(c, 0, 0, 1.4); c.fillStyle = '#2a1620'; c.fill(); }
-    else if (f === 'dandelion') { circ(c, 0, 0, 3.5); ol('#ffd21f'); c.fillStyle = '#ffab00'; circ(c, .4, .5, 1.9); c.fill(); c.fillStyle = '#fff59d'; circ(c, -1, -1.1, 1); c.fill(); }
-    else if (f === 'daisy') { for (let i = 0; i < 7; i++) { c.save(); c.rotate(i * .898); ell(c, 0, -2.9, 1.3, 2.3); ol('#fff'); c.restore(); } circ(c, 0, 0, 1.7); ol('#ffc400'); }
-    else if (f === 'cornflower') { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * 1.047); c.beginPath(); c.moveTo(0, 0); c.lineTo(-1.6, -3.9); c.lineTo(0, -3); c.lineTo(1.6, -3.9); c.closePath(); ol('#5c7cfa'); c.restore(); } circ(c, 0, 0, 1.3); c.fillStyle = '#312e81'; c.fill(); }
-    else if (f === 'tulip') { c.beginPath(); c.moveTo(-3, -4.4); c.lineTo(-1.4, -2.4); c.lineTo(0, -5); c.lineTo(1.4, -2.4); c.lineTo(3, -4.4); c.quadraticCurveTo(3.6, 1.8, 0, 2); c.quadraticCurveTo(-3.6, 1.8, -3, -4.4); c.closePath(); ol(['#ff5c8a', '#ff9f1c', '#c77dff'][(v >> 4) % 3]); c.fillStyle = '#ffffff66'; ell(c, -1.2, -1, .7, 1.8); c.fill(); }
-    else { circ(c, 0, 0, 3.6); ol('#b06ad9'); c.fillStyle = '#d7a8f5'; for (let i = 0; i < 6; i++) { circ(c, Math.cos(i * 1.2) * 1.9 - .5, Math.sin(i * 1.2) * 1.9 - .5, .75); c.fill(); } }
+    if (f === 'poppy') { for (let i = 0; i < 4; i++) { ell(c, Math.cos(i * 1.57 + .5) * 2.3, Math.sin(i * 1.57 + .5) * 2.1, 2.6, 2.3); ol(i % 2 ? '#7d2a28' : '#8a3a24'); } circ(c, 0, 0, 1.4); c.fillStyle = '#2a1620'; c.fill(); }
+    else if (f === 'dandelion') { circ(c, 0, 0, 3.5); ol('#8f7a2a'); c.fillStyle = '#7a5a12'; circ(c, .4, .5, 1.9); c.fill(); c.fillStyle = '#b5a868'; circ(c, -1, -1.1, 1); c.fill(); }
+    else if (f === 'daisy') { for (let i = 0; i < 7; i++) { c.save(); c.rotate(i * .898); ell(c, 0, -2.9, 1.3, 2.3); ol('#a9adb5'); c.restore(); } circ(c, 0, 0, 1.7); ol('#8a7224'); }
+    else if (f === 'cornflower') { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * 1.047); c.beginPath(); c.moveTo(0, 0); c.lineTo(-1.6, -3.9); c.lineTo(0, -3); c.lineTo(1.6, -3.9); c.closePath(); ol('#3d4c8f'); c.restore(); } circ(c, 0, 0, 1.3); c.fillStyle = '#312e81'; c.fill(); }
+    else if (f === 'tulip') { c.beginPath(); c.moveTo(-3, -4.4); c.lineTo(-1.4, -2.4); c.lineTo(0, -5); c.lineTo(1.4, -2.4); c.lineTo(3, -4.4); c.quadraticCurveTo(3.6, 1.8, 0, 2); c.quadraticCurveTo(-3.6, 1.8, -3, -4.4); c.closePath(); ol(['#7d3a4e', '#86592a', '#5f4580'][(v >> 4) % 3]); c.fillStyle = '#ffffff66'; ell(c, -1.2, -1, .7, 1.8); c.fill(); }
+    else { circ(c, 0, 0, 3.6); ol('#5b3f75'); c.fillStyle = '#8a6ea0'; for (let i = 0; i < 6; i++) { circ(c, Math.cos(i * 1.2) * 1.9 - .5, Math.sin(i * 1.2) * 1.9 - .5, .75); c.fill(); } }
   }
   if (dark) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(52,48,110,.4)'; c.fillRect(0, 0, cv.width, cv.height); } // standing in a shadow
   const o = { cv, W, H }; SPR.set(key, o); return o;
@@ -134,7 +134,7 @@ function groundCover(c, map, th, at, alt) {
     const open = at(x, y) === '.' || at(x, y) === 'K' || at(x, y) === 'G' || at(x, y) === 'P', meadow = vnoise(x * 32, y * 32, 120, 11), bloom = vnoise(x * 32, y * 32, 100, 12);
     const n = open ? (meadow > .52 ? 2 + (hsh(x, y, 70) < .5 ? 1 : 0) : hsh(x, y, 71) < .3 ? 1 : 0) : 2; // round benches and bushes too
     for (let i = 0; i < n; i++) { const px = x * TILE + 3 + hsh(x, y, 72 + i) * 26, py = open ? y * TILE + 9 + hsh(x, y, 76 + i) * 22 : y * TILE + 28 + hsh(x, y, 76 + i) * 4; list.push({ kind: 'tgrass', x: px, y: py, v: Math.floor(hsh(x, y, 80 + i) * 8), s: hsh(x, y, 84 + i) }); }
-    if (open && hsh(x, y, 90) < (bloom > .56 ? .62 : .1)) { const m = bloom > .56 && hsh(x, y, 91) < .4 ? 2 : 1; for (let i = 0; i < m; i++) list.push({ kind: 'flower', x: x * TILE + 4 + hsh(x, y, 92 + i) * 24, y: y * TILE + 10 + hsh(x, y, 94 + i) * 20, v: Math.floor((bloom > .56 ? vnoise(x * 32, y * 32, 60, 13) * 3 + hsh(x, y, 96 + i) * 1.6 : hsh(x, y, 96 + i) * 6)) % 6 + 8 * Math.floor(hsh(x, y, 98 + i) * 8), s: hsh(x, y, 99 + i) }); }
+    if (open && hsh(x, y, 90) < (bloom > .56 ? .2 : .02)) { const m = bloom > .56 && hsh(x, y, 91) < .4 ? 2 : 1; for (let i = 0; i < m; i++) list.push({ kind: 'flower', x: x * TILE + 4 + hsh(x, y, 92 + i) * 24, y: y * TILE + 10 + hsh(x, y, 94 + i) * 20, v: Math.floor((bloom > .56 ? vnoise(x * 32, y * 32, 60, 13) * 3 + hsh(x, y, 96 + i) * 1.6 : hsh(x, y, 96 + i) * 6)) % 6 + 8 * Math.floor(hsh(x, y, 98 + i) * 8), s: hsh(x, y, 99 + i) }); }
   }
   list.sort((a, b) => a.y - b.y);
   for (const P of list) { P.dark = shadeAt(P.x | 0, P.y - 2 | 0); if (LIVE && P.s < (P.kind === 'flower' ? .6 : .2)) LIVE.push(P); else { P.t0 = 1; drawCover(c, P, 0, 3, 0); } } // most tufts are painted into the floor, the rest sway (keeps the iPad smooth)

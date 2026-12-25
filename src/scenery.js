@@ -70,10 +70,25 @@ function paintSunShadows(c, map, th, at, scale) {
   if (LIVE) LIVE.shade = shadeGrid(sh);
   tintShadow(sh.cv.getContext('2d'), W, H); for (const o of sh.plants) tintShadow(o.cv.getContext('2d'), W, H, LIVE ? LEAF_COL : SHADOW_COL);
   c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
-  if (OUTDOOR[map.theme]) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,176,60,.34)'; c.fillRect(0, 0, W, H); } // warm late sun on the ground
   c.globalCompositeOperation = 'multiply'; c.drawImage(sh.cv, 0, 0, W, H);
   if (LIVE) LIVE.shadows = sh.plants; else for (const o of sh.plants) c.drawImage(o.cv, o.x, o.y, o.w, o.h);
   c.restore();
+}
+
+// ---------- grit: dirt in the corners and washed-out night colours, painted once per level ----------
+function groundAO(c, at) { // the floor gets darker where it meets walls and furniture
+  const k = 5, v = document.createElement('canvas'); v.width = MW * k; v.height = MH * k; const q = v.getContext('2d'); q.fillStyle = '#04040a';
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if ('#TtH'.includes(at(x, y))) q.fillRect(x * k - (at(x, y) === '#' ? 1 : 0), y * k - (at(x, y) === '#' ? 1 : 0), k + (at(x, y) === '#' ? 2 : 0), k + (at(x, y) === '#' ? 2 : 0));
+  c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; for (const [a, b] of [[0, 0], [7, 4], [-7, 5], [0, 9], [5, -5], [-5, -5]]) { c.globalAlpha = .13; c.drawImage(v, a, b, MW * TILE, MH * TILE); } c.restore();
+}
+let GRIME = null; const grimeTex = () => GRIME || (GRIME = (() => { // stains and scuffs, one picture stretched over the whole place
+  const v = document.createElement('canvas'); v.width = 208; v.height = 144; const c = v.getContext('2d'), d = c.createImageData(208, 144);
+  for (let y = 0; y < 144; y++) for (let x = 0; x < 208; x++) { const n = vnoise(x, y, 26, 21) * .55 + vnoise(x, y, 9, 22) * .3 + vnoise(x, y, 3.2, 23) * .15, i = (y * 208 + x) * 4; d.data[i] = 6; d.data[i + 1] = 7; d.data[i + 2] = 12; d.data[i + 3] = clamp((n - .44) * 520, 0, 120); } c.putImageData(d, 0, 0); return v; })());
+function nightGrade(c, map, PAD) {
+  const X = -PAD * TILE, W = (MW + PAD * 2) * TILE, H = (MH + PAD * 2) * TILE; c.save();
+  c.globalCompositeOperation = 'saturation'; c.globalAlpha = OUTDOOR[map.theme] ? .42 : .36; c.fillStyle = '#808080'; c.fillRect(X, X, W, H);
+  c.globalCompositeOperation = 'multiply'; c.globalAlpha = 1; c.fillStyle = 'rgb(168,170,186)'; c.fillRect(X, X, W, H);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = .8; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(grimeTex(), 0, 0, MW * TILE, MH * TILE); c.restore();
 }
 
 // ---------- shadows of everyone who moves: the real body shape, laid down in the same direction as every other shadow ----------
@@ -82,15 +97,15 @@ function castPerson(c, x, y, v, s, step, wide, sack, alpha) {
   const L = Math.hypot(v.x, v.y) || 1, nx = -v.y / L, ny = v.x / L, f = nx < 0 ? -1 : 1; // lay the body down along the shadow direction
   c.save(); c.transform(nx * f * .85, ny * f * .85, -v.x, -v.y, x, y); c.scale(s, s); c.fillStyle = `rgba(13,14,56,${alpha})`;
   for (const g of [0, 1.3]) { c.beginPath(); // a crisp core and a slightly bigger soft edge
-    const w = 6 * wide + g; c.rect(-w * .8 + step * 2.4, -12, w * .62, 13); c.rect(w * .2 - step * 2.4, -12, w * .62, 13);
-    c.moveTo(w * 1.2, -18); c.ellipse(0, -18, w * 1.2, 10 + g, 0, 0, 7); c.moveTo(9 + g, -33); c.ellipse(0, -33, 9 + g, 9.5 + g, 0, 0, 7); if (sack) { c.moveTo(-3 + g, -16); c.arc(-10, -16, 7 + g, 0, 7); } c.fill(); }
+    const w = 5 * wide + g; c.rect(-w * .95 + step * 3, -29, w * .72, 30); c.rect(w * .23 - step * 3, -29, w * .72, 30);
+    c.moveTo(w * 1.45, -36); c.ellipse(0, -36, w * 1.45, 11.5 + g, 0, 0, 7); c.moveTo(4.6 + g, -51); c.ellipse(0, -51, 4.6 + g, 5.8 + g, 0, 0, 7); if (sack) { c.moveTo(-4 + g, -36); c.ellipse(-8, -36, 5 + g, 7 + g, 0, 0, 7); } c.fill(); }
   c.restore();
 }
 function drawCastShadows() {
   const c = ctx, on = (e, m = 60) => onScreen(e.x, e.y, m), p = G.p;
   const one = (e, s, wide, sack, a = 1) => { if (!on(e) || e.swim) return; castPerson(c, e.x, e.y, BODY_SUN, s, e.moving ? Math.sin((G.t + (e.ph || 0)) * 12) : 0, wide, sack, .17 * a * (e !== p && inShade(e.x, e.y) ? .2 : 1)); };
   const tiny = G.mode && G.mode.mut.tiny ? .62 : 1;
-  for (const k of G.kids) one(k, 1, .9, false);
+  for (const k of G.kids) one(k, .68, 1.05, false);
   for (const o of G.cops) if (!(o.enterDelay > 0)) one(o, 1.18 * tiny, o.trait === 'fat' || o.trait === 'fatty' ? 1.7 : o.trait === 'skinny' ? .7 : 1.05, false);
   for (const d of G.decoys) one(d, 1.12, 1, false, .8);
   for (const f of G.folk || []) one(f, 1.12, f.look.body === 'fat' ? 1.7 : 1, false);
@@ -102,7 +117,7 @@ function onScreen(x, y, m) { const [cx, cy, Z] = G.camInfo; return Math.abs(x - 
 // ---------- plants that sway in the wind ----------
 // Leaf clumps are painted once as little pictures, then a few of them are drawn per plant, each moving on its own beat.
 let LIVE = null; // while a level's floor is painted, plants go in this list instead of onto the floor
-const LEAF = { tree: ['#1f5f35', '#2f8040', '#419b48', '#5cb653', '#8ad565'], bush: ['#1a5a33', '#28793a', '#379344', '#4fae4e', '#7dcd62'], hedge: ['#235a2b', '#2f7437', '#3f8f42', '#54a54c', '#74bd5c'] };
+const LEAF = { tree: ['#10291c', '#1a3b26', '#264b2f', '#35603a', '#4f7c4c'], bush: ['#0f2619', '#183824', '#22492d', '#305c38', '#49754a'], hedge: ['#122a1b', '#1a3b25', '#254a2e', '#325c38', '#486f46'] };
 const SPR = new Map();
 function leafSprite(kind, r, seed, k, fruit) {
   const key = [kind, r, seed, k, fruit].join(); if (SPR.has(key)) return SPR.get(key);
@@ -111,11 +126,11 @@ function leafSprite(kind, r, seed, k, fruit) {
   for (let i = 0; i < n; i++) { const a = hsh(i, seed, 1) * 6.283, d = Math.sqrt(hsh(i, seed, 2)) * r * .94; L.push([Math.cos(a) * d, Math.sin(a) * d, a]); }
   const bumps = [...Array(9)].map((_, i) => [Math.cos(i * .698 + seed) * r * .74, Math.sin(i * .698 + seed) * r * .74, r * (.27 + hsh(i, seed, 4) * .1)]);
   const blob = g => { c.beginPath(); c.arc(0, 0, r * .8 + g, 0, 7); for (const [x, y, q] of bumps) { c.moveTo(x + q + g, y); c.arc(x, y, q + g, 0, 7); } };
-  blob(1.9); c.fillStyle = OL; c.fill(); blob(0); c.fillStyle = cols[0]; c.fill(); c.save(); blob(0); c.clip();
+  blob(.9); c.fillStyle = OL; c.fill(); blob(0); c.fillStyle = cols[0]; c.fill(); c.save(); blob(0); c.clip();
   L.sort((a, b) => (b[0] + b[1]) - (a[0] + a[1])); // light comes from the top left
   for (const [x, y, a] of L) { const l = clamp(.5 - (x + y) / (r * 2.3) + (hsh(x * 9 | 0, y * 9 | 0, seed) - .5) * .5, 0, .999); c.save(); c.translate(x, y); c.rotate(a + .6); c.fillStyle = cols[Math.floor(l * 5)]; c.beginPath(); c.moveTo(-2.9, 0); c.quadraticCurveTo(0, -2.1, 2.9, 0); c.quadraticCurveTo(0, 2.1, -2.9, 0); c.fill(); c.restore(); }
-  const g = c.createRadialGradient(-r * .4, -r * .5, 0, -r * .4, -r * .5, r * 1.7); g.addColorStop(0, 'rgba(255,255,170,.24)'); g.addColorStop(.45, 'rgba(255,255,170,0)'); g.addColorStop(1, 'rgba(10,12,60,.42)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
-  if (fruit) for (let i = 0; i < 4; i++) { const x = (hsh(i, seed, 6) - .5) * r * 1.3, y = (hsh(i, seed, 7) - .5) * r * 1.3; circ(c, x, y, fruit === 'apple' ? 2.5 : 1.8); fs(c, fruit === 'apple' ? '#e53935' : ['#ff6f9c', '#ffd1e0'][i % 2], OL, .8); circ(c, x - .7, y - .8, .7); c.fillStyle = '#fff'; c.fill(); }
+  const g = c.createRadialGradient(-r * .4, -r * .5, 0, -r * .4, -r * .5, r * 1.7); g.addColorStop(0, 'rgba(190,215,255,.2)'); g.addColorStop(.45, 'rgba(190,215,255,0)'); g.addColorStop(1, 'rgba(10,12,60,.42)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
+  if (fruit) for (let i = 0; i < 4; i++) { const x = (hsh(i, seed, 6) - .5) * r * 1.3, y = (hsh(i, seed, 7) - .5) * r * 1.3; circ(c, x, y, fruit === 'apple' ? 2.5 : 1.8); fs(c, fruit === 'apple' ? '#6e2226' : ['#7a5563', '#8d8088'][i % 2], OL, .8); }
   const o = { cv, R }; SPR.set(key, o); return o;
 }
 function hedgeSprite(v, k) { // two tufts in one picture, because a hedge has a lot of tiles
