@@ -877,16 +877,15 @@ function render() {
   if (p.crawl && p.crawl.phase === 'in' && G.over !== 'win') ents.push({ y: p.y, f: () => drawClimb(p, t) });
   const EI = G.intro && G.intro.mode === 'enter' ? G.intro : null;
   if (EI && EI.kind !== 'van') ents.push({ y: EI.at[1], f: () => drawEmerge(EI, t) });
-  if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look; swimDraw(p, () => drawPerson(ctx, up ? posed(lk, 'cheer') : lk, p.x, p.y - hop(p), up ? 0 : t, up ? Math.PI / 2 : p.face, p.disg ? 1.08 : 1.12, p.moving && !up)); ctx.restore(); } });
+  if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look, big = G.ms && G.ms.carry && !up; swimDraw(p, () => { if (big) modeLoad(true); drawPerson(ctx, up ? posed(lk, 'cheer') : big ? posed(lk, 'holding') : lk, p.x, p.y - hop(p), up ? 0 : t, up ? Math.PI / 2 : p.face, p.disg ? 1.08 : 1.12, p.moving && !up); if (big) modeLoad(false); }); ctx.restore(); } });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
-  if (G.mode) modeWorld();
   FX.frame(); // night falls over the world, under speech bubbles / UI text
   drawFloaters(t); vaultOver(t);
   if (G.mode) modeDark();
   { const placed = []; for (const c of (G.alertT > 0 ? [] : G.cops).filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; ctx.font = '800 12px Rubik'; const w = Math.min(190, ctx.measureText(c.say.txt).width + 18); for (let k = 0; k < 6; k++) { const y = c.y - 104 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 104 - dy, w }); drawSay(c, dy); } }
   // hidden meter
   if (p.hidden) drawRustle(p.hidden);
-  drawShadeEye();
+  drawShadeEye(); drawClimbTag(p);
   if (G.swap) { const k = Math.min(1, G.swap.t / 5); ctx.save(); ctx.fillStyle = '#000c'; circ(ctx, p.x, p.y - 84, 15); ctx.fill(); ctx.strokeStyle = '#c58bff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(p.x, p.y - 84, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.font = '16px Anton'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText('getting changed...', p.x, p.y - 106); ctx.fillStyle = '#fff'; ctx.fillText('getting changed...', p.x, p.y - 106); ctx.restore(); }
   for (const c of G.cops) if (c.gum) drawGumTag(c);
   const talk = G.kids.filter(k => k.say || k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); for (const k of talk.slice(1)) if (k.tattle) { ctx.save(); circ(ctx, k.x, k.y - 56, 7); fs(ctx, '#ff9800', '#000', 2); ctx.fillStyle = '#000'; ctx.font = '800 11px Rubik'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', k.x, k.y - 55.5); ctx.restore(); }
@@ -1242,14 +1241,12 @@ function drawClimb(p, t) {
   ctx.translate(x + wob * .5, y + easeInOut(sink) * 86); ctx.translate(-x, -y);
   drawPerson(ctx, posed(look, sink > 0 ? 'holding' : 'sneak'), x, y, t, sink > 0 ? Math.PI / 2 : p.face, p.disg ? 1.08 : 1.12, false);
   ctx.restore();
-  ctx.fillStyle = '#000b'; circ(ctx, x, y - 84, 14); ctx.fill(); ctx.strokeStyle = C.seen ? '#ff5050' : '#9fd0ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 84, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
-  if (C.seen) { // Persona-style slab: black, red offset shadow, white text
-    ctx.save(); ctx.translate(x, y - 89); ctx.rotate(-.07); ctx.font = '16px Anton'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText('SPOTTED!').width + 18;
-    const slab = () => { ctx.beginPath(); ctx.moveTo(-w / 2, -10); ctx.lineTo(w / 2 + 2, -12); ctx.lineTo(w / 2 - 2, 11); ctx.lineTo(-w / 2 - 1, 9); ctx.closePath(); };
-    ctx.save(); ctx.translate(4, 3); slab(); ctx.fillStyle = '#e3001b'; ctx.fill(); ctx.restore(); slab(); ctx.fillStyle = '#0b0b14'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.fillText('SPOTTED!', 0, 1); ctx.restore();
-  } else { ctx.font = '15px Anton'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText('climbing in...', x, y - 84); ctx.fillStyle = '#fff'; ctx.fillText('climbing in...', x, y - 84); }
   ctx.restore();
+}
+
+function drawClimbTag(p) { // a small dark plate with the progress under it, drawn over the night
+  const C = p.crawl; if (!C || C.phase !== 'in' || G.over) return; const c = ctx, k = Math.min(1, C.t / VENT_CLIMB), [x, y] = C.from, txt = C.seen ? 'SPOTTED' : k < .35 ? 'OPENING VENT' : 'CLIMBING IN', col = C.seen ? '#d8323c' : '#cfd6df'; c.save(); c.font = '700 12px Oswald'; const w = Math.max(64, c.measureText(txt).width + 18);
+  c.translate(x, y - 92); c.fillStyle = 'rgba(8,10,16,.9)'; c.beginPath(); c.moveTo(-w / 2 + 3, -10); c.lineTo(w / 2 + 3, -10); c.lineTo(w / 2 - 3, 11); c.lineTo(-w / 2 - 3, 11); c.closePath(); c.fill(); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 0, -.5); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(-w / 2 + 5, 7, w - 10, 2); c.fillStyle = col; c.fillRect(-w / 2 + 5, 7, (w - 10) * k, 2); c.restore();
 }
 
 // ===== ENTRY ANIMATIONS (only when LEVEL INTRO is set to NONE) =====
