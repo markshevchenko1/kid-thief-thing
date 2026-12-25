@@ -1,48 +1,48 @@
 // ===== GAME MODES + DAILY JOBS =====
-// Modes pay no candy (only bragging rights). Daily jobs are the one place in this section that pays candy.
+// Modes pay nothing, only a record. Daily jobs are the one place in this section that pays.
 let MODE_ON = null; // { id, mi, diff, mut, obj, round, task } while a mode run is active
 const MODES = [
-  { id: 'rush', name: 'SUGAR RUSH', tag: 'Endless heists. How far can you go?', col: '#ff4f8b', map: 0, pick: false,
-    what: 'Heist after heist with no break. Every round brings more cops, and the lights get darker. Get caught once and the run is over.',
-    how: ['Grab all the candy and escape, just like a normal heist.', 'Escaping sends you straight into the next round.', 'Rounds 1 and 2 are easy warm-ups on the first two places.', 'Your best number of rounds is saved.'] },
-  { id: 'ghost', name: 'GHOST RUN', tag: 'Get seen once and you fail.', col: '#9fd0ff', map: 5,
-    what: 'Pure stealth. The moment any cop or guard starts chasing you, the run fails.',
-    how: ['Watch the vision cones and stay out of them.', 'Hide, crawl through vents and swap outfits to stay unseen.', 'Kids who tattle send cops after you, so snatch where no kid can see.', 'Earn stars for escaping, no tattles and being quick.'] },
-  { id: 'lights', name: 'LIGHTS OUT', tag: 'The power is cut. Bring a torch.', col: '#ffd21f', map: 9,
-    what: 'The whole place is pitch dark. You only see what your torch lights up, plus the beams of the cops\' flashlights.',
-    how: ['Candy glows pink in the dark, so follow the glow.', 'A flashlight beam means a cop is looking that way.', 'Tap the mini-map if you get lost.', 'Escape fast to set a best time.'] },
-  { id: 'speed', name: 'SPEED HEIST', tag: '60 seconds. Every candy adds 5.', col: '#7dff8a', map: 3,
-    what: 'A race against the clock. You start with 60 seconds and every candy you grab adds 5 more. If the clock hits zero, you lose.',
-    how: ['Move fast and grab candy to keep the clock going.', 'The clock keeps running while you hide.', 'Reach the van before the time runs out.', 'The most time left over is your best score.'] },
-  { id: 'hot', name: 'HOT POTATO', tag: 'One GIANT candy. Get it out.', col: '#ff9f43', map: 4,
-    what: 'There is only one candy on the map, but it is huge. Carrying it slows you down, and it is too big to fit in hiding spots.',
-    how: ['Find the kid with the giant candy and snatch it.', 'While you carry it you are slower and you can\'t hide.', 'Use vents and outfit swaps to sneak it to the van.', 'The other kids have no candy, but they can still tattle.'] },
-  { id: 'daily', name: 'DAILY JOB', tag: 'Three new jobs every day. Pays candy!', col: '#ffd21f', map: 1, daily: true,
-    what: 'Three new jobs every day, on places you have already unlocked. Each job adds a rule that makes it harder, and some give you a helper bonus.',
-    how: ['New jobs arrive every night at midnight.', 'Beat a job once to earn its candy. Beat all three for a bonus.', 'Break the job\'s rule and the job fails.', 'This is the only game mode that pays candy.'] },
-  { id: 'mutator', name: 'MUTATOR MIX', tag: 'Pick silly rules. Make your own chaos.', col: '#b388ff', map: 10,
-    what: 'Build your own heist by switching on silly rules, like tiny cops, every kid tattling, no hiding spots or double speed.',
-    how: ['Tap the rules you want before you start. Pick at least one.', 'Red rules make it harder, green rules make it easier.', 'Mix them any way you like.', 'Your best is the most red rules you beat at once.'] },
-  { id: 'duel', name: 'DETECTIVE DUEL', tag: 'Gumdrop hunts you from the start.', col: '#ff6fae', map: 7,
-    what: 'Detective Gumdrop is on the map from the first second, and he is hunting only you. He also remembers your favourite hiding spots.',
-    how: ['Gumdrop gets hunches and goes to check where you might be.', 'Hide in the same spot 3 times and he learns it. If he finds you there, you\'re caught.', 'Switch up your hiding spots to stay ahead of him.', 'Beat him to the van to win the duel.'] },
+  { id: 'rush', name: 'NO BREAKS', tag: 'Job after job. See how far you get.', col: '#c2606e', map: 0, pick: false,
+    what: 'One job leads straight into the next. Each round there are more police and less light. One arrest ends the run.',
+    how: ['Take every candy and get out, the same as any job.', 'The van drives you straight to the next place.', 'Rounds 1 and 2 are easy, on the first two places.', 'Your longest run is saved.'] },
+  { id: 'ghost', name: 'GHOST RUN', tag: 'If anybody chases you, it is over.', col: '#8fb0cc', map: 5,
+    what: 'Nobody knows you were there. The moment a guard or an officer starts to chase you, the run fails.',
+    how: ['Read the torch beams and stay out of them.', 'Hide, use the vents and change outfits.', 'A kid who tattles brings police, so work where no kid is looking.', 'Up to three stars: out, no witnesses, and quick.'] },
+  { id: 'lights', name: 'LIGHTS OUT', tag: 'The power is cut. You have a torch.', col: '#d9b45a', map: 9,
+    what: 'The whole place is dark. You see what your torch reaches, and you see their torches coming.',
+    how: ['Candy still catches the light. Look for a faint glow.', 'A beam means somebody is looking that way.', 'Tap the mini-map if you lose your way.', 'Your fastest time is saved.'] },
+  { id: 'speed', name: 'SPEED HEIST', tag: 'Sixty seconds. Every candy buys five more.', col: '#7fb693', map: 3,
+    what: 'You have sixty seconds. Every candy you take adds five. At zero it is over.',
+    how: ['Keep moving. Every candy keeps the clock alive.', 'The clock does not stop while you hide.', 'Be in the van before it reaches zero.', 'The most time left is your record.'] },
+  { id: 'hot', name: 'HEAVY LOAD', tag: 'One piece. Far too big to hide.', col: '#c98a4f', map: 4,
+    what: 'There is one candy here worth taking, and it is enormous. It slows you down and it does not fit in any hiding spot.',
+    how: ['Find the kid who has it and take it.', 'While you carry it you are slower and you cannot hide.', 'Vents and outfits still work. Use them.', 'The other kids carry nothing, but they still talk.'] },
+  { id: 'daily', name: 'DAILY JOB', tag: 'Three contracts a day. These pay.', col: '#d9b45a', map: 1, daily: true,
+    what: 'Three contracts a day, on places you have already opened. Each one has a rule, and some come with help.',
+    how: ['New contracts come in at midnight.', 'Each one pays once. Finish all three for a bonus.', 'Break the rule and the job fails.', 'This is the only mode that pays.'] },
+  { id: 'mutator', name: 'CUSTOM JOB', tag: 'Set your own terms.', col: '#9a8fc0', map: 10,
+    what: 'Decide how the job goes: smaller police, no hiding spots, every kid talking, everything faster.',
+    how: ['Pick at least one rule before you start.', 'Red rules make it harder, green rules make it easier.', 'Combine them any way you like.', 'Your record is the most red rules beaten at once.'] },
+  { id: 'duel', name: 'THE DETECTIVE', tag: 'Gumdrop is already inside.', col: '#b98a98', map: 7,
+    what: 'Detective Gumdrop is there from the first second and he is only looking for you. He remembers where you like to hide.',
+    how: ['He plays hunches and checks where you might be.', 'Hide in one spot three times and he learns it. If he finds you there, it is over.', 'Change your habits.', 'Reach the van before he reaches you.'] },
 ];
 const MODE_BY = Object.fromEntries(MODES.map(m => [m.id, m]));
 const MUTS = [
-  { id: 'tiny', name: 'TINY COPS', d: 'Cops are tiny. They see less and run slower.', easy: true },
-  { id: 'sleepy', name: 'SLEEPY GUARDS', d: 'Everyone takes longer to notice you.', easy: true },
-  { id: 'tattle', name: 'TATTLE TOWN', d: 'Every kid on the map tattles on every snatch.' },
-  { id: 'nohide', name: 'NO HIDING', d: 'All hiding spots are locked.' },
-  { id: 'turbo', name: 'DOUBLE SPEED', d: 'Everything moves 1.5x faster.' },
-  { id: 'swarm', name: 'COP SWARM', d: 'Two extra cops join the chase.' },
-  { id: 'dark', name: 'BLACKOUT', d: 'Lights out. Torch only.' },
+  { id: 'tiny', name: 'TINY COPS', d: 'Half the size. They see less and run slower.', easy: true },
+  { id: 'sleepy', name: 'END OF SHIFT', d: 'Everyone is tired and slow to notice you.', easy: true },
+  { id: 'tattle', name: 'EVERYBODY TALKS', d: 'Every kid tattles, every time.' },
+  { id: 'nohide', name: 'NO HIDING', d: 'Every hiding spot is locked.' },
+  { id: 'turbo', name: 'DOUBLE SPEED', d: 'Everything runs half again as fast.' },
+  { id: 'swarm', name: 'FULL PATROL', d: 'Two more officers on call.' },
+  { id: 'dark', name: 'BLACKOUT', d: 'No power. Torch only.' },
 ];
 const MUT_BY = Object.fromEntries(MUTS.map(m => [m.id, m]));
 const DAILY_RULES = {
   vent: { obj: 'vent' }, manhole: { obj: 'manhole' }, noTattle: { obj: 'noTattle' }, noHide: { obj: 'noHide' },
   unseen: { obj: 'unseen' }, disguise: { obj: 'disguise' }, fast: { obj: 'fast' },
-  dark: { mut: 'dark', txt: 'Lights out: you only have a torch.' }, swarm: { mut: 'swarm', txt: 'Cop swarm: two extra cops.' },
-  tattle: { mut: 'tattle', txt: 'Tattle town: every kid tattles.' }, turbo: { mut: 'turbo', txt: 'Double speed: everything is faster.' },
+  dark: { mut: 'dark', txt: 'No power. You only have a torch.' }, swarm: { mut: 'swarm', txt: 'Full patrol. Two more officers.' },
+  tattle: { mut: 'tattle', txt: 'Everybody talks. Every kid tattles.' }, turbo: { mut: 'turbo', txt: 'Everything runs at double speed.' },
 };
 const ruleTxt = k => { const r = DAILY_RULES[k]; return r.obj ? OBJ[r.obj].txt : r.txt; };
 const DAILY_ALL = 250;
@@ -78,9 +78,9 @@ function dailyToday() {
 function dailyLeft() { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), s = Math.max(0, (m - n) / 1000); return `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m`; }
 
 // ----- the Game Modes screen -----
-function modeThumb(m) {
+function modeThumb(m) { // a small photo of a map, graded down like a night surveillance print
   UI.thumbs = UI.thumbs || {};
-  return UI.thumbs[m.id] || (UI.thumbs[m.id] = (() => { const r = drawMapCanvas(m, .55), t = document.createElement('canvas'); t.width = MW * TILE * .55; t.height = MH * TILE * .55; t.getContext('2d').drawImage(r.cv, -r.pad * TILE * .55, -r.pad * TILE * .55); return t.toDataURL('image/jpeg', .82); })());
+  return UI.thumbs[m.id] || (UI.thumbs[m.id] = (() => { const r = drawMapCanvas(m, .55), t = document.createElement('canvas'), w = t.width = MW * TILE * .55, h = t.height = MH * TILE * .55, c = t.getContext('2d'); c.drawImage(r.cv, -r.pad * TILE * .55, -r.pad * TILE * .55); c.fillStyle = 'rgba(12,20,38,.3)'; c.fillRect(0, 0, w, h); const g = c.createRadialGradient(w * .45, h * .4, h * .2, w / 2, h / 2, w * .62); g.addColorStop(0, 'rgba(255,226,170,.1)'); g.addColorStop(1, 'rgba(4,7,14,.62)'); c.fillStyle = g; c.fillRect(0, 0, w, h); return t.toDataURL('image/jpeg', .82); })());
 }
 function modeBest(id) {
   const b = modeSave().best;
@@ -97,10 +97,10 @@ function renderModes() {
   const D = dailyToday(), list = $('mdList'), done = D.done.filter(Boolean).length;
   const iBtn = id => `<button class="mdi" data-info="${id}" aria-label="How to play">i</button>`;
   let h = `<div class="mdDaily">
-    <div class="mdTop">${iBtn('daily')}<div><h3>DAILY JOB</h3><span>${done}/3 done · new jobs in ${dailyLeft()}</span></div><b class="mdAll ${D.all ? 'ok' : ''}">${D.all ? 'ALL 3 BONUS PAID' : `BEAT ALL 3: +${DAILY_ALL}`}</b></div>
+    <div class="mdTop">${iBtn('daily')}<div><h3>DAILY JOB</h3><span>${done}/3 done · new jobs in ${dailyLeft()}</span></div><b class="mdAll ${D.all ? 'ok' : ''}">${D.all ? 'BONUS PAID' : `ALL 3: +${money(DAILY_ALL)}`}</b></div>
     <div class="mdTasks">${D.tasks.map((t, i) => { const m = MAPS[t.mi], ok = D.done[i];
       return `<div class="mdTask ${ok ? 'ok' : ''}"><img src="${modeThumb(m)}" alt=""><div class="tx"><b>${m.name} · ${DIFFS[t.d]}</b><em>${ruleTxt(t.rule)}</em>${t.bonus ? `<small>Bonus: ${MUT_BY[t.bonus].name.toLowerCase()}</small>` : ''}</div>
-      <div class="go"><span class="rw"><img src="${ICON}" alt="">${t.reward}</span>${ok ? '<s>DONE</s>' : `<button class="btn yel" data-task="${i}">PLAY</button>`}</div></div>`; }).join('')}</div></div>`;
+      <div class="go"><span class="rw">${money(t.reward)}</span>${ok ? '<s>DONE</s>' : `<button class="btn yel" data-task="${i}">PLAY</button>`}</div></div>`; }).join('')}</div></div>`;
   h += MODES.filter(m => !m.daily).map(m => `<div class="mcd" style="--c:${m.col}"><div class="mdTop">${iBtn(m.id)}<h3>${m.name}</h3></div>
     <button class="mcb" data-m="${m.id}"><div class="ph"><img src="${modeThumb(MAPS[m.map])}" alt=""></div><p>${m.tag}</p><span class="best">${modeBest(m.id)}</span></button></div>`).join('');
   list.innerHTML = h;
@@ -113,8 +113,8 @@ function renderModes() {
 function showExplain(id, then) {
   const m = MODE_BY[id], E = $('mxp');
   E.style.setProperty('--c', m.col);
-  E.innerHTML = `<div class="xp"><small>${then ? 'FIRST TIME? READ THIS' : 'HOW TO PLAY'}</small><h2>${m.name}</h2><p class="what">${m.what}</p><h4>HOW TO PLAY</h4><ol>${m.how.map(x => `<li>${x}</li>`).join('')}</ol>
-    <p class="pay">${m.daily ? 'Rewards: candy for every job you beat.' : 'No candy in this mode. Play for your best score.'}</p><b class="tap">TAP TO ${then ? 'START' : 'CLOSE'}</b></div>`;
+  E.innerHTML = `<div class="xp"><small>${then ? 'BEFORE YOU START' : 'HOW IT WORKS'}</small><h2>${m.name}</h2><p class="what">${m.what}</p><h4>THE RULES</h4><ol>${m.how.map(x => `<li>${x}</li>`).join('')}</ol>
+    <p class="pay">${m.daily ? 'Pays cash for every job you finish.' : 'No pay in this mode. Only your record.'}</p><b class="tap">TAP TO ${then ? 'START' : 'CLOSE'}</b></div>`;
   E.classList.add('on'); E.classList.remove('ready');
   const t0 = performance.now();
   setTimeout(() => E.classList.add('ready'), 900);
@@ -256,16 +256,16 @@ function modeTick(el) {
   const M = G.mode, S = G.ms || {}, def = MODE_BY[M.id];
   let small = def.name, txt = '';
   switch (M.id) {
-    case 'rush': small += ` · ROUND ${M.round + 1}`; txt = `Escape to start round ${M.round + 2}.${modeSave().best.rush ? ` Best: ${modeSave().best.rush}` : ''}`; break;
-    case 'ghost': txt = 'Don\'t get chased. One chase and you fail.'; break;
-    case 'lights': txt = 'Follow the pink glow to find the candy.'; break;
-    case 'speed': { const s = Math.max(0, Math.ceil(S.clock || 0)); txt = `Grab candy for +5s <b class="tm${s <= 10 ? ' low' : ''}">${fmtT(s)}</b>`; break; }
-    case 'hot': txt = S.carry ? 'Carrying the giant candy: slow, no hiding. Get to the van!' : 'Snatch the GIANT candy.'; break;
+    case 'rush': small += ` · ROUND ${M.round + 1}`; txt = `Get out to reach round ${M.round + 2}.${modeSave().best.rush ? ` Best: ${modeSave().best.rush}` : ''}`; break;
+    case 'ghost': txt = 'Do not get chased. Not once.'; break;
+    case 'lights': txt = 'Candy still catches the light. Follow the glow.'; break;
+    case 'speed': { const s = Math.max(0, Math.ceil(S.clock || 0)); txt = `Every candy adds 5s <b class="tm${s <= 10 ? ' low' : ''}">${fmtT(s)}</b>`; break; }
+    case 'hot': txt = S.carry ? 'You have it. Slow, and nowhere to hide. Reach the van.' : 'Find the big one and take it.'; break;
     case 'duel': { const n = Object.values(duelMem()).filter(v => v >= 3).length; txt = `Gumdrop knows ${n} of your hiding spot${n === 1 ? '' : 's'} here.`; break; }
     case 'mutator': txt = Object.keys(M.mut).map(u => MUT_BY[u].name).join(' · '); break;
     case 'daily': { small = `DAILY JOB ${M.task + 1}/3`; txt = ruleTxt(M.rule); const o = M.obj && OBJ[M.obj];
       if (o && o.timer) { const left = Math.max(0, Math.ceil(o.timer - G.t)); txt += ` <b class="tm${left <= 30 ? ' low' : ''}">${fmtT(left)}</b>`; }
-      if (o && o.done && o.done(G)) small = 'JOB RULE DONE ✓ NOW ESCAPE!';
+      if (o && o.done && o.done(G)) small = 'RULE MET. NOW GET OUT.';
       const b = SAVE.daily.tasks[M.task].bonus; if (b) txt += ` <i>Bonus: ${MUT_BY[b].name.toLowerCase()}</i>`; break; }
   }
   const key = small + txt; if (el.dataset.k === key) return; el.dataset.k = key;
