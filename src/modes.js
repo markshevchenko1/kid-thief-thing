@@ -201,37 +201,39 @@ function modeSteal(k) {
   if (M.id === 'hot' && k.giant) { S.carry = true; HUD.banner('TOO BIG TO HIDE WITH', 2.4); }
 }
 function modeLose(why) { if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why; G.cause = 'mode'; SFX.busted(); G.shake = .4; HUD.banner('FAILED', 3); }
-// giant candy over your head while you carry it
-function modeWorld() {
-  if (!G.ms || !G.ms.carry || G.over === 'win') return; const p = G.p, t = G.t;
-  if (p.hidden || (p.crawl && p.crawl.phase === 'tunnel')) return;
-  drawCandy(ctx, 'wrap', p.x, p.y - 46 - Math.abs(Math.sin(t * 6)) * 3, 38, Math.sin(t * 3) * .15);
+// the big one, held in both arms: drawn with the thief (behind them when they face away)
+function modeLoad(behind) {
+  const p = G.p, f = Math.cos(p.face), away = Math.sin(p.face) < -.5; if (behind !== away) return;
+  drawCandy(ctx, 'wrap', p.x + f * 11, p.y - 37 - (p.moving ? Math.abs(Math.sin(G.t * 9)) * 1.4 : 0) - (away ? 3 : 0), 38, .55 + f * .15);
 }
-// darkness: a quarter-size overlay with holes for your torch, glowing candy and flashlight beams
+// darkness: a quarter-size overlay with holes for your torch, candy that catches the light, and their beams
 const DARK = { cv: null };
 function modeDark() {
   const a = modeDarkness(); if (a <= 0 || !G.camInfo) return;
   const W = VW, H = VH, s = .25, w = Math.max(8, Math.ceil(W * s)), h = Math.max(8, Math.ceil(H * s));
   const cv = DARK.cv || (DARK.cv = document.createElement('canvas')); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h);
-  c.fillStyle = `rgba(2,3,14,${a})`; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out';
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, w, h);
+  c.fillStyle = `rgba(3,5,12,${a})`; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out';
   const [cx, cy, Z] = G.camInfo; c.setTransform(Z * s, 0, 0, Z * s, (W / 2 - cx * Z) * s, (H / 2 - cy * Z) * s);
-  const hole = (x, y, r, k, poly) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(.55, `rgba(0,0,0,${k * .75})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); if (poly) { c.moveTo(poly[0][0], poly[0][1]); for (let i = 1; i < poly.length; i++) c.lineTo(poly[i][0], poly[i][1]); c.closePath(); } else c.arc(x, y, r, 0, 7); c.fill(); };
-  const p = G.p; hole(p.x, p.y - 6, p.hidden ? 70 : 135, 1);
-  for (const k of G.kids) if (!k.stolen && !k.noCandy) hole(k.x, k.y - 12, k.giant ? 70 : 44, .9);
+  const hole = (x, y, r, k, poly) => { if (poly) { c.save(); c.beginPath(); c.moveTo(poly[0][0], poly[0][1]); for (let i = 1; i < poly.length; i++) c.lineTo(poly[i][0], poly[i][1]); c.closePath(); c.clip(); } c.globalAlpha = k; c.drawImage(darkHole(), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; if (poly) c.restore(); };
+  const p = G.p; hole(p.x, p.y - 22, p.hidden ? 78 : 145, 1); // centred on the body: people are tall now
+  for (const k of G.kids) if (!k.stolen && !k.noCandy) hole(k.x, k.y - 20, k.giant ? 74 : 48, .9);
   for (const cop of G.cops) {
     if (cop.enterDelay > 0) continue;
-    hole(cop.x, cop.y, 34, .8);
+    hole(cop.x, cop.y - 26, 50, .8);
     if (cop.stun > 0 || cop.blind > 0) continue;
     const R = G.cop.viewR * G.mods.stealth * (G.blackT > 0 ? .4 : 1), L = cop.dkC;
     if (!L || Math.abs(L.x - cop.x) > 5 || Math.abs(L.y - cop.y) > 5 || Math.abs(L.f - cop.face) > .1 || L.R !== R) cop.dkC = { x: cop.x, y: cop.y, f: cop.face, R, poly: lightPoly(cop.x, cop.y - 4, R, cop.face, G.cop.viewA, 10) };
     hole(cop.x, cop.y, R, .85, cop.dkC.poly);
   }
-  if (G.dog && !(G.dog.wait > 0)) hole(G.dog.x, G.dog.y - 8, 34, .8);
+  if (G.dog && !(G.dog.wait > 0)) hole(G.dog.x, G.dog.y - 8, 36, .8);
   if (G.vanT >= 0 && G.vanArr > 0) hole(G.van.x, G.van.y, 110, .9);
   if (G.exit2 && G.vanT >= 0) hole(G.exit2.x, G.exit2.y, 70, .9);
   for (const v of G.vents) for (const e of [v.a, v.b]) if (dist(p.x, p.y, e[0], e[1]) < 220) hole(e[0], e[1], 28, .6);
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, 0, 0, W, H); ctx.restore();
+}
+function darkHole() { // one soft hole, painted once and stamped for every light
+  if (DARK.hole) return DARK.hole; const v = DARK.hole = document.createElement('canvas'); v.width = v.height = 128; const c = v.getContext('2d'), g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#000'); g.addColorStop(.55, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); return v;
 }
 // ----- Detective Duel: hunches + learning your favourite hiding spots -----
 function duelMem() { const S = modeSave(), id = G.map.id; return S.duel[id] || (S.duel[id] = {}); }
@@ -275,32 +277,32 @@ function modeTick(el) {
 // ----- end of a run -----
 function modeEnd(o) {
   const M = G.mode, def = MODE_BY[M.id], S = modeSave(), B = S.best, win = o === 'win', why = G.why, look = G.ch.look;
-  const secs = Math.max(0, G.t - 3), rows = []; let ok = win, title = win ? 'YOU DID IT!' : 'FAILED!', pay = 0;
+  const secs = Math.max(0, G.t - 3), rows = []; let ok = win, title = win ? 'CLEAN EXIT' : 'IT ENDS HERE', pay = 0;
   if (M.id === 'rush') {
     if (win) { M.round++; B.rush = Math.max(B.rush || 0, M.round); persist(); return rushNext(look); }
-    title = 'RUSH OVER!'; rows.push(['Rounds cleared', M.round], ['Best', B.rush || 0]);
+    rows.push(['Rounds cleared', M.round], ['Record', B.rush || 0]);
   } else if (M.id === 'daily') {
     const D = SAVE.daily, t = D.tasks[M.task], o2 = M.obj && OBJ[M.obj], ruleOk = !o2 || o2.ok(G);
-    ok = win && ruleOk && D.date === dayKey(); title = ok ? 'JOB DONE!' : 'JOB FAILED!';
-    rows.push(['Rule', ruleTxt(M.rule)], ['Result', ok ? 'DONE' : win && !ruleOk ? 'Escaped, but broke the rule' : why || 'Caught']);
-    if (ok && !D.done[M.task]) { D.done[M.task] = true; pay += t.reward; rows.push(['Job reward', '+' + t.reward]);
-      if (!D.all && D.done.every(Boolean)) { D.all = true; pay += DAILY_ALL; rows.push(['All 3 jobs bonus', '+' + DAILY_ALL]); } }
-    else if (ok) rows.push(['Reward', 'already collected']);
-    if (win && !ok && D.date !== dayKey()) rows.push(['Note', 'A new day started, so this job expired']);
+    ok = win && ruleOk && D.date === dayKey(); title = ok ? 'JOB DONE' : 'JOB FAILED';
+    rows.push(['Rule', ruleTxt(M.rule)], ['Result', ok ? 'Done' : win && !ruleOk ? 'Got out, but broke the rule' : why || 'Arrested']);
+    if (ok && !D.done[M.task]) { D.done[M.task] = true; pay += t.reward; rows.push(['Job pay', '+' + money(t.reward)]);
+      if (!D.all && D.done.every(Boolean)) { D.all = true; pay += DAILY_ALL; rows.push(['All 3 jobs', '+' + money(DAILY_ALL)]); } }
+    else if (ok) rows.push(['Job pay', 'Already collected']);
+    if (win && !ok && D.date !== dayKey()) rows.push(['Note', 'Past midnight. The offer expired.']);
   } else if (win) {
     rows.push(['Time', fmtT(secs)]);
-    if (M.id === 'speed') { const left = G.ms.clock; rows.push(['Time left', left.toFixed(1) + 's']); if (B.speed == null || left > B.speed) { B.speed = left; rows.push(['', 'NEW BEST!']); } }
-    else if (M.id === 'mutator') { const red = Object.keys(M.mut).filter(u => !MUT_BY[u].easy).length; rows.push(['Red rules beaten', red]); if (B.mutator == null || red > B.mutator) { B.mutator = red; rows.push(['', 'NEW BEST!']); } }
+    if (M.id === 'speed') { const left = G.ms.clock; rows.push(['Time left', left.toFixed(1) + 's']); if (B.speed == null || left > B.speed) { B.speed = left; rows.push(['', 'NEW RECORD']); } }
+    else if (M.id === 'mutator') { const red = Object.keys(M.mut).filter(u => !MUT_BY[u].easy).length; rows.push(['Red rules beaten', red]); if (B.mutator == null || red > B.mutator) { B.mutator = red; rows.push(['', 'NEW RECORD']); } }
     else if (M.id === 'duel') { B.duel = (B.duel || 0) + 1; rows.push(['Duels won', B.duel]); }
-    else if (M.id === 'ghost') { const st = 1 + (G.stat.tattled === 0 ? 1 : 0) + (secs <= 150 ? 1 : 0); rows.push(['Stars', '★'.repeat(st) + '☆'.repeat(3 - st)]); if (B.ghost == null || st > (B.ghostS || 0) || (st === B.ghostS && secs < B.ghost)) { B.ghost = secs; B.ghostS = st; rows.push(['', 'NEW BEST!']); } }
-    else if (B[M.id] == null || secs < B[M.id]) { B[M.id] = secs; rows.push(['', 'NEW BEST!']); }
-  } else rows.push(['What happened', why || 'Caught']);
+    else if (M.id === 'ghost') { const st = 1 + (G.stat.tattled === 0 ? 1 : 0) + (secs <= 150 ? 1 : 0); rows.push(['Stars', '★'.repeat(st) + '☆'.repeat(3 - st)]); if (B.ghost == null || st > (B.ghostS || 0) || (st === B.ghostS && secs < B.ghost)) { B.ghost = secs; B.ghostS = st; rows.push(['', 'NEW RECORD']); } }
+    else if (B[M.id] == null || secs < B[M.id]) { B[M.id] = secs; rows.push(['', 'NEW RECORD']); }
+  } else rows.push(['Report', why || 'Arrested']);
   if (pay) SAVE.candy += pay;
   persist();
   const again = { ...M, round: 0 };
-  Scenes.run((c, W, H, t) => modeScene(c, W, H, t, ok, title, look, def.col),
-    `<div id="res"><div><span>${def.name}</span><span>${MAPS[M.mi].name}</span></div>${rows.map(([a, b]) => a ? `<div><span>${a}</span><span>${b}</span></div>` : `<div class="new">${b}</div>`).join('')}${pay ? `<div class="tot"><img src="${ICON}" alt=""><span data-n="${pay}">+${pay}</span></div>` : M.id === 'daily' ? '' : '<div><span>Candy</span><span>none in game modes</span></div>'}</div>
-    <div class="btns"><button class="btn yel" id="sAgain">${ICO.retry}${M.id === 'daily' && ok ? 'PLAY AGAIN' : 'TRY AGAIN'}</button><button class="btn" id="sModes">${ICO.map}MODES</button><button class="btn red" id="sMenu">${ICO.home}MENU</button></div>`, 1);
+  Scenes.run(modeScene(ok ? 'count' : 'stopped', title, look),
+    report(def.name, MAPS[M.mi].name.toUpperCase(), rows.map(([a, b]) => a ? [a, b] : [b, null, 'new']).concat(pay || M.id === 'daily' ? [] : [['Pay', 'None']]), pay ? `<div class="tot"><span data-n="${pay}">+${money(pay)}</span></div>` : '') + `
+    <div class="btns"><button class="btn yel" id="sAgain">${ICO.retry}${ok ? 'PLAY AGAIN' : 'TRY AGAIN'}</button><button class="btn" id="sModes">${ICO.map}MODES</button><button class="btn red" id="sMenu">${ICO.home}MENU</button></div>`, 1.5);
   $('sAgain').onclick = () => { SFX.click(); G = null; MODE_ON = again; launchMode(); };
   $('sModes').onclick = () => { G = null; MODE_ON = null; UI.go('modes'); };
   $('sMenu').onclick = () => { G = null; MODE_ON = null; UI.go('menu'); };
@@ -311,19 +313,20 @@ function rushNext(look) {
   if (M.round <= 1 && !pool.includes(M.mi)) M.mi = pool[0];
   M.diff = M.round < 2 ? 0 : M.round < 5 ? 1 : 2;
   const r = M.round;
-  Scenes.run((c, W, H, t) => modeScene(c, W, H, t, true, `ROUND ${r} CLEARED!`, look, MODE_BY.rush.col),
-    `<div id="res"><div><span>Next place</span><span>${MAPS[M.mi].name}</span></div><div><span>Round ${r + 1}</span><span>${DIFFS[M.diff]}${r + 1 >= 3 ? ' · darker, more cops' : ''}</span></div></div>
+  Scenes.run(modeScene('drive', `ROUND ${r} CLEARED`, look),
+    report('NEXT JOB', `ROUND ${r + 1}`, [['Place', MAPS[M.mi].name], ['Difficulty', DIFFS[M.diff][0] + DIFFS[M.diff].slice(1).toLowerCase()], r + 1 >= 3 ? ['Expect', 'More police, less light'] : 0]) + `
     <div class="btns"><button class="btn yel" id="sNext">${ICO.play}NEXT ROUND</button><button class="btn red" id="sQuit">${ICO.home}END RUN</button></div>`, .8);
   $('sNext').onclick = () => { SFX.click(); G = null; MODE_ON = M; launchMode(); };
   $('sQuit').onclick = () => { G = null; MODE_ON = null; UI.go('modes'); };
 }
-function modeScene(c, W, H, t, ok, title, look, col) {
-  const S = Math.min(W / 660, H / 470), cx = W / 2, fy = H * .58;
-  hideoutBG(c, W, H, t, S, fy);
-  const me = ok ? Object.assign({}, look, { cheer: Math.sin(t * 5) > -.3, sack: false }) : Object.assign({}, look, { cry: true, sack: false });
-  drawPerson(c, me, cx, fy - (ok ? Math.abs(Math.sin(t * 5)) * 12 * S : 0), t, Math.PI / 2, 3 * S, false);
-  if (ok) { const cols = ['#ffd21f', '#ff4f8b', '#29b6f6', '#7dff8a', '#b388ff', '#fff']; for (let i = 0; i < 50; i++) { const x = (hsh(i, 21) * W + Math.sin(t * 2 + i) * 30) % W, y = -20 + ((t * (90 + hsh(i, 22) * 120) + hsh(i, 23) * H * .3) % (H * .75)); c.save(); c.translate(x, y); c.rotate(t * 4 + i); c.fillStyle = cols[i % 6]; c.fillRect(-4 * S, -2 * S, 8 * S, 4 * S); c.restore(); } }
-  const k = clamp(t / .35, 0, 1); c.save(); c.translate(cx, H * .1 + 10); c.rotate(-.05); c.scale(2.2 - 1.2 * easeOut(k), 2.2 - 1.2 * easeOut(k)); c.globalAlpha = k; ransom(c, title, fitTitle(title, W, 52)); c.restore();
-  c.fillStyle = col; c.globalAlpha = .9; c.fillRect(0, H - 6, W, 6); c.globalAlpha = 1;
-  const g = c.createRadialGradient(cx, H / 2, Math.min(W, H) * .35, cx, H / 2, Math.max(W, H) * .8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+// three endings: the count at the table, the van on its way to the next job, or a police car in the rain
+function modeScene(kind, title, look) {
+  const me = Object.assign({}, look, { sack: false }, kind === 'stopped' ? { cuffed: true } : {}), off = Object.assign({ skin: '#b98a62', hair: '#1d1712', hs: 'short' }, COPSKINS[0].look, { torch: false });
+  return (c, W, H, t) => {
+    const V = kind === 'count' ? stage(W, H) : stage(W, H, true, .66), S = stage(W, H), K = V.K, cx = S.cx, u0 = (cx - V.cx) / K; // people stand left of the report on wide screens
+    if (kind === 'count') { hideoutBG(c, V, t); act(c, V, 'boss', BOSS, 26, -2, t, Math.PI / 2 + .5, 1, false, LAMP_L); act(c, V, 'me', me, -24, -2, t, Math.PI / 2 - .5, 1, false, LAMP_R); c.save(); c.translate(V.cx, V.fy - 24 * K); c.scale(K, K); paintTable(c, 90, 24, 11); duffelBag(c, -26, 8, .9, 1); for (let i = 0; i < 6; i++) lootPiece(c, i, -8 + (i % 3) * 7, 3.6 + Math.floor(i / 3) * 3.8, .84); cashStack(c, 24, 7, 3); c.restore(); }
+    else if (kind === 'drive') { drawStreet(c, V, t, 60 + t * 74, .5); inUnits(c, V, () => { c.save(); c.translate(u0, 12); drawVanNight(c, K, { spin: t * 6.7, drop: Math.sin(t * 31) * .14, brake: .1, pitch: -.004 }); c.restore(); }); rain(c, W, H, t, 80, .17); }
+    else { const L = { side: 1, dark: .55, rim: [120 + 100 * beacon(t, 1.2) | 0, 130, 120 + 135 * beacon(t, 2.9) | 0], edge: .8 }; drawStreet(c, V, t, 34, .8); inUnits(c, V, () => { carSide(c, u0 + 44, 11, .9, true); carLights(c, u0 + 44, 11, .9, t); }); act(c, V, 'off', off, u0 - 28, 13, t, .5, 1, false, L); act(c, V, 'me', me, u0 - 8, 15, t, Math.PI / 2 - .25, 1, false, L); rain(c, W, H, t, 80, .17); }
+    vignette(c, W, H); const T = fitTitle(title, S.wide ? W * .62 : W, 58), y = Math.max(H * .065 + T * .8, H * .11); fadeTop(c, W, y + T * 2, t * 2.4 - .6); filmTitle(c, title, cx, y, T, t - .35); letterbox(c, W, H, S.wide ? 1 : .6); cutBlack(c, W, H, 1 - t * 3);
+  };
 }

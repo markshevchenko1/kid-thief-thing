@@ -81,7 +81,14 @@ function prankDraw(t) {
 function prankHud() { const b = $('bPrank'), P = nearPrank(); if (P) { setHtm(b, `${P.D.btn}<small>once</small>`); setCls(b, 'on'); } else setCls(b, ''); }
 
 // ---------- trophy shelf in the hideout: every golden candy you brought home ----------
+const TROPH_CSS = `<style>.troph.ev{background:radial-gradient(70% 62% at 50% -4%,#ffcf8a38,transparent 72%),repeating-linear-gradient(0deg,#0000 0 27px,#0005 27px 28px),linear-gradient(#20252d,#0d1015);box-shadow:inset 0 0 0 1px #05070b,inset 0 -40px 60px #0009;padding:0 20px 26px;border-radius:0}
+.troph.ev::before{content:'';display:block;width:132px;height:15px;margin:0 auto 16px;background:#14181e;clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);border-bottom:4px solid #ffe3b0}
+.troph.ev p{margin:0 0 18px;font:500 14px/1.45 Rubik;color:#b4bac4}.troph.ev p b{font:400 27px/1 Anton;color:#eceae4;margin-right:10px;vertical-align:-3px}
+.troph.ev .tshelf{gap:20px 0;background:none}.troph.ev .tspot{padding:10px 5px 0;background:radial-gradient(ellipse 44% 17px at 50% 78px,#000a,transparent)}.troph.ev .tspot img{width:64px;height:64px;margin:0 auto;filter:brightness(0) opacity(.32)}
+.troph.ev .tspot.own{background:radial-gradient(closest-side at 50% 42px,#ffc7664d,transparent),radial-gradient(ellipse 40% 13px at 50% 76px,#000c,transparent)}.troph.ev .tspot.own img{filter:none}
+.troph.ev .tspot span{display:block;margin:4px -5px 0;border:0;box-shadow:none;border-top:7px solid #434c58;background:linear-gradient(#0a0c10,#0000 26px);padding:12px 6px 0;font:500 12px/1.3 Rubik;color:#79818d}.troph.ev .tspot small{display:inline-block;margin-bottom:5px;padding:3px 7px 2px;font:400 11px/1 'Special Elite',monospace;background:#2a2f37;color:#79818d}
+.troph.ev .tspot.own span{color:#eceae4}.troph.ev .tspot.own small{background:#d9d3c3;color:#1b1a17}</style>`; // evidence shelf: steel boards, paper tags, one lamp
 function trophyShelf() {
   const got = SAVE.vault || {}, n = MAPS.filter(m => got[m.id]).length;
-  return `<div class="troph"><p><b>${n}/${MAPS.length}</b> ${n === MAPS.length ? 'Every vault is empty. You are a legend.' : 'golden candies. Crack the secret vault on each map to fill the shelf.'}</p><div class="tshelf">${MAPS.map((m, i) => { const own = got[m.id], un = mapUnlocked(i); return `<div class="tspot ${own ? 'own' : ''}"><img src="${goldIcon()}" alt="${own ? 'Golden candy' : 'Missing'}"><span>${un || own ? m.name : 'LOCKED'}</span></div>`; }).join('')}</div></div>`;
+  return `${TROPH_CSS}<div class="troph ev"><p><b>${n}/${MAPS.length}</b> ${n === MAPS.length ? 'Every vault in the city is empty.' : 'golden candies. Every place hides one vault. Find the code and bring it home.'}</p><div class="tshelf">${MAPS.map((m, i) => { const own = got[m.id], un = mapUnlocked(i); return `<div class="tspot ${own ? 'own' : ''}"><img src="${goldIcon()}" alt="${own ? 'Golden candy' : 'Missing'}"><span><small>ITEM ${String(i + 1).padStart(2, '0')}</small><br>${un || own ? m.name : 'Locked'}</span></div>`; }).join('')}</div></div>`;
 }
