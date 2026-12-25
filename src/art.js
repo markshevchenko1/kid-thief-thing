@@ -468,13 +468,13 @@ function doorway(c, ch, x, y) { // ways in and out: a street gate for the van, t
 }
 
 // ---------- VEHICLES ----------
-function drawCopCarTop(c, x, y, ang, t) {
-  c.save(); c.translate(x, y); c.rotate(ang);
-  c.fillStyle = 'rgba(0,0,0,.3)'; rr(c, -26, -11, 56, 26, 7); c.fill();
-  rr(c, -28, -13, 56, 26, 7); fs(c, '#fff', OL, 2.2); rr(c, -28, -13, 14, 26, 5); fs(c, '#1d2b5c'); rr(c, 14, -13, 14, 26, 5); fs(c, '#1d2b5c');
-  rr(c, -8, -11, 18, 22, 4); fs(c, '#1d2b5c', OL, 1.4);
-  const on = Math.floor(t * 8) % 2; rr(c, -2, -10, 5, 9, 2); fs(c, on ? '#ff1744' : '#7f0000'); rr(c, -2, 1, 5, 9, 2); fs(c, on ? '#1e5bff' : '#0a1f66');
-  c.restore();
+function drawCopCarTop(c, x, y, ang, t) { // a patrol car: dark body, pale doors and roof, light bar
+  c.save(); c.translate(x, y); c.rotate(ang); stamp(c, 'patrol', 68, 38, q => {
+    q.fillStyle = 'rgba(0,0,0,.4)'; rr(q, -26, -10, 57, 26, 7); q.fill(); for (const [a, b] of [[-20, -14], [13, -14], [-20, 10.6], [13, 10.6]]) bit(q, '#08090b', a, b, 9, 3.4);
+    q.fillStyle = lg(q, 0, -13, 0, 13, '#343d4c', '#1c222d', '#10141b'); q.beginPath(); q.moveTo(-28, -9); q.quadraticCurveTo(-28, -12.4, -23, -12.6); q.lineTo(20, -12.6); q.quadraticCurveTo(28, -11, 29, -6); q.lineTo(29, 6); q.quadraticCurveTo(28, 11, 20, 12.6); q.lineTo(-23, 12.6); q.quadraticCurveTo(-28, 12.4, -28, 9); q.closePath(); q.fill(); wire(q, LITE + '.3)', .7, -24, -12, 19, -12);
+    bit(q, '#a9afb6', -11, -12.6, 19, 25.2); bit(q, 'rgba(0,0,0,.35)', -1.4, -12.6, .6, 25.2); poly(q, '#0c1119', 6, -10, 13.4, -8.6, 13.4, 8.6, 6, 10); poly(q, '#0c1119', -11, -9.4, -17, -8, -17, 8, -11, 9.4); poly(q, LITE + '.16)', 7, -8, 12.6, -7, 9, 4, 7, 4); bit(q, '#0c1119', -10, -11.6, 15, 1.6); bit(q, '#0c1119', -10, 10, 15, 1.6);
+    q.fillStyle = lg(q, 0, -10, 0, 10, '#c3c8cd', '#878d95'); q.fillRect(-11, -9.6, 17, 19.2); wire(q, 'rgba(0,0,0,.4)', .5, 14.4, -9, 27, -6.4); wire(q, 'rgba(0,0,0,.4)', .5, 14.4, 9, 27, 6.4); for (const a of [-9.4, 6]) { bit(q, '#d8d2b8', 27, a, 1.8, 3.4); bit(q, '#6e1f1c', -28, a, 1.4, 3.4); } bit(q, '#14171c', -4.4, -8.6, 5, 17.2); });
+  const on = Math.floor(t * 8) % 2; bit(c, on ? '#ff3a34' : '#4a1210', -3.8, -8, 3.8, 7.4); bit(c, on ? '#12235c' : '#4a7dff', -3.8, .6, 3.8, 7.4); c.restore();
 }
 
 // ===== MAP DECORATION (prerendered once, never blocks movement) =====
