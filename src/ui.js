@@ -234,7 +234,7 @@ const UI = {
       return `<div class="slot ${cur ? 'cur' : ''}"><canvas data-mug="${ch.id}" width="208" height="224"></canvas><h3>SAVE ${n}${cur ? '<em>IN USE</em>' : ''}</h3><div class="st"><b>${money(s.candy || 0)}</b><span>${cleared} of ${MAPS.length} locations cleared</span><span>${diffs} jobs done</span><span>${(s.chars || []).length} in the crew</span><span>${ch.name}</span></div>
       <div class="sb">${cur ? '<button class="btn" disabled>IN USE</button>' : `<button class="btn yel" data-load="${n}">CONTINUE</button>`}<button class="btn red" data-new="${n}">NEW GAME</button></div></div>`;
     }).join('');
-    for (const v of $('slotRow').querySelectorAll('[data-mug]')) { const ch = CHARS.find(c => c.id === v.dataset.mug), q = mugShot(ch, v.width / 176, [-88, -100, 88, 90]); v.getContext('2d').drawImage(q, 0, 0); }
+    for (const v of $('slotRow').querySelectorAll('[data-mug]')) { const [x, y, w, h] = GEAR_MASK; drawGear(v.getContext('2d'), v.dataset.mug, x + 10, y - 4, w * v.width / v.height, h, 0, 0, v.width, v.height); }
     for (const b of $('slotRow').querySelectorAll('[data-load]')) b.onclick = () => { this.switchSlot(+b.dataset.load, false); };
     for (const b of $('slotRow').querySelectorAll('[data-new]')) b.onclick = () => {
       const n = +b.dataset.new, has = n === SLOT || readSlot(n);
@@ -350,9 +350,9 @@ function previewLoop(now) {
   } catch (err) { console.error(err); }
 }
 const cardMugs = {};
-function cardMug(ch, W, H) { // the mask close-up on a crew card, fading out behind the standing figure
-  if (cardMugs[ch.id]) return cardMugs[ch.id]; const v = cardMugs[ch.id] = document.createElement('canvas'); v.width = W; v.height = H; const c = v.getContext('2d'), hat = ch.look.hat === 'tophat', k = hat ? 1.5 : 1.75, y = hat ? 246 : 194;
-  c.drawImage(mugShot(ch, k, [-178, -(y / k), (W * .37) / k, (H - y) / k]), W * .63 - 178 * k, 0); c.globalCompositeOperation = 'destination-out'; const g = c.createLinearGradient(W * .16, 0, W * .5, 0); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'destination-over'; heightLines(c, W, H, 5); return v;
+function cardMug(ch, W, H) { // their table on a crew card, fading out behind the standing figure
+  if (cardMugs[ch.id]) return cardMugs[ch.id]; const v = document.createElement('canvas'); v.width = W; v.height = H; const c = v.getContext('2d'), x = W * .24; if (gearReady(ch.id)) cardMugs[ch.id] = v;
+  drawGear(c, ch.id, 70, 420, 548, 540, x, 0, W - x, H); c.globalCompositeOperation = 'destination-out'; const g = c.createLinearGradient(x, 0, W * .5, 0); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W * .5, H); c.globalCompositeOperation = 'destination-over'; heightLines(c, W, H, 5); return v;
 }
 function heightLines(c, W, H, s) { // the wall behind a line-up: one mark every 10 units of height
   c.save(); c.strokeStyle = '#8fa3bd26'; c.fillStyle = '#8fa3bd59'; c.lineWidth = 1.5; c.font = '500 15px Oswald'; c.textBaseline = 'middle'; for (let u = 10; u <= 60; u += 10) { const y = H * .945 - u * s; c.beginPath(); c.moveTo(34, y); c.lineTo(W, y); c.stroke(); c.fillText(String(120 + u), 6, y + 1); } c.restore();
@@ -423,18 +423,12 @@ function menuScene(W, H) {
   R(0, 0, W, H, lg(c, 0, 0, 0, H, 'rgba(4,6,11,.45)', 'rgba(4,6,11,0)', 'rgba(4,6,11,.35)')); if (!port) R(W * .55, 0, W * .45, H, lg(c, W * .55, 0, W, 0, 'rgba(4,6,11,0)', 'rgba(4,6,11,.72)')); else R(0, gy, W, H - gy, lg(c, 0, gy, 0, H, 'rgba(4,6,11,0)', 'rgba(4,6,11,.8)'));
   // ----- the slab: a floor plan in blueprint lines, one hard red edge -----
   const pts = MS.pts = port ? [[0, 0], [W * .78, 0], [W * .5, H], [0, H]] : [[0, 0], [W * .5, 0], [W * .36, H], [0, H]], sw = Math.max(pts[1][0], pts[2][0]) + 8, sl = MS.slab = mkCv(sw * D, H * D), s = sl.getContext('2d'); s.setTransform(D, 0, 0, D, 0, 0); MS.sw = sw;
-  const [tx, ty] = MS.at = port ? W > 600 ? [W * .36, H * .34] : [W * .325, H * .292] : [W * .205, H * .46], k = MS.k = port ? Math.min(W / 400, H / 760) : H / 440;
   s.save(); s.beginPath(); pts.forEach((q, i) => i ? s.lineTo(q[0], q[1]) : s.moveTo(q[0], q[1])); s.closePath(); s.fillStyle = lg(s, 0, 0, sw, H, '#0c131f', '#080c15', '#05070c'); s.fill(); s.clip();
-  { const g = s.createRadialGradient(tx + 20 * k, ty - 10 * k, 10 * k, tx, ty, 250 * k); g.addColorStop(0, '#39506f'); g.addColorStop(.5, '#1a273a88'); g.addColorStop(1, '#0a0f1800'); s.fillStyle = g; s.fillRect(0, 0, sw, H); }
-  { const gr = MAPS[1].grid, q = (port ? 26 : 30) * u; s.save(); s.translate(tx, ty); s.rotate(-.21); s.translate(-gr[0].length * q * .42, -gr.length * q * .5); s.strokeStyle = '#8fb4e2'; s.globalAlpha = .17; s.lineWidth = 1.1; s.beginPath(); // the real walls of the school
-    for (let y = 0; y < gr.length; y++) for (let x = 0; x < gr[y].length; x++) { const w = gr[y][x] === '#'; if (w !== ((gr[y][x + 1] || '#') === '#')) { s.moveTo((x + 1) * q, y * q); s.lineTo((x + 1) * q, (y + 1) * q); } if (w !== ((gr[y + 1] || '')[x] === '#')) { s.moveTo(x * q, (y + 1) * q); s.lineTo((x + 1) * q, (y + 1) * q); } } s.stroke();
-    s.globalAlpha = .11; s.beginPath(); for (let y = -4; y < gr.length + 5; y += 2) { s.moveTo(-6 * q, y * q); s.lineTo((gr[0].length + 6) * q, y * q); } for (let x = -6; x < gr[0].length + 7; x += 2) { s.moveTo(x * q, -4 * q); s.lineTo(x * q, (gr.length + 5) * q); } s.lineWidth = .6; s.stroke();
-    s.globalAlpha = .34; s.fillStyle = '#8fb4e2'; s.font = `500 ${Math.round(11 * u + 2)}px Oswald`; for (const [x, y, w] of [[3, 2.7, 'CAM 02'], [12, 5.7, 'VENT B'], [19, 2.7, 'NO COVER'], [5, 12.7, 'EXIT 14 M']]) s.fillText(w, x * q, y * q); s.restore(); }
-  s.drawImage(noiseCv(.16), 0, 0, W, H); s.restore();
+  { // the table fills the slab, dark at the top behind the title
+    const h = port ? Math.max(H * .74, W * .98) : Math.max(H * 1.06, W * .66), w = h * .8, x = (port ? W * (W < 600 ? .44 : .32) : W * .215) - w * .5, y = port ? H * .02 : H * 1.02 - h, dk = (y0, y1, a, b) => { s.fillStyle = lg(s, 0, y0, 0, y1, `rgba(4,5,9,${a})`, `rgba(4,5,9,${b})`); s.fillRect(0, y0, sw, y1 - y0); };
+    drawGear(s, ch.id, 0, 0, 800, 1000, x, y, w, h); dk(0, H * .3, .78, 0); if (port) dk(y + h * .72, y + h + 1, 0, 1); }
+  s.restore();
   s.strokeStyle = '#cf1722'; s.lineWidth = 3; s.beginPath(); s.moveTo(pts[1][0], pts[1][1]); s.lineTo(pts[2][0], pts[2][1]); s.stroke(); s.strokeStyle = '#ebe5d838'; s.lineWidth = 1; s.beginPath(); s.moveTo(pts[1][0] - 11, 0); s.lineTo(pts[2][0] - 11, H); s.stroke();
-  // ----- the thief, and the red and blue light that falls on his dark side -----
-  const kd = k * D, box = MS.box = [-196, -178, 196, Math.min(330, (H - ty) / k + 6)], v = MS.man = mkCv((box[2] - box[0]) * kd, (box[3] - box[1]) * kd), q = v.getContext('2d'); fade = x => { const y = (150 - box[1]) * kd, g = x.createLinearGradient(0, y, 0, y + 150 * kd); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000'); x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 1; x.fillStyle = g; x.fillRect(0, y, v.width, v.height); }; q.drawImage(mugShot(ch, kd, box), 0, 0);
-  for (const [n, col, wash] of [['rimR', '#ff3a45', '255,44,56'], ['rimB', '#4d86ff', '60,112,255']]) { const e = MS[n] = mkCv(v.width, v.height), x = e.getContext('2d'); x.globalAlpha = .55; x.drawImage(mugEdge(v, -9 * kd, 3 * kd, col, 9 * kd), 0, 0); x.globalAlpha = 1; x.drawImage(mugEdge(v, -1.8 * kd, .8 * kd, col), 0, 0); const o = mkCv(v.width, v.height), g = o.getContext('2d'), gr = g.createRadialGradient((62 - box[0]) * kd, (-6 - box[1]) * kd, 0, (62 - box[0]) * kd, (-6 - box[1]) * kd, 74 * kd); gr.addColorStop(0, `rgba(${wash},.42)`); gr.addColorStop(1, `rgba(${wash},0)`); g.fillStyle = gr; g.fillRect(0, 0, o.width, o.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(v, 0, 0); x.globalCompositeOperation = 'lighter'; x.drawImage(o, 0, 0); fade(x); } fade(q);
   MS.rain = Array.from({ length: 84 }, (_, i) => [hsh(i, 41), hsh(i, 42), .7 + hsh(i, 43) * .9, i % 3]);
 }
 function noiseCv(a) { const v = mkCv(1024, 768), c = v.getContext('2d'); c.globalAlpha = a; c.fillStyle = c.createPattern(grainTile(), 'repeat'); c.fillRect(0, 0, 1024, 768); return v; }
@@ -458,10 +452,9 @@ function drawMenuArt(t) {
   const x0 = W * (port ? .5 : .34), rw = W - x0; c.lineCap = 'round';
   for (let j = 0; j < 3; j++) { c.strokeStyle = ['#a9bfe03d', '#a9bfe02b', '#c9d8f04d'][j]; c.lineWidth = [1, .8, 1.3][j]; c.beginPath(); for (const [rx, ry, sp, l] of MS.rain) { if (l !== j) continue; const y = ((ry + t * sp * 1.15) % 1) * (H + 60) - 40, x = x0 + ((rx + 1 - (y / H) * .06) % 1) * rw, n = (16 + sp * 16) * u; c.moveTo(x, y); c.lineTo(x - n * .16, y + n); } c.stroke(); }
   c.strokeStyle = '#c3d3ec55'; c.lineWidth = .9; c.beginPath(); for (let i = 0; i < 18; i++) { const p = (t * 1.7 + i / 18) % 1, n = Math.floor(t * 1.7 + i / 18), z = hsh(i, n, 5), x = x0 + hsh(i, n) * rw, y = gy + 8 * u + z * (H - gy), r = (2 + 7 * p) * (.5 + z) * u; c.moveTo(x + r, y); c.ellipse(x, y, r, r * .32, 0, 0, 6.283); } c.stroke();
-  // slab and thief
-  const dx = (1 - ein) * -W * .75, k = MS.k, [tx, ty] = MS.at, b = MS.box, br = 1 + Math.sin(t * 1.3) * .0025, w = (b[2] - b[0]) * k, h = (b[3] - b[1]) * k * br, X = tx + b[0] * k + dx * 1.25, Y = ty + b[1] * k - (h - h / br);
-  c.drawImage(MS.slab, dx, 0, MS.sw, H); c.drawImage(MS.man, X, Y, w, h);
-  c.globalCompositeOperation = 'lighter'; if (lr > .02) { c.globalAlpha = lr * .95; c.drawImage(MS.rimR, X, Y, w, h); } if (lb > .02) { c.globalAlpha = lb * .95; c.drawImage(MS.rimB, X, Y, w, h); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  // the slab. The light of the cars also washes over the edge of the table
+  const dx = (1 - ein) * -W * .75; c.drawImage(MS.slab, dx, 0, MS.sw, H);
+  if (ein === 1) { c.save(); c.beginPath(); MS.pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.clip(); c.globalCompositeOperation = 'lighter'; const X = (MS.pts[1][0] + MS.pts[2][0]) / 2; for (const [a, v] of [[lr, MS.red], [lb, MS.blue]]) if (a > .02) { c.globalAlpha = a * .3; c.drawImage(v, X - W * .3, H * .1, W * .6, H * .9); } c.restore(); }
 }
 
 function startTutorial() { SFX.init(); wipe(() => { startLevel(-1, 0); UI.cur = 'game'; }); }
@@ -474,7 +467,7 @@ function callingCard(i, d) {
   $('ccG').textContent = `Security: ${th.guard.name.toLowerCase()}s, on patrol from the start. Police answer the first snatch.${i >= 2 ? ' Here they predict, flank and search cover.' : ''}`;
   $('ccBossT').textContent = STORY_ON != null ? 'Objective: ' + OBJ[CHAPTERS[STORY_ON].obj].txt : (STORY[i] || '');
   { const bc = $('ccBossC').getContext('2d'), s = 7.6; bc.clearRect(0, 0, 174, 174); drawPerson(bc, Object.assign({}, BOSS, { noShadow: true }), 87, 98 + 50 * s, 0, Math.PI / 2 - .35, s, false); }
-  { const q = $('ccSeal').getContext('2d'), r = 84; q.clearRect(0, 0, 168, 168); q.save(); circ(q, r, r, r); q.clip(); q.fillStyle = '#12161e'; q.fillRect(0, 0, 168, 168); q.drawImage(mugShot(me, 1.06, [-80, -86, 80, 78]), 0, 0); q.restore(); } // signed with the mask you wear
+  { const q = $('ccSeal').getContext('2d'), r = 84; q.clearRect(0, 0, 168, 168); q.save(); circ(q, r, r, r); q.clip(); q.fillStyle = '#12161e'; q.fillRect(0, 0, 168, 168); drawGear(q, me.id, ...GEAR_MASK, 0, 0, 168, 168); q.restore(); } // signed with the mask you wear
   let entry = SAVE.entry || 'front'; if (!m.vents && entry === 'vent') entry = 'front';
   const opts = [['front', 'FRONT GATE', 'beside the van'], ['back', 'BACK ALLEY', 'by the manhole'], ['vent', 'VENT', 'already inside']];
   const drawE = () => { $('ccEntry').innerHTML = opts.map(([k, n, s]) => `<button data-e="${k}" class="${k === entry ? 'on' : ''}">${n}<small>${s}</small></button>`).join(''); $('ccEntry').querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation(); entry = SAVE.entry = b.dataset.e; persist(); SFX.click && SFX.click(); drawE(); }); };
@@ -734,7 +727,7 @@ function boot(hot) {
   Promise.all(['Anton', 'Oswald', "'Special Elite'"].map(f => document.fonts?.load(`20px ${f}`))).then(() => { MS.w = 0; }, () => { }); // paint the menu again once its lettering is here
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { mug: (...a) => mugShot(...a), PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
+window.KT = { GEAR, PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====
 function abEditor() {

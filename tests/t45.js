@@ -36,7 +36,7 @@ const { chromium } = require('playwright'), shots = process.argv[2];
     // ----- where it does not belong -----
     KT.start(-1, 0); G = KT.G; KT.HUD.paused = true; ok(!G.loot && !G.glints.length, 'loot in the tutorial'); run(1); KT.draw();
     KT.story(1); ok(KT.G.loot && KT.G.loot.safe, 'no loot in the story'); KT.HUD.paused = true;
-    S.eq.char = 'baron'; KT.story(0); KT.HUD.paused = true; G = KT.G; G.intro = null; run(.5); ok(!G.ch.look.sack, 'the Baron got a duffel'); S.eq.char = 'sam';
+    S.eq.char = 'baron'; KT.story(0); KT.HUD.paused = true; G = KT.G; G.intro = null; run(.5); ok(G.ch.look.sack > 0 && G.ch.look.sack < .2 && KT.CH('baron').look.sack === true, 'the Baron does not start with a nearly empty duffel'); S.eq.char = 'sam';
     for (const m of KT.MODES.filter(m => m.id !== 'daily')) { KT.mode(m.id, 1); KT.HUD.paused = true; G = KT.G; ok(!G.loot, 'loot in mode ' + m.id); G.intro = null; run(.5); KT.draw(); ok(!hud.className, 'cash counter in mode ' + m.id); } KT.HUD.stop(); return out;
   }));
   if (shots) await p.reload().then(() => p.waitForTimeout(400)).then(() => p.evaluate(() => Object.assign(KT.SAVE, { introStyle: 'plan', camTip: true, vaultTip: true, prankTip: true, shadeTip: true, lootTip: true })));
