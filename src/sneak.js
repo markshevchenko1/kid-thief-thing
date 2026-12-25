@@ -104,7 +104,7 @@ function drawDogEnt(D) {
   drawDog(ctx, D.x, D.y, t, D.side * (D.stun > 0 && D.stunK === 'peel' ? Math.sign(Math.cos(D.face)) || 1 : 1), 1.05 * tiny, D.moving, D.state === 'bark' ? 'bark' : D.state === 'track' ? 'sniff' : '');
   if (D.stun > 0) { for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; drawStar(ctx, D.x + Math.cos(a) * 11, D.y - 30 + Math.sin(a) * 4, 3.5, '#ffd21f'); } return; }
   if (D.state === 'heel') return; const red = D.state === 'bark';
-  ctx.save(); ctx.translate(D.x, D.y - 42); circ(ctx, 0, 0, 9); fs(ctx, red ? '#e3001b' : '#ffd21f', '#000', 2); ctx.fillStyle = red ? '#fff' : '#000'; ctx.font = '15px Bangers'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(red ? '!' : '?', 0, 1);
+  ctx.save(); ctx.translate(D.x, D.y - 42); circ(ctx, 0, 0, 9); fs(ctx, red ? '#e3001b' : '#ffd21f', '#000', 2); ctx.fillStyle = red ? '#fff' : '#000'; ctx.font = '15px Anton'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(red ? '!' : '?', 0, 1);
   if (D.sniff > 0) { ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, D.sniff / 1.6)); ctx.stroke(); } ctx.restore();
 }
 function drawDog(c, x, y, t, side, k, moving, mood) { // cartoon German shepherd in a police vest

@@ -48,6 +48,10 @@ const SFX = {
   buy() { [660, 880, 1320].forEach((f, i) => this.tone(f, .1, 'square', .05, 0, i * .07)); },
 };
 
+// ===== MONEY =====
+// The save file still counts in "candy" (SAVE.candy). On screen every amount is shown as cash: 1 candy = $100. Always go through money().
+const money = n => '$' + Math.round(n * 100).toLocaleString('en-US');
+
 // ===== HUD =====
 const $ = id => document.getElementById(id);
 function applyAbBtn() {
@@ -159,7 +163,7 @@ const UI = {
     if (id === 'story') renderStory();
     if (id === 'sel') this.renderMaps(); if (id === 'shop') this.renderShop(); this.wallet();
   },
-  wallet() { for (const e of document.querySelectorAll('.wv')) e.textContent = SAVE.candy.toLocaleString(); },
+  wallet() { for (const e of document.querySelectorAll('.wv')) e.textContent = money(SAVE.candy); },
   renderSettings() {
     const tab = this.setTab || 'music', on = (v, x) => v === x ? 'yel' : '';
     const TABS = [['music', 'MUSIC'], ['sound', 'SOUND'], ['controls', 'CONTROLS'], ['gameplay', 'GAMEPLAY'], ['graphics', 'GRAPHICS']];
@@ -307,7 +311,7 @@ function previewLoop(now) {
       const c = cv.getContext('2d'), W = cv.width, H = cv.height; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
       const kind = cv.dataset.prev, id = cv.dataset.id;
       if (kind === 'char') { const ch = CHARS.find(x => x.id === id); c.save(); c.translate(W / 2, H * .86); c.fillStyle = '#0006'; drawPerson(c, ch.look, 0, 0, t, Math.PI / 2 + Math.sin(t * .8) * .9, 4.2, Math.sin(t * .8) > .6); c.restore(); }
-      else if (kind === 'skin') { const s = COPSKINS.find(x => x.id === id); c.save(); c.translate(W / 2, H * .88); const tr = ['normal', 'fat', 'skinny', 'fatty'][Math.floor(t / 2) % 4]; drawPerson(c, Object.assign({ skin: '#f1c27d', hair: '#3b2416', hs: 'short', stache: true, body: tr }, s.look), 0, 0, t, Math.PI / 2 + Math.sin(t * .8) * .7, 4, false); c.restore(); c.font = '20px Bangers'; c.fillStyle = '#ffd21f'; c.fillText(tr === 'fatty' ? 'DONUT LOVER' : tr.toUpperCase(), 10, 26); }
+      else if (kind === 'skin') { const s = COPSKINS.find(x => x.id === id); c.save(); c.translate(W / 2, H * .88); const tr = ['normal', 'fat', 'skinny', 'fatty'][Math.floor(t / 2) % 4]; drawPerson(c, Object.assign({ skin: '#f1c27d', hair: '#3b2416', hs: 'short', stache: true, body: tr }, s.look), 0, 0, t, Math.PI / 2 + Math.sin(t * .8) * .7, 4, false); c.restore(); c.font = '20px Anton'; c.fillStyle = '#ffd21f'; c.fillText(tr === 'fatty' ? 'DONUT LOVER' : tr.toUpperCase(), 10, 26); }
       else if (kind === 'cry') { const k = { ph: 0 }; const look = { skin: '#f1c27d', hair: '#a0522d', hs: 'pig', shirt: '#29b6f6', pants: '#3949ab', hat: 'bow', hatC: '#ff4f8b', cry: true }; c.save(); c.translate(W / 2, H * .9); c.scale(3.5, 3.5); drawCryFX(c, k, look, 0, 0, t % 6, id, 1); c.restore(); }
       else { c.save(); c.translate(W / 2, H / 2); const s = 3.2; c.scale(s, s); drawUpIcon(c, id, t); c.restore(); }
     }
@@ -328,7 +332,7 @@ function drawUpIcon(c, id, t) {
 // ===== MAIN MENU =====
 const LOGO = 'KID THIEF';
 function buildLogo() {
-  const fonts = ['Anton', 'Bangers', 'Archivo Black', 'Permanent Marker'], styles = [['#f3efe4', '#111'], ['#111', '#f3efe4'], ['#c8102e', '#fff'], ['#ffe66d', '#111']];
+  const fonts = ['Anton', 'Oswald', 'Archivo Black', 'Special Elite'], styles = [['#f3efe4', '#111'], ['#111', '#f3efe4'], ['#c8102e', '#fff'], ['#ffe66d', '#111']];
   $('logo').innerHTML = [...LOGO].map((ch, i) => { if (ch === ' ') return '<i class="sp"></i>'; const [bg, fg] = styles[(i * 3 + 1) % 4]; return `<i style="--k:${i};background:${bg};color:${fg};font-family:'${fonts[(i * 5) % 4]}';transform:rotate(${((i * 37) % 17) - 8}deg) translateY(${((i * 13) % 9) - 4}px)">${ch}</i>`; }).join('');
 }
 const menuItems = [...document.querySelectorAll('.mi')]; let menuSel = 0;
@@ -430,11 +434,11 @@ function drawMenuArt(t) {
   c.drawImage(cc, px, py, ow / D, ohh / D); c.restore();
   // name tag on the ledge: who you're playing as
   { const nm = ch.name.toUpperCase(), fsz = Math.max(13, Math.min(22, S * 3.4)), tx = port ? lx - 8 * S : lx + 12 * S, ty = port ? ly - 2 * S + fsz * .2 : ly - 6 * S;
-    c.save(); c.font = `${fsz}px Bangers, Anton, sans-serif`; const w = c.measureText(nm).width + fsz * 1.2, h = fsz * 1.75;
+    c.save(); c.font = `${fsz}px Anton, sans-serif`; const w = c.measureText(nm).width + fsz * 1.2, h = fsz * 1.75;
     c.translate(Math.max(8 + w / 2, Math.min(W - w / 2 - 8, tx)), ty); c.rotate(-.04);
     c.fillStyle = '#e3001b'; c.fillRect(-w / 2 + 5, 5, w, h); c.fillStyle = '#fff'; c.fillRect(-w / 2 - 3, -3, w + 6, h + 6); c.fillStyle = '#0b0b0f'; c.fillRect(-w / 2, 0, w, h);
-    c.fillStyle = '#e3001b'; c.font = `${fsz * .55}px Bangers, Anton, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText('PLAYING AS', 0, fsz * .12);
-    c.fillStyle = '#fff'; c.font = `${fsz}px Bangers, Anton, sans-serif`; c.fillText(nm, 0, fsz * .62); c.restore(); }
+    c.fillStyle = '#e3001b'; c.font = `${fsz * .55}px Anton, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText('PLAYING AS', 0, fsz * .12);
+    c.fillStyle = '#fff'; c.font = `${fsz}px Anton, sans-serif`; c.fillText(nm, 0, fsz * .62); c.restore(); }
   // vignette
   g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
 }
@@ -443,7 +447,7 @@ function startTutorial() { SFX.init(); wipe(() => { startLevel(-1, 0); UI.cur = 
 // ===== CALLING CARD (intro) =====
 function callingCard(i, d) {
   const m = MAPS[i], th = THEMES[m.theme];
-  { const fonts = ['Anton', 'Bangers', 'Archivo Black', 'Permanent Marker'], st = [['#111', '#f3efe4'], ['#c8102e', '#fff'], ['#ffe66d', '#111'], ['#fff', '#111']];
+  { const fonts = ['Anton', 'Oswald', 'Archivo Black', 'Special Elite'], st = [['#111', '#f3efe4'], ['#c8102e', '#fff'], ['#ffe66d', '#111'], ['#fff', '#111']];
     let n = 0; $('ccT').innerHTML = 'TAKE YOUR CANDY'.split(' ').map(w => `<span class="w">${[...w].map(ch => { const i = n++; return `<i style="background:${st[(i * 3 + 1) % 4][0]};color:${st[(i * 3 + 1) % 4][1]};font-family:'${fonts[(i * 5) % 4]}';transform:rotate(${((i * 37) % 15) - 7}deg)">${ch}</i>`; }).join('')}</span>`).join(''); }
   if (!UI.thumbs) UI.thumbs = {};
   $('ccImg').src = UI.thumbs[m.id] || (UI.thumbs[m.id] = (() => { const r = drawMapCanvas(m, .55), t = document.createElement('canvas'); t.width = MW * TILE * .55; t.height = MH * TILE * .55; t.getContext('2d').drawImage(r.cv, -r.pad * TILE * .55, -r.pad * TILE * .55); return t.toDataURL('image/jpeg', .82); })());
@@ -507,14 +511,14 @@ const Scenes = {
         c.save(); c.globalAlpha = k; c.translate(cx, y0 + chh / 2); c.rotate(-.03 + (1 - k) * .2); c.translate(-cx, -(y0 + chh / 2));
         c.fillStyle = '#0008'; rr(c, x0 + 6, y0 + 8, cw, chh, 10); c.fill(); rr(c, x0, y0, cw, chh, 10); fs(c, '#f3efe4', '#000', 3);
         c.fillStyle = '#c8102e'; rr(c, x0, y0, cw, chh * .2, [10, 10, 0, 0]); c.fill();
-        const f1 = Math.round(Math.min(chh * .13, cw / 13)); c.font = `${f1}px Bangers`; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('OFFICIAL THIEF LICENSE', cx, y0 + chh * .1);
+        const f1 = Math.round(Math.min(chh * .13, cw / 13)); c.font = `${f1}px Anton`; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('OFFICIAL THIEF LICENSE', cx, y0 + chh * .1);
         const ph = chh * .5, pxx = x0 + cw * .06, pyy = y0 + chh * .27; c.fillStyle = '#cbb98f'; c.fillRect(pxx, pyy, ph * .85, ph); c.save(); c.beginPath(); c.rect(pxx, pyy, ph * .85, ph); c.clip(); drawPerson(c, me, pxx + ph * .42, pyy + ph * 1.5, 0, Math.PI / 2, ph / 30, false); c.restore(); c.strokeStyle = '#000'; c.lineWidth = 2; c.strokeRect(pxx, pyy, ph * .85, ph);
-        c.font = `${Math.round(chh * .075)}px Bangers`; c.fillStyle = '#111'; c.fillText(ch.name.toUpperCase(), pxx + ph * .42, pyy + ph + chh * .08);
+        c.font = `${Math.round(chh * .075)}px Anton`; c.fillStyle = '#111'; c.fillText(ch.name.toUpperCase(), pxx + ph * .42, pyy + ph + chh * .08);
         const lx = pxx + ph * .85 + cw * .05; c.textAlign = 'left'; let f2 = Math.round(clamp(chh * .075, 9, 17)); c.font = `700 ${f2}px Rubik`; const room = x0 + cw - lx - f2 * 1.4 - 8, wid = Math.max(...skills.map(sk => c.measureText(sk).width)); if (wid > room) { f2 = Math.max(8, Math.floor(f2 * room / wid)); c.font = `700 ${f2}px Rubik`; }
         skills.forEach((sk, i) => { const ts = T_SK + i * .28; if (t < ts) return; once('sk' + i, () => SFX.tone(700 + i * 120, .08, 'square', .05)); const y = pyy + f2 * .6 + i * f2 * 1.45, q = clamp((t - ts) / .15, 0, 1);
-          c.globalAlpha = k * q; c.fillStyle = '#1f7a3a'; c.font = `${Math.round(f2 * 1.3)}px Bangers`; c.fillText('✓', lx, y); c.font = `700 ${f2}px Rubik`; c.fillStyle = '#111'; c.fillText(sk, lx + f2 * 1.2, y); c.globalAlpha = k; });
+          c.globalAlpha = k * q; c.fillStyle = '#1f7a3a'; c.font = `${Math.round(f2 * 1.3)}px Anton`; c.fillText('✓', lx, y); c.font = `700 ${f2}px Rubik`; c.fillStyle = '#111'; c.fillText(sk, lx + f2 * 1.2, y); c.globalAlpha = k; });
         if (stamped) { once('stamp', () => { SFX.noise(.2, .16); SFX.tone(140, .3, 'square', .07, -40); SFX.win(); }); const q = clamp((t - T_STAMP) / .18, 0, 1), sc = 2.4 - 1.4 * easeOut(q);
-          c.save(); c.translate(x0 + cw * .7, y0 + chh * .78); c.rotate(-.22); c.scale(sc, sc); c.globalAlpha = q * .9; c.strokeStyle = '#c8102e'; c.lineWidth = 4; const sw = cw * .42, sh = chh * .2; c.strokeRect(-sw / 2, -sh / 2, sw, sh); c.fillStyle = '#c8102e'; c.font = `${Math.round(sh * .75)}px Bangers`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('APPROVED', 0, 2); c.restore(); }
+          c.save(); c.translate(x0 + cw * .7, y0 + chh * .78); c.rotate(-.22); c.scale(sc, sc); c.globalAlpha = q * .9; c.strokeStyle = '#c8102e'; c.lineWidth = 4; const sw = cw * .42, sh = chh * .2; c.strokeRect(-sw / 2, -sh / 2, sw, sh); c.fillStyle = '#c8102e'; c.font = `${Math.round(sh * .75)}px Anton`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('APPROVED', 0, 2); c.restore(); }
         c.restore();
       }
       c.restore();
@@ -535,7 +539,7 @@ const Scenes = {
       if (t > 1) sceneBubble(c, cx + 250 * S, fy - 120 * S, 'This is NOT fair!', S);
       const e = t, cols = ['#ffd21f', '#ff4f8b', '#29b6f6', '#7dff8a', '#b388ff', '#fff']; for (let i = 0; i < 80; i++) { const x = (hsh(i, 21) * W + Math.sin(e * 2 + i) * 30) % W, y = -20 + ((e * (70 + hsh(i, 22) * 110) + hsh(i, 23) * H) % (H * .8)); c.save(); c.translate(x, y); c.rotate(e * 4 + i); c.fillStyle = cols[i % 6]; c.fillRect(-4 * S, -2 * S, 8 * S, 4 * S); c.restore(); }
       const k = clamp(t / .5, 0, 1); c.save(); c.translate(cx, H * .1 + 10); c.rotate(-.05); c.globalAlpha = k; ransom(c, 'THE END?', Math.min(56, W / 10)); c.restore();
-    }, `<div id="res" style="max-width:520px"><div style="display:block;font:600 15px/1.45 Rubik;text-align:left"><b style="font:18px Bangers;color:#ffd21f;letter-spacing:1px">MR. SPRINKLES:</b><br>${ENDING}</div></div><div class="btns"><button class="btn yel" id="sMenu">${ICO.home}MENU</button></div>`, 1.2);
+    }, `<div id="res" style="max-width:520px"><div style="display:block;font:600 15px/1.45 Rubik;text-align:left"><b style="font:18px Anton;color:#ffd21f;letter-spacing:1px">MR. SPRINKLES:</b><br>${ENDING}</div></div><div class="btns"><button class="btn yel" id="sMenu">${ICO.home}MENU</button></div>`, 1.2);
     $('sMenu').onclick = () => { G = null; UI.go('menu'); };
   },
   run(drawFn, ui, uiDelay) {
@@ -558,7 +562,7 @@ const Scenes = {
     const sob = pick(['I want my lawyer! ...and a lollipop.', 'This is SO unfair...', "I'll be back. Probably."]);
     const me = ch.look, hands = Object.assign({}, me, { cheer: true, sack: false }), cuffed = Object.assign({}, me, { cuffed: true, sack: false, cape: null }), sad = Object.assign({}, cuffed, { cry: true });
     const fired = {}, once = (k, f) => { if (!fired[k]) { fired[k] = 1; if (!Scenes.quiet) f(); } };
-    const pow = (c, txt, x, y, size, col, rot = -.08, k = 1) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k); c.font = `${Math.round(size)}px Bangers, Anton`; c.textAlign = 'center'; c.lineWidth = size / 6; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.strokeText(txt, 0, 0); c.fillStyle = col; c.fillText(txt, 0, 0); c.restore(); };
+    const pow = (c, txt, x, y, size, col, rot = -.08, k = 1) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k); c.font = `${Math.round(size)}px Anton`; c.textAlign = 'center'; c.lineWidth = size / 6; c.strokeStyle = '#000'; c.lineJoin = 'round'; c.strokeText(txt, 0, 0); c.fillStyle = col; c.fillText(txt, 0, 0); c.restore(); };
     // timeline (seconds)
     const T_UP = .5, T_CUFF1 = .75, T_CUFF2 = 1.05, T_MARCH = 1.6, T_DOOR = 3.3, T_FLY = 3.8, T_SHUT = 4.45, T_LOCK = 4.9, T_LEAVE = 5.3, T_UPAGAIN = 5.6, T_BARS = 6.4;
     this.run((c, W, H, t) => {
@@ -580,9 +584,9 @@ const Scenes = {
       let g = c.createLinearGradient(0, 0, 0, fy); g.addColorStop(0, '#0b0d1a'); g.addColorStop(1, '#1e2238'); c.fillStyle = g; c.fillRect(-20, 0, W + 40, fy);
       for (let y = 0; y < fy; y += 22) for (let x = -((y / 22) % 2) * 22; x < W + 20; x += 44) { c.fillStyle = (x * 7 + y) % 3 ? '#1a1d31' : '#202439'; c.fillRect(x + 2, y + 2, 40, 18); }
       // wanted poster of you on the wall
-      { const px = cx - 220 * S, py = fy - 205 * S; c.save(); c.translate(px, py); c.rotate(-.05); c.fillStyle = '#f3e6c4'; c.fillRect(-42 * S, 0, 84 * S, 104 * S); c.fillStyle = '#c8102e'; c.font = `${Math.round(20 * S)}px Bangers`; c.textAlign = 'center'; c.fillText('WANTED', 0, 22 * S);
+      { const px = cx - 220 * S, py = fy - 205 * S; c.save(); c.translate(px, py); c.rotate(-.05); c.fillStyle = '#f3e6c4'; c.fillRect(-42 * S, 0, 84 * S, 104 * S); c.fillStyle = '#c8102e'; c.font = `${Math.round(20 * S)}px Anton`; c.textAlign = 'center'; c.fillText('WANTED', 0, 22 * S);
         c.save(); c.beginPath(); c.rect(-32 * S, 28 * S, 64 * S, 54 * S); c.clip(); c.fillStyle = '#cbb98f'; c.fill(); drawPerson(c, me, 0, 108 * S, 0, Math.PI / 2, 2.2 * S, false); c.restore();
-        c.fillStyle = '#111'; c.font = `${Math.round(11 * S)}px Bangers`; c.fillText('FOR CANDY CRIMES', 0, 96 * S); c.fillStyle = '#888'; circ(c, 0, 4 * S, 3 * S); c.fill(); c.restore(); }
+        c.fillStyle = '#111'; c.font = `${Math.round(11 * S)}px Anton`; c.fillText('FOR CANDY CRIMES', 0, 96 * S); c.fillStyle = '#888'; circ(c, 0, 4 * S, 3 * S); c.fill(); c.restore(); }
       // floor
       c.fillStyle = '#12131f'; c.fillRect(-20, fy, W + 40, H - fy); c.fillStyle = '#00000088'; c.fillRect(-20, fy, W + 40, 6);
       c.strokeStyle = '#ffffff0a'; c.lineWidth = 2; for (let x = -((cx) % (60 * S)); x < W; x += 60 * S) { c.beginPath(); c.moveTo(x, fy + 6); c.lineTo(x - 80 * S, H); c.stroke(); }
@@ -755,7 +759,7 @@ const Scenes = {
       drawPile(c, pileX, fy, R, pileH * squash, 30 + landed, t, S);
       // sign stuck in the floor next to the pile
       { const sx = pileX - R * .95; c.strokeStyle = '#6d4c2f'; c.lineWidth = 4 * S; c.beginPath(); c.moveTo(sx, fy + 2); c.lineTo(sx, fy - 62 * S); c.stroke();
-        c.save(); c.translate(sx, fy - 70 * S); c.rotate(-.05); rr(c, -48 * S, -15 * S, 96 * S, 26 * S, 4); fs(c, '#f3efe4', '#000', 2); c.fillStyle = '#c8102e'; c.font = `${Math.round(15 * S)}px Bangers`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(`STASH: ${(stash0 + landed).toLocaleString()}`, 0, -2 * S); c.restore(); }
+        c.save(); c.translate(sx, fy - 70 * S); c.rotate(-.05); rr(c, -48 * S, -15 * S, 96 * S, 26 * S, 4); fs(c, '#f3efe4', '#000', 2); c.fillStyle = '#c8102e'; c.font = `${Math.round(15 * S)}px Anton`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(`STASH: ${(stash0 + landed).toLocaleString()}`, 0, -2 * S); c.restore(); }
       // ----- Mr. Sprinkles -----
       const bx = cx + 285 * S, bj = t > T_DIVE + .6 ? Math.abs(Math.sin(t * 6)) * 10 * S : 0;
       drawPerson(c, t > T_DIVE + .6 ? bossCheer : BOSS, bx, fy - bj, t, Math.PI, K * 1.05, false);
@@ -832,7 +836,7 @@ const Scenes = {
 function wrapText(c, txt, x, y, mw, lh) { const w = txt.split(' '); let line = '', ys = y; const lines = []; for (const word of w) { const t = line ? line + ' ' + word : word; if (c.measureText(t).width > mw && line) { lines.push(line); line = word; } else line = t; } lines.push(line); lines.forEach((l, i) => c.fillText(l, x, ys + i * lh)); }
 const fitTitle = (txt, W, max) => Math.min(max, W * .92 / (txt.length * .86));
 function ransom(c, txt, size) {
-  const fonts = ['Anton', 'Bangers', 'Archivo Black', 'Permanent Marker'], st = [['#fff', '#000'], ['#000', '#fff'], ['#e3001b', '#fff'], ['#ffd21f', '#000']];
+  const fonts = ['Anton', 'Oswald', 'Archivo Black', 'Special Elite'], st = [['#fff', '#000'], ['#000', '#fff'], ['#e3001b', '#fff'], ['#ffd21f', '#000']];
   c.font = `${size}px Anton`; let widths = [...txt].map((ch, i) => { c.font = `${size}px '${fonts[i % 4]}'`; return ch === ' ' ? size * .3 : c.measureText(ch).width + size * .25; });
   const tot = widths.reduce((a, b) => a + b, 0); let x = -tot / 2;
   [...txt].forEach((ch, i) => { const w = widths[i]; if (ch !== ' ') { const [bg, fg] = st[(i * 3) % 4]; c.save(); c.translate(x + w / 2, ((i * 7) % 5 - 2) * size * .05); c.rotate(((i * 37) % 13 - 6) * .02); c.fillStyle = '#000'; c.fillRect(-w / 2 + 4, -size * .62 + 4, w, size * 1.1); c.fillStyle = bg; c.fillRect(-w / 2, -size * .62, w, size * 1.1); c.fillStyle = fg; c.font = `${size}px '${fonts[i % 4]}'`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ch, 0, 0); c.restore(); } x += w; });
@@ -848,7 +852,7 @@ function hideoutBG(c, W, H, t, S, fy) {
   for (const sx of [W * .08, W * .74]) for (let r = 0; r < 2; r++) { const y = fy - (150 + r * 70) * S; c.fillStyle = '#5a3825'; c.fillRect(sx, y, 120 * S, 7 * S); for (let j = 0; j < 4; j++) { const jx = sx + (14 + j * 30) * S; rr(c, jx - 10 * S, y - 32 * S, 20 * S, 32 * S, 5 * S); fs(c, '#ffffff22', '#ffffff55', 1.5); drawCandy(c, CANDY_TYPES[(j + r) % 4], jx, y - 14 * S, 16 * S, j); } }
   // neon sign
   const on = t < .3 ? (Math.floor(t * 30) % 2) : 1, nx = W / 2, ny = fy - 250 * S;
-  c.save(); c.font = `${Math.round(30 * S)}px 'Permanent Marker', Bangers`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ff4f8b'; c.shadowBlur = on ? 18 : 0; c.fillStyle = on ? '#ffd1e6' : '#5a2a44'; c.fillText("SPRINKLES' SWEETS", nx, ny); c.restore();
+  c.save(); c.font = `${Math.round(30 * S)}px 'Special Elite', Anton`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ff4f8b'; c.shadowBlur = on ? 18 : 0; c.fillStyle = on ? '#ffd1e6' : '#5a2a44'; c.fillText("SPRINKLES' SWEETS", nx, ny); c.restore();
   // string lights
   c.strokeStyle = '#111'; c.lineWidth = 2; c.beginPath(); for (let x = 0; x <= W; x += 10) c.lineTo(x, 26 * S + Math.sin(x / W * Math.PI * 3) * 14 * S); c.stroke();
   const lc = ['#ffd21f', '#ff4f8b', '#29b6f6', '#7dff8a', '#b388ff'];

@@ -854,7 +854,7 @@ function render() {
   if (G.vanT >= 0 || G.over === 'win') { const v = G.van, a = G.vanArr, ex = 220 * (1 - easeOut(a)); const vx = v.px + v.dx * ex + (v.dy ? ex * .0 : 0), vy = v.py + v.dy * ex;
     ctx.save(); ctx.globalAlpha = .5 + .3 * Math.sin(t * 8); ctx.fillStyle = '#ffd21f'; circ(ctx, v.x, v.y, 18 + Math.sin(t * 8) * 3); ctx.fill(); ctx.restore();
     drawVanTop(ctx, vx, vy, v.ang, t, a >= 1 && !G.hot);
-    if (a >= 1 && G.hot) { ctx.save(); ctx.translate(vx, vy - 30); const s = 1 + Math.sin(t * 8) * .06; ctx.scale(s, s); ctx.beginPath(); ctx.arc(0, -8, 8, Math.PI, 0); ctx.strokeStyle = '#000'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ddd'; ctx.lineWidth = 3.5; ctx.stroke(); rr(ctx, -12, -8, 24, 18, 3); fs(ctx, '#ff3b3b', '#000', 2.5); ctx.fillStyle = '#000'; circ(ctx, 0, 0, 2.6); ctx.fill(); ctx.font = '15px Bangers'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText('LOCKED', 0, 28); ctx.fillStyle = '#ff6060'; ctx.fillText('LOCKED', 0, 28); ctx.restore(); }
+    if (a >= 1 && G.hot) { ctx.save(); ctx.translate(vx, vy - 30); const s = 1 + Math.sin(t * 8) * .06; ctx.scale(s, s); ctx.beginPath(); ctx.arc(0, -8, 8, Math.PI, 0); ctx.strokeStyle = '#000'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ddd'; ctx.lineWidth = 3.5; ctx.stroke(); rr(ctx, -12, -8, 24, 18, 3); fs(ctx, '#ff3b3b', '#000', 2.5); ctx.fillStyle = '#000'; circ(ctx, 0, 0, 2.6); ctx.fill(); ctx.font = '15px Anton'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText('LOCKED', 0, 28); ctx.fillStyle = '#ff6060'; ctx.fillText('LOCKED', 0, 28); ctx.restore(); }
   }
   if (G.intro && G.intro.mode === 'enter' && G.intro.kind === 'van') drawEnterVan(G.intro, t);
   for (const car of G.cars) { const d = G.door, k = Math.max(0, 1 - car.t / 1.2); drawCopCarTop(ctx, d.x + d.dx * (56 + 200 * k * k) , d.y + d.dy * (50 + 200 * k * k), d.dx ? 0 : Math.PI / 2, t); }
@@ -886,7 +886,7 @@ function render() {
   // hidden meter
   if (p.hidden) drawRustle(p.hidden);
   drawShadeEye();
-  if (G.swap) { const k = Math.min(1, G.swap.t / 5); ctx.save(); ctx.fillStyle = '#000c'; circ(ctx, p.x, p.y - 84, 15); ctx.fill(); ctx.strokeStyle = '#c58bff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(p.x, p.y - 84, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.font = '16px Bangers'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText('getting changed...', p.x, p.y - 106); ctx.fillStyle = '#fff'; ctx.fillText('getting changed...', p.x, p.y - 106); ctx.restore(); }
+  if (G.swap) { const k = Math.min(1, G.swap.t / 5); ctx.save(); ctx.fillStyle = '#000c'; circ(ctx, p.x, p.y - 84, 15); ctx.fill(); ctx.strokeStyle = '#c58bff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(p.x, p.y - 84, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.font = '16px Anton'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText('getting changed...', p.x, p.y - 106); ctx.fillStyle = '#fff'; ctx.fillText('getting changed...', p.x, p.y - 106); ctx.restore(); }
   for (const c of G.cops) if (c.gum) drawGumTag(c);
   const talk = G.kids.filter(k => k.say || k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); for (const k of talk.slice(1)) if (k.tattle) { ctx.save(); circ(ctx, k.x, k.y - 56, 7); fs(ctx, '#ff9800', '#000', 2); ctx.fillStyle = '#000'; ctx.font = '800 11px Rubik'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', k.x, k.y - 55.5); ctx.restore(); }
   for (const k of talk.slice(0, 1)) { const txt = k.say ? k.say.txt : 'MISTER!!'; ctx.save(); ctx.font = '800 11px Rubik'; const w = ctx.measureText(txt).width + 14, x = k.x, y = k.y - 60; rr(ctx, x - w / 2, y - 11, w, 20, 8); fs(ctx, k.tattle ? '#ffe0e0' : '#fff', '#000', 2); ctx.fillStyle = k.tattle ? '#c8102e' : '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y); ctx.restore(); }
@@ -897,7 +897,7 @@ function render() {
     ctx.globalAlpha = q.k === 'smoke' ? a * .7 : a; ctx.fillStyle = q.col; circ(ctx, q.x, q.y, q.k === 'smoke' ? q.s * (1.6 - a * .6) : q.s); ctx.fill(); ctx.globalAlpha = 1;
   }
   if (G.intro && G.intro.mode === 'plan') drawPlan(G.intro.t);
-  for (const f of G.floats) { ctx.save(); ctx.globalAlpha = clamp(f.life * 2, 0, 1); const sc = f.big ? 1 + Math.max(0, f.life - .8) * 4 : 1; ctx.font = `${Math.round(22 * (f.big ? 1.1 : .8) * sc)}px Bangers`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText(f.txt, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(f.txt, f.x, f.y); ctx.restore(); }
+  for (const f of G.floats) { ctx.save(); ctx.globalAlpha = clamp(f.life * 2, 0, 1); const sc = f.big ? 1 + Math.max(0, f.life - .8) * 4 : 1; ctx.font = `${Math.round(22 * (f.big ? 1.1 : .8) * sc)}px Anton`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText(f.txt, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(f.txt, f.x, f.y); ctx.restore(); }
   ctx.restore();
   // screen overlays: chase vignette, blackout, alert
   if (G.vanT > 0 && G.vanArr >= 1) for (const [ex, ey, lbl] of [[G.van.x, G.van.y, 'VAN'], ...(G.exit2 ? [[G.exit2.x, G.exit2.y, 'EXIT']] : [])]) { // arrows to the exits when off screen
@@ -905,7 +905,7 @@ function render() {
     if (sx < m || sy < m + 60 || sx > VW - m || sy > VH - m) {
       const ax = clamp(sx, m, VW - m), ay = clamp(sy, m + 70, VH - m - 20), an = Math.atan2(sy - VH / 2, sx - VW / 2);
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(an); const b = Math.sin(t * 8) * 4; ctx.beginPath(); ctx.moveTo(22 + b, 0); ctx.lineTo(-8 + b, -16); ctx.lineTo(-2 + b, 0); ctx.lineTo(-8 + b, 16); ctx.closePath(); fs(ctx, '#ffd21f', '#000', 3); ctx.restore();
-      ctx.save(); ctx.font = '18px Bangers'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText(lbl, ax - Math.cos(an) * 26, ay - Math.sin(an) * 26 + 6); ctx.fillStyle = '#ffd21f'; ctx.fillText(lbl, ax - Math.cos(an) * 26, ay - Math.sin(an) * 26 + 6); ctx.restore();
+      ctx.save(); ctx.font = '18px Anton'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText(lbl, ax - Math.cos(an) * 26, ay - Math.sin(an) * 26 + 6); ctx.fillStyle = '#ffd21f'; ctx.fillText(lbl, ax - Math.cos(an) * 26, ay - Math.sin(an) * 26 + 6); ctx.restore();
     }
   }
   if (PT.down && PT.drag) { ctx.save(); ctx.globalAlpha = .55; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; circ(ctx, PT.sx, PT.sy, 54); ctx.stroke(); ctx.fillStyle = '#0004'; ctx.fill(); const dx = PT.x - PT.sx, dy = PT.y - PT.sy, L = Math.hypot(dx, dy) || 1, r = Math.min(L, 54); ctx.globalAlpha = .85; circ(ctx, PT.sx + dx / L * r, PT.sy + dy / L * r, 22); fs(ctx, '#e3001b', '#fff', 3); ctx.restore(); }
@@ -941,7 +941,7 @@ function drawCopEnt(c) {
     const s = 1 + Math.max(0, c.mark - 1) * 1.5;
     ctx.save(); ctx.translate(c.x, hy); ctx.scale(s, s);
     ctx.beginPath(); ctx.moveTo(-9, -12); ctx.lineTo(9, -12); ctx.lineTo(9, 6); ctx.lineTo(3, 6); ctx.lineTo(0, 11); ctx.lineTo(-3, 6); ctx.lineTo(-9, 6); ctx.closePath(); fs(ctx, red ? '#e3001b' : '#ffd21f', '#000', 2);
-    ctx.fillStyle = red ? '#fff' : '#000'; ctx.font = '17px Bangers'; ctx.textAlign = 'center'; ctx.fillText(k, 0, 3.5); ctx.restore();
+    ctx.fillStyle = red ? '#fff' : '#000'; ctx.font = '17px Anton'; ctx.textAlign = 'center'; ctx.fillText(k, 0, 3.5); ctx.restore();
     if (c.state === 'bsearch' && c.bT >= 0) { ctx.fillStyle = '#000a'; ctx.fillRect(c.x - 12, hy + 14, 24, 4); ctx.fillStyle = '#ffd21f'; ctx.fillRect(c.x - 12, hy + 14, 24 * Math.min(1, c.bT), 4); }
     if (c.state === 'sus') { ctx.fillStyle = '#000a'; ctx.fillRect(c.x - 12, hy + 14, 24, 4); ctx.fillStyle = '#ff9800'; ctx.fillRect(c.x - 12, hy + 14, 24 * c.sus, 4); }
   }
@@ -980,7 +980,7 @@ function drawCryFX(c, k, look, x, y, ct, fx, s) {
   const tt = ct, ph = (k.ph || 0);
   const tears = (cols, spread = 1, n = 5) => { for (const d of [-1, 1]) for (let i = 0; i < n; i++) { const q = ((tt * 1.6 + i / n) % 1); const tx = x + d * (2.4 + q * 12 * spread) * s, ty = y + (-35 - Math.sin(q * Math.PI) * 7 * spread + q * 30) * s; c.fillStyle = Array.isArray(cols) ? cols[(i + (d > 0 ? 2 : 0)) % cols.length] : cols; c.beginPath(); c.ellipse(tx, ty, 1.1 * s, 1.7 * s, 0, 0, 7); c.fill(); } };
   const quiet = k.stolen && (ct < .9 || ct > 3); // in a level the words go away after a moment, the tears stay
-  const bubble = (txt, col = '#fff', tc = '#000') => { if (quiet) return; const by = y - 56 * s + Math.sin(tt * 8) * 2; c.save(); c.font = `${Math.round(16 * s)}px Bangers`; const w = c.measureText(txt).width + 12; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, by - 13 * s, w, 18 * s, 6) : c.rect(x - w / 2, by - 13 * s, w, 18 * s); fs(c, col, '#000', 2); c.fillStyle = tc; c.textAlign = 'center'; c.fillText(txt, x, by + 1); c.restore(); };
+  const bubble = (txt, col = '#fff', tc = '#000') => { if (quiet) return; const by = y - 56 * s + Math.sin(tt * 8) * 2; c.save(); c.font = `${Math.round(16 * s)}px Anton`; const w = c.measureText(txt).width + 12; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, by - 13 * s, w, 18 * s, 6) : c.rect(x - w / 2, by - 13 * s, w, 18 * s); fs(c, col, '#000', 2); c.fillStyle = tc; c.textAlign = 'center'; c.fillText(txt, x, by + 1); c.restore(); };
   if (fx === 'flood') { const r = Math.min(34, 8 + tt * 6) * s; ell(c, x, y + 2, r, r * .5); c.fillStyle = 'rgba(79,179,232,.55)'; c.fill(); if (r > 20) { const dx = x + Math.cos(tt) * r * .6, dy = y + 2 + Math.sin(tt) * r * .25; ell(c, dx, dy, 5 * s, 4 * s); fs(c, '#ffd21f', OL, 1.2); circ(c, dx + 3 * s, dy - 4 * s, 3 * s); fs(c, '#ffd21f', OL, 1.2); c.fillStyle = '#ff9800'; c.fillRect(dx + 5 * s, dy - 4 * s, 3 * s, 1.5 * s); } }
   if (fx === 'faint') {
     const fall = Math.min(1, tt * 2.5);
@@ -999,7 +999,7 @@ function drawCryFX(c, k, look, x, y, ct, fx, s) {
   } else if (fx === 'tantrum') {
     for (let i = 0; i < 4; i++) { const q = (tt * 2 + i / 4) % 1; c.fillStyle = `rgba(200,180,150,${.6 * (1 - q)})`; circ(c, x + (i % 2 ? 1 : -1) * (6 + q * 16) * s, y - q * 6 * s, (3 + q * 5) * s); c.fill(); }
     tears('#8fb4cc', .7, 3);
-    if (!quiet) { c.save(); c.font = `${Math.round(19 * s)}px Bangers`; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#000'; const j = Math.sin(tt * 25) * 2; c.strokeText('NOOOO!', x + j, y - 56 * s); c.fillStyle = '#ff3b3b'; c.fillText('NOOOO!', x + j, y - 56 * s); c.restore(); }
+    if (!quiet) { c.save(); c.font = `${Math.round(19 * s)}px Anton`; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#000'; const j = Math.sin(tt * 25) * 2; c.strokeText('NOOOO!', x + j, y - 56 * s); c.fillStyle = '#ff3b3b'; c.fillText('NOOOO!', x + j, y - 56 * s); c.restore(); }
   } else if (fx === 'snot') {
     const q = (tt * .55) % 1, r = (2 + q * 11) * s; if (q < .93) { circ(c, x + 1.6 * s, y - 33 * s + r * .6, r); c.fillStyle = 'rgba(180,240,150,.55)'; c.fill(); c.strokeStyle = 'rgba(80,160,60,.8)'; c.lineWidth = 1.3; c.stroke(); c.fillStyle = '#fff9'; circ(c, x + 1.6 * s - r * .35, y - 33 * s + r * .3, r * .22); c.fill(); }
     else { for (let i = 0; i < 6; i++) { c.fillStyle = '#b4f096'; circ(c, x + 3 * s + Math.cos(i) * 14 * s, y - 30 * s + Math.sin(i) * 10 * s, 2 * s); c.fill(); } }
@@ -1095,7 +1095,7 @@ function tutDraw(cx, cy, t) {
   const st = G.tut.step, locked = st === TUT_VAN && G.hot;
   const tag = locked ? 'LOCKED' : (st === 3 && G.p.hidden ? 'STAY STILL' : TUT_STEPS[st].tag), col = locked ? '#ff3b3b' : '#ffd21f';
   const sx = (tg[0] - cx) * ZOOM + VW / 2, sy = (tg[1] - cy) * ZOOM + VH / 2, m = 50, b = Math.abs(Math.sin(t * 5)) * 12;
-  const label = (x, y) => { ctx.font = '24px Bangers'; const w = ctx.measureText(tag).width + 22; ctx.save(); ctx.translate(x, y); ctx.rotate(-.04); ctx.fillStyle = '#000'; ctx.fillRect(-w / 2 + 4, -17, w, 32); ctx.fillStyle = col; ctx.fillRect(-w / 2, -21, w, 32); ctx.fillStyle = locked ? '#fff' : '#000'; ctx.textAlign = 'center'; ctx.fillText(tag, 0, 4); ctx.restore(); };
+  const label = (x, y) => { ctx.font = '24px Anton'; const w = ctx.measureText(tag).width + 22; ctx.save(); ctx.translate(x, y); ctx.rotate(-.04); ctx.fillStyle = '#000'; ctx.fillRect(-w / 2 + 4, -17, w, 32); ctx.fillStyle = col; ctx.fillRect(-w / 2, -21, w, 32); ctx.fillStyle = locked ? '#fff' : '#000'; ctx.textAlign = 'center'; ctx.fillText(tag, 0, 4); ctx.restore(); };
   ctx.save();
   if (sx > m && sx < VW - m && sy > 140 && sy < VH - m) {
     for (let i = 0; i < 2; i++) { const q = (t * .9 + i / 2) % 1; ctx.globalAlpha = 1 - q; ctx.strokeStyle = col; ctx.lineWidth = 5; circ(ctx, sx, sy, (16 + q * 26) * ZOOM); ctx.stroke(); }
@@ -1115,13 +1115,13 @@ function drawIntro(I) {
   const W = VW, H = VH, t = I.t, ch = G.ch;
   if (I.mode === 'enter') { // thin letterbox + caption while you arrive
     const k = Math.min(1, t * 3, Math.max(0, (I.dur - t) * 3)), bh = H * .09 * k; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
-    ctx.save(); ctx.globalAlpha = k; ctx.textAlign = 'left'; ctx.font = `${Math.round(Math.min(40, W / 15))}px Bangers`; ctx.fillStyle = '#ffd21f'; ctx.fillText(ch.name.toUpperCase(), 24, H - bh - 40);
+    ctx.save(); ctx.globalAlpha = k; ctx.textAlign = 'left'; ctx.font = `${Math.round(Math.min(40, W / 15))}px Anton`; ctx.fillStyle = '#ffd21f'; ctx.fillText(ch.name.toUpperCase(), 24, H - bh - 40);
     ctx.font = `700 ${Math.round(Math.min(17, W / 26))}px Rubik`; ctx.fillStyle = '#fff'; ctx.fillText(I.kind === 'van' ? `gets dropped off at ${G.map.name}` : I.kind === 'hole' ? `climbs out of the manhole at ${G.map.name}` : `crawls out of a vent in ${G.map.name}`, 26, H - bh - 14); ctx.restore();
     return;
   }
   if (I.mode === 'walk') { // cinematic letterbox + caption
     const k = Math.min(1, t * 2.5), bh = H * .12 * k; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
-    ctx.save(); ctx.globalAlpha = Math.min(1, t * 1.5); ctx.textAlign = 'left'; ctx.font = `${Math.round(Math.min(46, W / 14))}px Bangers`; ctx.fillStyle = '#ffd21f'; ctx.fillText(ch.name.toUpperCase(), 24, H - bh - 46);
+    ctx.save(); ctx.globalAlpha = Math.min(1, t * 1.5); ctx.textAlign = 'left'; ctx.font = `${Math.round(Math.min(46, W / 14))}px Anton`; ctx.fillStyle = '#ffd21f'; ctx.fillText(ch.name.toUpperCase(), 24, H - bh - 46);
     ctx.font = `700 ${Math.round(Math.min(18, W / 26))}px Rubik`; ctx.fillStyle = '#fff'; ctx.fillText(`arrives at ${G.map.name}`, 26, H - bh - 18); ctx.restore();
     return;
   }
@@ -1141,14 +1141,14 @@ function drawIntro(I) {
     // name slides in from the right
     const nx = W * 1.3 - (W * 1.3 - W * .52) * easeOut(Math.min(1, Math.max(0, t - .15) * 2.4));
     ctx.save(); ctx.translate(nx, H * .5); ctx.rotate(-.18); ctx.textAlign = 'left';
-    ctx.font = `${Math.round(Math.min(96, W / 8.5))}px Bangers`; ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.strokeText(ch.name.toUpperCase(), 0, 10); ctx.fillStyle = '#fff'; ctx.fillText(ch.name.toUpperCase(), 0, 10);
-    ctx.font = `${Math.round(Math.min(28, W / 28))}px Bangers`; ctx.fillStyle = '#ffd21f'; ctx.fillText(`${G.map.name.toUpperCase()}  ·  ${G.tut ? 'TUTORIAL' : DIFFS[G.diff]}`, 4, 50);
+    ctx.font = `${Math.round(Math.min(96, W / 8.5))}px Anton`; ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.strokeText(ch.name.toUpperCase(), 0, 10); ctx.fillStyle = '#fff'; ctx.fillText(ch.name.toUpperCase(), 0, 10);
+    ctx.font = `${Math.round(Math.min(28, W / 28))}px Anton`; ctx.fillStyle = '#ffd21f'; ctx.fillText(`${G.map.name.toUpperCase()}  ·  ${G.tut ? 'TUTORIAL' : DIFFS[G.diff]}`, 4, 50);
     ctx.restore(); ctx.restore();
   }
   // countdown
   if (t > 1.7) {
     const n = 3 - Math.floor(t - 1.7), f = (t - 1.7) % 1;
-    if (n >= 1) { ctx.save(); ctx.translate(W / 2, H / 2); const s = 1.8 - easeOut(Math.min(1, f * 3)) * .9; ctx.scale(s, s); ctx.globalAlpha = 1 - Math.max(0, f - .7) * 3; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${Math.round(Math.min(220, H / 3))}px Bangers`; ctx.lineWidth = 14; ctx.strokeStyle = '#000'; ctx.strokeText(n, 0, 0); ctx.fillStyle = ['#ff3b4f', '#ffd21f', '#7dff8a'][3 - n]; ctx.fillText(n, 0, 0); ctx.restore(); }
+    if (n >= 1) { ctx.save(); ctx.translate(W / 2, H / 2); const s = 1.8 - easeOut(Math.min(1, f * 3)) * .9; ctx.scale(s, s); ctx.globalAlpha = 1 - Math.max(0, f - .7) * 3; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${Math.round(Math.min(220, H / 3))}px Anton`; ctx.lineWidth = 14; ctx.strokeStyle = '#000'; ctx.strokeText(n, 0, 0); ctx.fillStyle = ['#ff3b4f', '#ffd21f', '#7dff8a'][3 - n]; ctx.fillText(n, 0, 0); ctx.restore(); }
   }
 }
 
@@ -1167,7 +1167,7 @@ function drawPlan(t) { // heist blueprint overlay (world space)
   const a = clamp(Math.min(t * 3, (3 - t) * 2.2), 0, 1); if (a <= 0) return; const W = MW * TILE, H = MH * TILE;
   ctx.save(); ctx.globalAlpha = a * .62; ctx.fillStyle = '#0b3d8c'; ctx.fillRect(-10, -10, W + 20, H + 20); ctx.globalAlpha = a * .25; ctx.strokeStyle = '#9fd0ff'; ctx.lineWidth = 1;
   for (let x = 0; x <= W; x += TILE) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); } for (let y = 0; y <= H; y += TILE) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  ctx.globalAlpha = a; ctx.font = '20px Bangers'; ctx.textAlign = 'center'; ctx.lineWidth = 4;
+  ctx.globalAlpha = a; ctx.font = '20px Anton'; ctx.textAlign = 'center'; ctx.lineWidth = 4;
   const tag = (x, y, txt, col) => { ctx.strokeStyle = '#000'; ctx.strokeText(txt, x, y); ctx.fillStyle = col; ctx.fillText(txt, x, y); };
   G.kids.forEach((k, i) => { const d = clamp((t - .35 - i * .12) * 4, 0, 1); if (!d) return; ctx.strokeStyle = '#ff3b4f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(k.x, k.y - 12, 22, -Math.PI / 2, -Math.PI / 2 + d * Math.PI * 2); ctx.stroke(); if (d >= 1) tag(k.x, k.y - 40, 'TARGET', '#ff8a96'); });
   G.cops.forEach(c => { if (c.enterDelay > 0) return; ctx.setLineDash([6, 6]); ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(c.x, c.y); for (const w of c.route) ctx.lineTo(w.x, w.y); ctx.stroke(); ctx.setLineDash([]); tag(c.x, c.y - 44, 'GUARD', '#ffd21f'); });
@@ -1177,7 +1177,7 @@ function drawPlan(t) { // heist blueprint overlay (world space)
 }
 function drawPlanTitle(t) {
   const a = clamp(Math.min(t * 3, (3 - t) * 2.2), 0, 1); if (a <= 0) return;
-  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#000c'; ctx.fillRect(0, 0, VW, 70); ctx.textAlign = 'left'; ctx.font = `${Math.round(Math.min(40, VW / 14))}px Bangers`; ctx.fillStyle = '#9fd0ff'; ctx.fillText('THE PLAN', 18, 44);
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#000c'; ctx.fillRect(0, 0, VW, 70); ctx.textAlign = 'left'; ctx.font = `${Math.round(Math.min(40, VW / 14))}px Anton`; ctx.fillStyle = '#9fd0ff'; ctx.fillText('THE PLAN', 18, 44);
   ctx.textAlign = 'right'; ctx.font = '700 14px Rubik'; ctx.fillStyle = '#fff'; ctx.fillText(`${G.map.name} · ${G.total} targets · ${G.tut ? 'tutorial' : DIFFS[G.diff].toLowerCase()}`, VW - 16, 42); ctx.restore();
 }
 
@@ -1217,11 +1217,11 @@ function drawClimb(p, t) {
   ctx.restore();
   ctx.fillStyle = '#000b'; circ(ctx, x, y - 84, 14); ctx.fill(); ctx.strokeStyle = C.seen ? '#ff5050' : '#9fd0ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 84, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
   if (C.seen) { // Persona-style slab: black, red offset shadow, white text
-    ctx.save(); ctx.translate(x, y - 89); ctx.rotate(-.07); ctx.font = '16px Anton, Bangers'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText('SPOTTED!').width + 18;
+    ctx.save(); ctx.translate(x, y - 89); ctx.rotate(-.07); ctx.font = '16px Anton'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText('SPOTTED!').width + 18;
     const slab = () => { ctx.beginPath(); ctx.moveTo(-w / 2, -10); ctx.lineTo(w / 2 + 2, -12); ctx.lineTo(w / 2 - 2, 11); ctx.lineTo(-w / 2 - 1, 9); ctx.closePath(); };
     ctx.save(); ctx.translate(4, 3); slab(); ctx.fillStyle = '#e3001b'; ctx.fill(); ctx.restore(); slab(); ctx.fillStyle = '#0b0b14'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.fillText('SPOTTED!', 0, 1); ctx.restore();
-  } else { ctx.font = '15px Bangers'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText('climbing in...', x, y - 84); ctx.fillStyle = '#fff'; ctx.fillText('climbing in...', x, y - 84); }
+  } else { ctx.font = '15px Anton'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText('climbing in...', x, y - 84); ctx.fillStyle = '#fff'; ctx.fillText('climbing in...', x, y - 84); }
   ctx.restore();
 }
 

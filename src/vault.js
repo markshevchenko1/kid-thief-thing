@@ -53,7 +53,7 @@ function vaultDraw(t) { // notes on the floor, safe in the wall
     }
     c.restore();
   }
-  for (const n of V.notes) { if (n.got || !onScreen(n.x, n.y, 20)) continue; c.save(); c.translate(n.x, n.y); c.rotate(n.r); c.fillStyle = 'rgba(13,14,56,.28)'; c.fillRect(-4, -5, 13, 15); c.fillStyle = '#fff3c9'; c.fillRect(-6, -8, 12, 15); c.strokeStyle = OL; c.lineWidth = 1.4; c.strokeRect(-6, -8, 12, 15); c.fillStyle = '#c8102e'; c.font = '11px Bangers'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 0, .5); c.restore(); }
+  for (const n of V.notes) { if (n.got || !onScreen(n.x, n.y, 20)) continue; c.save(); c.translate(n.x, n.y); c.rotate(n.r); c.fillStyle = 'rgba(13,14,56,.28)'; c.fillRect(-4, -5, 13, 15); c.fillStyle = '#fff3c9'; c.fillRect(-6, -8, 12, 15); c.strokeStyle = OL; c.lineWidth = 1.4; c.strokeRect(-6, -8, 12, 15); c.fillStyle = '#c8102e'; c.font = '11px Anton'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 0, .5); c.restore(); }
 }
 function vaultOver(t) { // above the lighting: twinkles, so notes can be found in the dark, and the code while you crack the safe
   const V = G.vault; if (!V || V.done) return; const c = ctx, p = G.p;
