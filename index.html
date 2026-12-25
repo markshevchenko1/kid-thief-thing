@@ -74,6 +74,11 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 #bHide,#bAbil{width:84px;height:84px;border-radius:50%;position:relative;display:grid;place-items:center;font-family:Anton;font-size:17px;box-shadow:0 5px 0 #000,0 0 0 4px #fff inset}
 #bHide{background:#2bb24c;display:none}
 #bSwap{width:84px;height:84px;border-radius:50%;position:relative;place-items:center;align-content:center;font-family:Anton;font-size:17px;line-height:1;box-shadow:0 5px 0 #000,0 0 0 4px #fff inset;background:#8a3ff0;color:#fff;display:none}#bSwap small{display:block;font:700 10px Rubik;opacity:.85}#bSwap.on{display:grid}#bSwap.busy{background:#444}
+#bPrank{width:84px;height:84px;border-radius:50%;position:relative;place-items:center;align-content:center;font-family:Anton;font-size:17px;line-height:1;box-shadow:0 5px 0 #000,0 0 0 4px #fff inset;background:#e8790c;color:#fff;display:none}#bPrank small{display:block;font:700 10px Rubik;opacity:.85}#bPrank.on{display:grid;animation:pulse 1s infinite}
+.troph{grid-column:1/-1;background:linear-gradient(#0c0e1c,#141733);box-shadow:inset 0 0 0 2px #2a3060;padding:18px 18px 26px}.troph p{margin:0 0 14px;font-weight:700;color:#c7cbe6}.troph p b{font:26px Anton;color:#ffd21f;margin-right:8px}
+.tshelf{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 0}@media(max-width:560px){.tshelf{grid-template-columns:repeat(3,1fr)}}
+.tspot{text-align:center;padding:10px 4px 0;position:relative}.tspot img{width:72px;height:72px;display:block;margin:0 auto;filter:brightness(0) opacity(.55)}.tspot.own img{filter:drop-shadow(0 0 12px #ffd21faa)}.tspot.own{background:radial-gradient(closest-side at 50% 42%,#ffd21f3a,transparent)}
+.tspot span{display:block;margin-top:2px;border-top:7px solid #5a3a22;padding:7px 2px 0;font:700 12px Rubik;color:#7a80a5}.tspot.own span{color:#ffe9a8}
 #bHide.on{display:grid;animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.07)}}
 #bAbil{background:var(--red);overflow:hidden}
@@ -120,6 +125,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
   <div id="hint">Tap to move · Drag anywhere for a joystick · Walk into hiding spots to hide</div>
   <div id="abNote"><canvas id="abNoteI" width="64" height="64"></canvas><span>ABILITY AVAILABLE</span></div>
   <div id="hBtns">
+    <button id="bPrank" aria-label="Set it off">RING<small>once</small></button>
     <button id="bSwap" aria-label="Swap outfit">SWAP<small>outfit</small></button>
     <button id="bHide">HIDE</button>
     <button id="bAbil" aria-label="Ability"><canvas id="abIcon" width="104" height="104"></canvas><i id="abCd"></i><b id="abT"></b><span id="abName"></span></button>
@@ -316,7 +322,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 </section>
 <section id="shop" class="screen sub">
   <div class="shead"><button class="back">BACK</button><h2 class="stitle" id="shopT">HIDEOUT</h2><div class="wallet"><img class="cico" alt=""><span class="wv">0</span></div></div>
-  <div class="sbody"><div class="tabs" id="tabs"><button class="tab" data-t="thieves">THIEVES</button><button class="tab" data-t="upgrades">UPGRADES</button><button class="tab" data-t="cry">CRY FX</button><button class="tab" data-t="skins">COP SKINS</button></div><div class="grid" id="shopGrid"></div></div>
+  <div class="sbody"><div class="tabs" id="tabs"><button class="tab" data-t="thieves">THIEVES</button><button class="tab" data-t="upgrades">UPGRADES</button><button class="tab" data-t="cry">CRY FX</button><button class="tab" data-t="skins">COP SKINS</button><button class="tab" data-t="trophies">TROPHIES</button></div><div class="grid" id="shopGrid"></div></div>
 </section>
 <style>
 #slotRow{display:grid;gap:16px;max-width:900px;margin:0 auto}
@@ -2305,7 +2311,7 @@ function startLevel(mi, diff, entry = 'front') {
   }
   folkSetup();
   if (G.mode) modeSetup();
-  vaultSetup(); securitySetup(); warmPlants();
+  vaultSetup(); securitySetup(); prankSetup(); warmPlants();
   HUD.start(); FX.level(); FX.show(FX.enabled());
 }
 function mkKid(x, y) {
@@ -2454,7 +2460,7 @@ function steal(k) {
   if (!quiet) { G.alertT = 5; for (const c of G.cops) if (c.stun <= 0) { goChase(c, p.x, p.y); c.decoy = null; } }
   k.tattle = null;
   if (seen.length && p.disg) { p.disg = null; popTxt({ x: p.x, y: p.y - 60, txt: 'DISGUISE BLOWN!', col: '#ff6060', life: 1.4, big: 1 }); }
-  if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && ((G.mode && G.mode.mut.tattle) || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(['THIEF!!', 'I SAW THAT!', "I'm telling!!"]), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} KIDS ARE TATTLING!` : 'A KID IS TATTLING! STOP THEM!', 2.2); }
+  if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && !(G.noiseT > 0) && ((G.mode && G.mode.mut.tattle) || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(['THIEF!!', 'I SAW THAT!', "I'm telling!!"]), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} KIDS ARE TATTLING!` : 'A KID IS TATTLING! STOP THEM!', 2.2); }
   if (G.mode) modeSteal(k);
   if (G.stolen >= G.total) { G.vanT = 20; G.vanArr = 0; HUD.banner(G.exit2 ? 'ESCAPE: VAN OR MANHOLE!' : 'GET TO THE VAN!', 2.5, true); SFX.horn(); }
 }
@@ -2630,7 +2636,7 @@ function update(dt) {
   G.items = G.items.filter(i => i.life > 0);
   for (const d of G.decoys) { d.life -= dt; if (d.path && d.path.length) { const [tx, ty] = d.path[0], dd = dist(tx, ty, d.x, d.y); if (dd < 6) d.path.shift(); else { d.x += (tx - d.x) / dd * 165 * dt; d.y += (ty - d.y) / dd * 165 * dt; d.face = Math.atan2(ty - d.y, tx - d.x); } } if (d.life <= 0) { burst(d.x, d.y, '#fff', 16); for (const c of G.cops) if (c.decoy === d) { c.decoy = null; investigate(c, d.x, d.y); copSay(c, 'decoy'); } } }
   G.decoys = G.decoys.filter(d => d.life > 0);
-  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt);
+  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt); prankUpdate(dt);
   // ----- cops -----
   let chased = false;
   for (const c of G.cops) { updateCop(c, dt); if (c.state === 'chase' && !c.decoy) chased = true; }
@@ -2832,6 +2838,7 @@ const ptrUp = e => { if (!PT.down || e.pointerId !== PT.id) return; PT.down = fa
     HUD.hideHint();
     const [wx, wy] = toWorld(e.clientX, e.clientY);
     const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
+    if (G.prank && dist(wx, wy, G.prank.wx, G.prank.wy) < 24 && usePrank()) return;
     const h = G.hides.find(h => (h.tx === tx && h.ty === ty) || dist(h.x, h.y, wx, wy) < 20);
     if (h && h.cd <= 0 && (!p.hidden || p.hidden.h !== h)) { goHide(h); G.tapFx = { x: h.x, y: h.y, t: .5 }; return; }
     p.pendHide = null; G.waterOK = POOL(); p.path = !solidPx(wx, wy) && clearPath(p.x, p.y, wx, wy, 9) ? [[wx, wy]] : astar(p.x, p.y, wx, wy) || []; G.waterOK = false; G.tapFx = { x: wx, y: wy, t: .5 };
@@ -2891,7 +2898,7 @@ function render() {
   for (const car of G.cars) { const d = G.door, k = Math.max(0, 1 - car.t / 1.2); drawCopCarTop(ctx, d.x + d.dx * (56 + 200 * k * k) , d.y + d.dy * (50 + 200 * k * k), d.dx ? 0 : Math.PI / 2, t); }
   // wet footprints
   for (const f of G.prints) { const age = G.t - f.t; if (age > 16) continue; ctx.save(); ctx.globalAlpha = Math.min(.55, (1 - age / 16) * .7) * (.4 + .6 * f.w); ctx.translate(f.x, f.y); ctx.rotate(f.a + Math.PI / 2); ctx.fillStyle = '#3f7fbf'; ell(ctx, 0, 0, 2.6, 4.2); ctx.fill(); ell(ctx, 0, -5.5, 2, 1.8); ctx.fill(); ctx.restore(); }
-  drawScent();
+  prankDraw(t); drawScent();
   // vision cones
   drawCams(t); drawDrops();
   for (const c of G.cops) if (c.enterDelay <= 0 || c.enterDelay === undefined) drawCone(c);
@@ -3067,6 +3074,7 @@ function drawMini() {
   for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
   if (G.dog && !(G.dog.wait > 0)) { c.fillStyle = '#c98a4b'; circ(c, G.dog.x * sx, G.dog.y * sy, 3.6 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.4 * u; c.stroke(); }
   if (G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
+  if (G.prank && G.prank.st === 'ready') { c.fillStyle = '#000'; c.fillRect(G.prank.wx * sx - 5 * u, G.prank.wy * sy - 5 * u, 10 * u, 10 * u); c.fillStyle = '#ffa02e'; c.fillRect(G.prank.wx * sx - 3.6 * u, G.prank.wy * sy - 3.6 * u, 7.2 * u, 7.2 * u); }
   for (const m of G.cams || []) { c.fillStyle = '#000'; c.fillRect(m.x * sx - 5 * u, m.y * sy - 9 * u, 10 * u, 8 * u); c.fillStyle = m.cd > 0 ? '#ff4b4b' : '#50e6ff'; c.fillRect(m.x * sx - 3.6 * u, m.y * sy - 7.6 * u, 7.2 * u, 5.2 * u); }
   if (G.vanT >= 0) { c.fillStyle = '#b388ff'; c.fillRect(G.van.x * sx - 7 * u, G.van.y * sy - 7 * u, 14 * u, 14 * u); }
   c.fillStyle = '#fff'; circ(c, G.p.x * sx, G.p.y * sy, 5.5 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2 * u; c.stroke();
@@ -4316,6 +4324,80 @@ function alarmHud() { // three small bars next to the candy counter
   const A = G.alarm, e = $('hAlarm'), k = !A ? '' : A.lv + ':' + Math.floor(A.v * 20); if (e._k === k) return; e._k = k; e.className = A ? 'on lv' + A.lv + (e.classList.contains('bump') ? ' bump' : '') : ''; if (!A) return;
   if (!e.firstChild) e.innerHTML = '<small>ALARM</small><i><b></b></i><i><b></b></i><i><b></b></i>'; const b = e.querySelectorAll('b'); for (let i = 0; i < 3; i++) b[i].style.width = (i < A.lv ? 100 : i === A.lv ? Math.floor(A.v * 20) * 5 : 0) + '%';
 }
+// ===== MAP PRANKS: one big thing to set off on every map, once per heist (not in the tutorial) =====
+// noise = every cop who isn't chasing you goes to look, and kids are too distracted to tattle. spill = cops slip. dark = the power goes out.
+const PRANKS = {
+  park: { k: 'spill', btn: 'BURST', name: 'SPRINKLER PIPE', pop: 'SPLASH!', col: '#6cc8f5' }, school: { k: 'noise', btn: 'RING', name: 'SCHOOL BELL', pop: 'RIIIING!', art: 'bell' },
+  pool: { k: 'noise', btn: 'SOUND', name: 'LIFEGUARD HORN', pop: 'HOOOONK!', art: 'horn' }, mall: { k: 'dark', btn: 'CUT', name: 'FUSE BOX', pop: 'LIGHTS OUT!' },
+  market: { k: 'spill', btn: 'BURST', name: 'MILK PIPE', pop: 'SPLOSH!', col: '#f4f6fb' }, library: { k: 'noise', btn: 'PULL', name: 'FIRE ALARM', pop: 'WEEE-OOO!', art: 'alarm' },
+  office: { k: 'dark', btn: 'CUT', name: 'FUSE BOX', pop: 'LIGHTS OUT!' }, cinema: { k: 'spill', btn: 'JAM', name: 'POPCORN MACHINE', pop: 'POP POP POP!', col: '#ffe08a', art: 'corn' },
+  station: { k: 'noise', btn: 'SPEAK', name: 'STATION SPEAKER', pop: 'BING BONG!', art: 'horn' }, museum: { k: 'noise', btn: 'PULL', name: 'DISPLAY ALARM', pop: 'WEEE-OOO!', art: 'alarm' },
+  fair: { k: 'dark', btn: 'CUT', name: 'GENERATOR', pop: 'LIGHTS OUT!' }, airport: { k: 'noise', btn: 'PULL', name: 'BAGGAGE ALARM', pop: 'WEEE-OOO!', art: 'alarm' },
+};
+const PRANK_FUSE = { noise: 2.2, spill: .8, dark: .7 }, NOISE_T = 5, SPILL_T = 14, DARK_T = 7;
+function prankSetup() {
+  G.prank = null; G.noiseT = 0; const D = PRANKS[G.map.theme]; if (G.tut || !D) return;
+  const p = G.p, V = G.vault && G.vault.safe, open = (x, y) => '.,'.includes(G.grid[y][x]), spots = [];
+  for (let y = 0; y < MH - 1; y++) for (let x = 2; x < MW - 2; x++) {
+    if (G.grid[y][x] !== '#' || !open(x, y + 1) || G.grid[y][x - 1] !== '#' || G.grid[y][x + 1] !== '#') continue;
+    const X = x * TILE + 16, Y = (y + 1) * TILE + 16, far = (a, b, d) => dist(X, Y, a, b) > d;
+    if (!far(G.van.x, G.van.y, 90) || (V && !far(V.x, V.y, 70)) || G.hides.some(h => !far(h.x, h.y, 40)) || G.vents.some(v => !far(...v.a, 44) || !far(...v.b, 44)) || G.cams.some(c => !far(c.x, c.y, 50))) continue;
+    spots.push({ x: X, y: Y, wx: X, wy: y * TILE + 13, k: dist(X, Y, MW * 16, MH * 16) + hsh(x, y, 77) * 90 });
+  }
+  spots.sort((a, b) => a.k - b.k); const s = spots.find(q => astar(p.x, p.y, q.x, q.y)); if (!s) return; // always the same place on a map, so you can plan with it
+  G.prank = { ...s, D, st: 'ready', t: 0, blobs: [] };
+}
+const nearPrank = () => { const P = G.prank, p = G.p; return P && P.st === 'ready' && !p.hidden && !p.crawl && dist(p.x, p.y, P.x, P.y) < 46 ? P : null; };
+function usePrank() {
+  const P = nearPrank(); if (!P || G.over) return false; P.st = 'fuse'; P.t = PRANK_FUSE[P.D.k]; SFX.tone(300, .08, 'square', .07); SFX.tone(180, .12, 'square', .06, 0, .07); G.shake = Math.max(G.shake, .1); return true;
+}
+function prankUpdate(dt) {
+  const P = G.prank, p = G.p; G.noiseT = Math.max(0, G.noiseT - dt); if (!P || G.over) return;
+  if (!SAVE.prankTip && P.st === 'ready' && G.alertT <= 0 && HUD.bT <= 0 && dist(p.x, p.y, P.x, P.y) < 90) { SAVE.prankTip = true; persist(); HUD.banner(`${P.D.name}|tap the orange button to set it off, once per heist`, 3.2, true); }
+  if (P.st === 'fuse') { const was = P.t; P.t -= dt; if (P.D.k === 'noise' && Math.ceil(P.t * 3) !== Math.ceil(was * 3)) SFX.tone(900, .03, 'square', .04); if (P.t <= 0) prankGo(P); return; }
+  if (P.st !== 'on') return; P.t -= dt; if (P.t <= 0) { P.st = 'done'; return; }
+  if (P.D.k === 'noise' && Math.floor(P.t * 4) !== Math.floor((P.t + dt) * 4)) { const hi = Math.floor(P.t * 4) % 2; P.D.art === 'horn' ? SFX.tone(hi ? 392 : 330, .22, 'sawtooth', .04) : P.D.art === 'bell' ? SFX.tone(hi ? 2100 : 1900, .2, 'triangle', .06) : SFX.tone(hi ? 980 : 740, .22, 'square', .04); }
+  if (P.D.k === 'spill') {
+    const wet = (x, y) => P.blobs.some(b => dist(b.x, b.y, x, y) < b.r);
+    for (const c of G.cops) { c.slipCd = Math.max(0, (c.slipCd || 0) - dt); if (c.stun <= 0 && c.slipCd <= 0 && !(c.enterDelay > 0) && c.moving && wet(c.x, c.y)) { c.stun = 2; c.stunK = 'peel'; c.slipCd = 4.5; SFX.slip(); popTxt({ x: c.x, y: c.y - 46, txt: 'WHOOPS!', col: '#fff', life: 1 }); } }
+    const d = G.dog; if (d && d.stun <= 0 && !(d.wait > 0) && !d.slipped && wet(d.x, d.y)) { d.slipped = true; dogStun(d, 'peel', 2.2); SFX.slip(); }
+  }
+}
+function prankGo(P) {
+  const k = P.D.k; P.st = 'on'; popTxt({ x: P.x, y: P.wy - 14, txt: P.D.pop, col: '#ffb347', life: 1.3, big: 1 }); G.shake = Math.max(G.shake, .25);
+  if (k === 'dark') { P.t = DARK_T; G.blackT = DARK_T; G.flash = Math.max(G.flash, .3); SFX.tone(120, .5, 'sawtooth', .08, -70); SFX.noise(.25, .12); for (let i = 0; i < 16; i++) G.parts.push({ x: P.wx, y: P.wy, vx: rnd(-120, 120), vy: rnd(-90, 60), g: 260, life: rnd(.3, .7), max: .7, col: '#ffe27a', s: rnd(2, 3.4), k: 'dot' }); return; }
+  if (k === 'noise') {
+    P.t = G.noiseT = NOISE_T; for (const c of G.cops) if (c.state !== 'chase' && c.state !== 'seal' && c.stun <= 0 && !(c.enterDelay > 0)) { investigate(c, P.x, P.y); shout(c, '?'); }
+    for (const f of G.folk || []) { f.stare = 2; f.face = Math.atan2(P.y - f.y, P.x - f.x); } return;
+  }
+  P.t = SPILL_T; SFX.noise(.5, .14); burst(P.x, P.y, P.D.col, 26); // the puddle only covers floor that the spill can really reach
+  for (let i = 0; i < 200 && P.blobs.length < 26; i++) { const a = Math.random() * 6.283, d = i ? Math.sqrt(Math.random()) * 92 : 0, x = P.x + Math.cos(a) * d, y = P.y + 26 + Math.sin(a) * d * .8, r = rnd(12, 19); if ([[0, 0], [r, 0], [-r, 0], [0, r * .7], [0, -r * .7]].every(([u, v]) => !solidPx(x + u, y + v)) && los(P.x, P.y, x, y)) P.blobs.push({ x, y, r, s: Math.random() }); }
+}
+function prankDraw(t) {
+  const P = G.prank; if (!P || !onScreen(P.x, P.y, 130)) return; const c = ctx, D = P.D, ready = P.st === 'ready', on = P.st === 'on', art = D.art || (D.k === 'dark' ? 'fuse' : 'pipe');
+  if (P.blobs.length && on) { // puddle, or a carpet of popcorn
+    const grow = clamp((SPILL_T - P.t) * 3, 0, 1); c.save(); c.globalAlpha = Math.min(1, P.t / 1.5) * (art === 'corn' ? 1 : .72); c.fillStyle = D.col;
+    if (art === 'corn') for (const b of P.blobs) for (let i = 0; i < 6; i++) { circ(c, b.x + (hsh(i, 1, b.s * 99) - .5) * b.r * 2 * grow, b.y + (hsh(i, 2, b.s * 99) - .5) * b.r * 1.4 * grow, 3); c.fillStyle = i % 3 ? '#fff3c9' : D.col; c.fill(); }
+    else { c.beginPath(); for (const b of P.blobs) { c.moveTo(b.x + b.r * grow, b.y); c.ellipse(b.x, b.y, b.r * grow, b.r * .72 * grow, 0, 0, 7); } c.fill(); c.globalAlpha *= .8; c.fillStyle = '#fff'; for (const b of P.blobs) if (b.s > .5) { ell(c, b.x - b.r * .3, b.y - b.r * .25, b.r * .32 * grow, 1.6); c.fill(); } }
+    c.restore();
+  }
+  if (ready) { const d = dist(G.p.x, G.p.y, P.x, P.y); if (d < 150) { c.save(); c.globalAlpha = (1 - d / 150) * (.6 + .3 * Math.sin(t * 5)); c.strokeStyle = '#ffa02e'; c.lineWidth = 2.5; c.setLineDash([5, 4]); rr(c, P.wx - 19, P.wy - 18, 38, 36, 6); c.stroke(); c.restore(); } }
+  c.save(); c.translate(P.wx + (P.st === 'fuse' || (on && D.k === 'noise') ? Math.sin(t * 70) * 1.2 : 0), P.wy); c.lineJoin = 'round';
+  if (art === 'bell') { rr(c, -10, -12, 20, 6, 2); fs(c, '#566', OL, 1.6); circ(c, 0, 1, 10.5); fs(c, '#d8343f', OL, 2.2); circ(c, 0, 1, 3); fs(c, '#ffd9a0', OL, 1.4); c.fillStyle = '#ffffff70'; ell(c, -4, -4, 3.4, 2); c.fill(); }
+  else if (art === 'horn') { c.beginPath(); c.moveTo(-10, -4); c.lineTo(-3, -4); c.lineTo(10, -11); c.lineTo(10, 11); c.lineTo(-3, 4); c.lineTo(-10, 4); c.closePath(); fs(c, '#cfd5df', OL, 2.2); c.fillStyle = '#2a2f3d'; ell(c, 10, 0, 2.6, 9); c.fill(); }
+  else if (art === 'alarm') { rr(c, -11, -11, 22, 22, 3); fs(c, '#d8343f', OL, 2.2); c.fillStyle = '#fff'; c.fillRect(-7, 3, 14, 4); rr(c, -4, -8, 8, 9, 2); fs(c, on && Math.sin(t * 22) > 0 ? '#fff6b0' : '#8f1a24', OL, 1.4); }
+  else if (art === 'corn') { rr(c, -12, -15, 24, 29, 3); fs(c, '#d8343f', OL, 2.2); c.fillStyle = '#bfe6ff'; c.fillRect(-9, -10, 18, 13); c.fillStyle = '#ffe9a8'; for (let i = 0; i < 9; i++) { circ(c, -7 + (i % 5) * 3.6, 1 - Math.floor(i / 5) * 3.4 - (on || P.st === 'fuse' ? Math.abs(Math.sin(t * 14 + i)) * 7 : 0), 2.2); c.fill(); } c.fillStyle = '#fff'; c.fillRect(-9, 6, 18, 4); }
+  else if (art === 'fuse') { rr(c, -11, -13, 22, 27, 2.5); fs(c, P.st === 'ready' ? '#707b8f' : '#3d4351', OL, 2.2); c.beginPath(); c.moveTo(2, -9); c.lineTo(-5, 2); c.lineTo(0, 2); c.lineTo(-2, 10); c.lineTo(6, -2); c.lineTo(1, -2); c.closePath(); fs(c, ready ? '#ffd21f' : '#777', OL, 1.3); }
+  else { c.fillStyle = OL; c.fillRect(-15, -5, 30, 10); c.fillStyle = '#8f9bb0'; c.fillRect(-13, -3, 26, 6); circ(c, 0, 0, 8); fs(c, '#d8343f', OL, 2); c.save(); c.rotate(ready ? 0 : t * 6 * (P.st === 'fuse')); c.strokeStyle = OL; c.lineWidth = 2; c.beginPath(); c.moveTo(-6, 0); c.lineTo(6, 0); c.moveTo(0, -6); c.lineTo(0, 6); c.stroke(); c.restore(); }
+  c.restore();
+}
+function prankHud() { const b = $('bPrank'), P = nearPrank(); if (P) { setHtm(b, `${P.D.btn}<small>once</small>`); setCls(b, 'on'); } else setCls(b, ''); }
+
+// ---------- trophy shelf in the hideout: every golden candy you brought home ----------
+function trophyShelf() {
+  const got = SAVE.vault || {}, n = MAPS.filter(m => got[m.id]).length;
+  return `<div class="troph"><p><b>${n}/${MAPS.length}</b> ${n === MAPS.length ? 'Every vault is empty. You are a legend.' : 'golden candies. Crack the secret vault on each map to fill the shelf.'}</p><div class="tshelf">${MAPS.map((m, i) => { const own = got[m.id], un = mapUnlocked(i); return `<div class="tspot ${own ? 'own' : ''}"><img src="${goldIcon()}" alt="${own ? 'Golden candy' : 'Missing'}"><span>${un || own ? m.name : 'LOCKED'}</span></div>`; }).join('')}</div></div>`;
+}
 // ===== PERFORMANCE: keep the iPad smooth =====
 // A person is about 60 filled and outlined shapes. Drawing everyone from scratch every frame made the iPad stutter, so in a level
 // each person (except the thief) is painted into their own small picture, and that picture is only repainted when the pose changes.
@@ -4628,7 +4710,7 @@ const HUD = {
   },
   tick(dt) {
     const H = $('hud'); setSty(H, 'opacity', G.intro ? '0' : '1'); setSty(H, 'pointerEvents', G.intro ? 'none' : '');
-    setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud();
+    setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud(); prankHud();
     if (this.abWas > 0 && G.abCd <= 0 && !G.over) this.abReadyNote(); this.abWas = G.abCd;
     const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); setSty($('abCd'), '--p', Math.round(cd * 100) + '%'); setTxt($('abT'), G.abCd > 0 ? Math.ceil(G.abCd) : '');
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
@@ -4653,6 +4735,7 @@ $('hPause').onclick = () => HUD.pause();
 $('bAbil').onclick = () => { SFX.init(); useAbility(); };
 $('bSwap').onclick = () => { if (!G) return; if (G.swap) G.swap = null; else startSwap(); };
 $('bHide').onclick = () => { if (!G) return; if (G.p.hidden) exitHide(); else goHide(nearHide()); };
+$('bPrank').onclick = () => { if (G) usePrank(); };
 $('pRes').onclick = () => HUD.resume();
 $('pRe').onclick = () => { HUD.resume(); HUD.stop(); if (G.tut) startLevel(-1, 0); else startLevel(G.mi, G.diff, G.entry); };
 $('pQuit').onclick = () => { HUD.resume(); HUD.stop(); G = null; UI.go('menu'); };
@@ -4787,9 +4870,10 @@ const UI = {
   renderShop() {
     const tab = this.shopTab || 'thieves';
     for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.dataset.t === tab);
-    $('shopT').textContent = { thieves: 'THIEVES', upgrades: 'UPGRADES', cry: 'CRY FX', skins: 'COP SKINS' }[tab];
+    $('shopT').textContent = { thieves: 'THIEVES', upgrades: 'UPGRADES', cry: 'CRY FX', skins: 'COP SKINS', trophies: 'TROPHY SHELF' }[tab];
     const ci = `<img src="${ICON}" alt="">`; let h = '';
-    if (tab === 'thieves') h = CHARS.map(c => { const own = SAVE.chars.includes(c.id), eq = SAVE.eq.char === c.id; const tc = c.tier === 'Legend' ? 'l' : c.tier === 'Pro' ? 'g' : '';
+    if (tab === 'trophies') h = trophyShelf();
+    else if (tab === 'thieves') h = CHARS.map(c => { const own = SAVE.chars.includes(c.id), eq = SAVE.eq.char === c.id; const tc = c.tier === 'Legend' ? 'l' : c.tier === 'Pro' ? 'g' : '';
       return `<div class="item ${eq ? 'eq' : ''}"><canvas data-prev="char" data-id="${c.id}" width="320" height="240"></canvas><span class="tier ${tc}">${c.tier.toUpperCase()}</span><h4>${c.name}</h4><p>${c.passive}</p><p><span class="ab">${c.abil.name} (${c.abil.cd}s):</span> ${c.abil.desc}</p>
       <div class="row">${own ? '<span></span>' : `<span class="price">${ci}${c.cost.toLocaleString()}</span>`}<button class="btn ${eq ? 'yel' : own ? '' : 'red'}" data-buy="char" data-id="${c.id}">${eq ? 'EQUIPPED' : own ? 'EQUIP' : 'BUY'}</button></div></div>`; }).join('');
     else if (tab === 'upgrades') h = UPGRADES.map(u => { const lv = SAVE.up[u.id], max = lv >= 5, cost = UP_COST[lv];
@@ -5411,7 +5495,7 @@ function boot(hot) {
   document.fonts?.ready?.then(() => { buildLogo(); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { PERF, camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
+window.KT = { PERF, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====
 function abEditor() {
