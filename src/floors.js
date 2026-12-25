@@ -6,71 +6,51 @@ const vnoise = (x, y, s, k = 0) => { // smooth noise 0..1, s = size of a blob in
   const a = hsh(xi, yi, k), b = hsh(xi + 1, yi, k), d = hsh(xi, yi + 1, k), e = hsh(xi + 1, yi + 1, k); return a + (b - a) * u + (d - a) * v + (a - b - d + e) * u * v;
 };
 const lg = (c, x0, y0, x1, y1, ...s) => { const g = c.createLinearGradient(x0, y0, x1, y1); s.forEach((v, i) => g.addColorStop(s.length > 1 ? i / (s.length - 1) : 0, v)); return g; };
-function mottle(c, col, X, Y, amp, s, k, n = 4) { // soft lighter and darker patches so a big floor never looks flat
-  const q = TILE / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { c.fillStyle = shade(col, (vnoise(X + i * q + q / 2, Y + j * q + q / 2, s, k) - .5) * amp); c.fillRect(X + i * q, Y + j * q, q + .4, q + .4); }
-}
 
-function drawFloor(c, kind, c1, c2, x, y, tx, ty, theme) {
-  const r = hsh(tx, ty, 7), H = (i) => hsh(tx, ty, i);
-  c.fillStyle = c1; c.fillRect(x, y, TILE, TILE);
+// One piece of floor, 8 by 8 tiles, is painted once and then repeated. Dirt, puddles and worn paths go on top, so you never see it repeat.
+const TEX = new Map(), TS8 = 256;
+function floorTex(kind, c1, c2, res, theme) {
+  const key = [kind, c1, res, theme].join(); let v = TEX.get(key); if (v) return v; if (TEX.size > 9) TEX.delete(TEX.keys().next().value);
+  v = document.createElement('canvas'); v.width = v.height = TS8 * res; const c = v.getContext('2d'); c.scale(res, res); c.fillStyle = c1; c.fillRect(0, 0, TS8, TS8); c.lineCap = 'round'; paintTex(c, kind, c1, c2, theme); TEX.set(key, v); return v;
+}
+function texFill(c, kind, c1, c2, path) { // fill a path with a floor
+  const k = c.__k || 1, res = Math.max(1, Math.min(3, Math.ceil(k))), v = floorTex(kind, c1, c2, res, c.__th); c.save(); c.beginPath(); path(); c.scale(1 / res, 1 / res); c.fillStyle = c.createPattern(v, 'repeat'); c.fill(); c.restore();
+}
+function paintTex(c, kind, c1, c2, theme) {
+  const N = TS8, H = (i, k) => hsh(i, k, 61), dots = (n, col, w, h, k) => { c.fillStyle = col; for (let i = 0; i < n; i++) c.fillRect(H(i, k) * N, H(i, k + 1) * N, w, h); }, L = shade(c1, .14), D = shade(c1, -.22), DD = shade(c1, -.42), cell = (q, f) => { for (let y = 0; y < N / q; y++) for (let x = 0; x < N / q; x++) f(x * q, y * q, x, y); };
+  const lines = (col, w, q, o = 0) => { c.fillStyle = col; for (let a = o; a < N; a += q) { c.fillRect(a, 0, w, N); c.fillRect(0, a, N, w); } };
+  const veil = (n, r, a, k) => { for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? `rgba(0,0,0,${a})` : `rgba(210,220,235,${a * .55})`; const x = H(i, k) * N, y = H(i, k + 1) * N, q = r * (.5 + H(i, k + 2)); for (const [u, v] of [[0, 0], [N, 0], [-N, 0], [0, N], [0, -N]]) { c.beginPath(); c.ellipse(x + u, y + v, q, q * .7, H(i, k + 3) * 3, 0, 7); c.fill(); } } }; // broad uneven patches
   if (kind === 'grass') {
-    mottle(c, c1, x, y, .22, 74, 1); c.lineWidth = 1.1; c.lineCap = 'round';
-    for (let i = 0; i < 18; i++) { const a = x + 1 + H(i) * 30, b = y + 4 + H(i + 20) * 27, l = H(i + 40); c.strokeStyle = l < .4 ? shade(c1, -.17) : l < .78 ? shade(c1, .16) : shade(c1, -.08); c.beginPath(); c.moveTo(a, b); c.lineTo(a + (l - .5) * 2.6, b - 2.6 - l * 2.4); c.stroke(); }
-    if (r < .2) { c.fillStyle = shade(c1, -.13); for (let i = 0; i < 3; i++) { const a = x + 8 + H(60) * 16 + Math.cos(i * 2.1) * 2.3, b = y + 8 + H(61) * 16 + Math.sin(i * 2.1) * 2.3; circ(c, a, b, 1.9); c.fill(); } } // clover
-  } else if (kind === 'sand') {
-    mottle(c, c1, x, y, .13, 60, 2);
-    c.strokeStyle = shade(c1, -.1); c.lineWidth = 1; for (let i = 0; i < 3; i++) { const b = y + 5 + i * 10 + H(i) * 4, a = x + H(i + 5) * 10; c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo(a + 6, b - 2.4, a + 12, b); c.quadraticCurveTo(a + 17, b + 2, a + 21, b); c.stroke(); }
-    for (let i = 0; i < 9; i++) { c.fillStyle = i % 3 ? c2 : shade(c1, .3); c.fillRect(x + H(i + 10) * 30, y + H(i + 30) * 30, 1.6, 1.6); }
-    if (r < .1) { c.fillStyle = '#b9b3a6'; ell(c, x + 8 + H(50) * 16, y + 8 + H(51) * 16, 2.6, 1.9); c.fill(); c.fillStyle = '#e4dfd3'; ell(c, x + 7.4 + H(50) * 16, y + 7.5 + H(51) * 16, 1.2, .8); c.fill(); }
-  } else if (kind === 'wood') { // boards with their own tint, staggered ends and a bit of grain
-    for (let i = 0; i < 4; i++) {
-      const gy = ty * 4 + i, Y = y + i * 8, L = 52, off = hsh(gy, 3, 1) * L, X0 = tx * TILE + off; let a = 0;
-      while (a < TILE) { const id = Math.floor((X0 + a) / L), e = Math.min(TILE, (id + 1) * L - X0), t = hsh(id, gy, 2); c.fillStyle = shade(c1, (t - .5) * .2); c.fillRect(x + a, Y, e - a + .3, 8);
-        if (a > 0) { c.fillStyle = shade(c2, -.25); c.fillRect(x + a - .5, Y, 1, 8); } a = e; }
-      c.fillStyle = shade(c2, -.12); c.fillRect(x, Y + 7.2, TILE, .9); c.fillStyle = 'rgba(255,255,255,.13)'; c.fillRect(x, Y, TILE, .8);
-      c.strokeStyle = shade(c2, -.06); c.lineWidth = .6; for (let k = 0; k < 2; k++) { const a0 = x + hsh(tx, gy, k + 4) * 20, b = Y + 2.4 + k * 2.6; c.beginPath(); c.moveTo(a0, b); c.quadraticCurveTo(a0 + 5, b + (k ? -1 : 1), a0 + 11, b); c.stroke(); }
-      if (hsh(tx, gy, 9) < .06) { ell(c, x + 6 + hsh(tx, gy, 10) * 20, Y + 4, 1.8, 1.2); c.fillStyle = shade(c2, -.3); c.fill(); }
-    }
+    veil(26, 30, .05, 1); for (const [n, col, l, k] of [[1100, shade(c1, -.32), 3.2, 10], [900, shade(c1, .1), 2.8, 20], [560, shade(c1, -.14), 3.8, 30], [260, shade(c1, .22), 2.6, 40]]) { c.strokeStyle = col; c.lineWidth = .8; c.beginPath(); for (let i = 0; i < n; i++) { const x = H(i, k) * N, y = 3 + H(i, k + 1) * N, q = l * (.6 + H(i, k + 2) * .8); c.moveTo(x, y); c.lineTo(x + (H(i, k + 3) - .5) * 3, y - q); } c.stroke(); } dots(60, shade(c1, .34), 1, .8, 50); dots(90, '#2b2419', 1.3, 1, 52);
+  } else if (kind === 'gravel') {
+    veil(18, 34, .06, 1); for (const [n, f, w] of [[1500, -.34, 1.3], [1200, .1, 1.2], [700, .26, 1], [300, -.5, 1.7]]) dots(n, shade(c1, f), w, w * .8, n); for (let i = 0; i < 60; i++) { const x = H(i, 7) * 250, y = H(i, 8) * 250, q = 1 + H(i, 9) * 1.4; oval(c, 'rgba(0,0,0,.35)', x + .6, y + .7, q, q * .7); oval(c, shade(c1, .06 + H(i, 5) * .2), x, y, q, q * .7); }
+  } else if (kind === 'wood') { // worn boards, staggered ends
+    for (let r = 0; r < 32; r++) { const o = Math.floor(H(r, 1) * 8) * 8; for (let i = -1; i < 4; i++) { const x = i * 64 + o, t = hsh(i & 3, r, 2); c.fillStyle = shade(c1, (t - .55) * .22); c.fillRect(x, r * 8, 64, 8); c.fillStyle = 'rgba(0,0,0,.42)'; c.fillRect(x, r * 8, .8, 8); c.fillRect(x + 2, r * 8 + 2, .7, .7); c.fillRect(x + 2, r * 8 + 5.4, .7, .7); } }
+    c.fillStyle = 'rgba(0,0,0,.42)'; for (let r = 0; r < 32; r++) c.fillRect(0, r * 8 + 7.3, N, .7); c.fillStyle = LITE + '.07)'; for (let r = 0; r < 32; r++) c.fillRect(0, r * 8, N, .6); c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = .5; c.beginPath(); for (let i = 0; i < 180; i++) { const x = H(i, 3) * 236, y = Math.floor(H(i, 4) * 32) * 8 + 1.6 + H(i, 5) * 4.4, q = 6 + H(i, 6) * 14; c.moveTo(x, y); c.quadraticCurveTo(x + q / 2, y + (H(i, 7) - .5) * 1.6, x + q, y); } c.stroke();
+  } else if (kind === 'lino') { // school vinyl: marbled tiles, waxed too often
+    cell(32, (x, y, i, j) => { c.fillStyle = shade((i + j) % 2 ? c2 : c1, (hsh(i, j, 3) - .5) * .06); c.fillRect(x, y, 32, 32); }); dots(900, L, 1.6, .6, 11); dots(900, D, 1.6, .6, 13); dots(200, DD, 2.2, .7, 15); lines('rgba(0,0,0,.34)', .7, 32); lines(LITE + '.09)', .6, 32, .8);
   } else if (kind === 'tile') {
-    const n = theme === 'pool' ? 2 : 1, q = TILE / n;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      const X = x + i * q, Y = y + j * q, gx = tx * n + i, gy = ty * n + j, col = shade((gx + gy) % 2 ? c2 : c1, (hsh(gx, gy, 3) - .5) * .05);
-      c.fillStyle = col; c.fillRect(X, Y, q, q); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(X + 1, Y + 1, q - 2, 1); c.fillRect(X + 1, Y + 1, 1, q - 2);
-      c.fillStyle = shade(col, -.1); c.fillRect(X + 1, Y + q - 1.6, q - 1, 1); c.fillRect(X + q - 1.6, Y + 1, 1, q - 1);
-      c.fillStyle = shade(c2, -.24); c.fillRect(X, Y, q, .8); c.fillRect(X, Y, .8, q);
-      if (n === 1 && hsh(gx, gy, 5) < .3) { c.strokeStyle = 'rgba(255,255,255,.38)'; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(X + 7, Y + 21); c.lineTo(X + 17, Y + 8); c.stroke(); c.lineWidth = 1; c.beginPath(); c.moveTo(X + 13, Y + 23); c.lineTo(X + 21, Y + 12.5); c.stroke(); }
-    }
-    if (theme === 'pool' && r < .5) { c.fillStyle = 'rgba(120,200,235,.2)'; ell(c, x + 8 + H(1) * 16, y + 8 + H(2) * 16, 5 + H(3) * 5, 3 + H(4) * 2); c.fill(); }
-  } else if (kind === 'marble') { // polished slabs with veins and little dark diamonds where four slabs meet
-    const col = (tx + ty) % 2 ? c2 : c1; c.fillStyle = col; c.fillRect(x, y, TILE, TILE);
-    c.save(); c.beginPath(); c.rect(x, y, TILE, TILE); c.clip();
-    c.fillStyle = 'rgba(255,255,255,.3)'; for (let i = 0; i < 2; i++) { const a = x - 20 + vnoise(tx * 32, ty * 32, 90, i + 4) * 50 + i * 22; c.beginPath(); c.moveTo(a, y + TILE); c.lineTo(a + 26, y); c.lineTo(a + 31 + i * 3, y); c.lineTo(a + 5 + i * 3, y + TILE); c.fill(); }
-    for (let i = 0; i < 2; i++) { c.strokeStyle = `rgba(118,104,92,${.07 + H(i + 20) * .1})`; c.lineWidth = .6 + H(i + 30) * .8; c.beginPath(); c.moveTo(x + H(i) * 32, y - 1); c.bezierCurveTo(x + H(i + 3) * 32, y + 10, x + H(i + 6) * 32, y + 20, x + H(i + 9) * 32, y + 33); c.stroke(); }
-    c.restore(); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + .8, y + .8, TILE - 1, .9); c.fillStyle = shade(c2, -.2); c.fillRect(x, y, TILE, .8); c.fillRect(x, y, .8, TILE);
-    c.fillStyle = shade(c2, -.42); c.beginPath(); c.moveTo(x, y - 3.4); c.lineTo(x + 3.4, y); c.lineTo(x, y + 3.4); c.lineTo(x - 3.4, y); c.fill();
-  } else if (kind === 'carpet' || kind === 'rug') {
-    mottle(c, c1, x, y, .1, 80, 3);
-    c.fillStyle = c2; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2 === 0) c.fillRect(x + i * 4 + 1.4, y + j * 4 + 1.4, 1.1, 1.1); // weave
-    const hi = shade(c1, .2), lo = shade(c1, -.25);
-    if (kind === 'rug') { const cols = ['#ffd54f', '#ff8a65', '#aed581', '#f8bbd0', '#fff']; c.globalAlpha = .9; circ(c, x + 16, y + 16, 5.4); c.fillStyle = cols[(tx * 3 + ty * 5) % 5]; c.fill(); c.globalAlpha = 1; c.fillStyle = c1; circ(c, x + 16, y + 16, 2.6); c.fill(); c.fillStyle = hi; for (const [a, b] of [[0, 0], [32, 0], [0, 32], [32, 32]]) { circ(c, x + a, y + b, 2.4); c.fill(); } }
-    else if (theme === 'library') { c.strokeStyle = lo; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 16, y); c.lineTo(x + 32, y + 16); c.lineTo(x + 16, y + 32); c.lineTo(x, y + 16); c.closePath(); c.stroke(); c.fillStyle = '#d9a441'; c.globalAlpha = .75; for (const [a, b] of [[16, 16], [0, 0], [32, 0], [0, 32], [32, 32]]) { c.beginPath(); c.moveTo(x + a, y + b - 3); c.lineTo(x + a + 3, y + b); c.lineTo(x + a, y + b + 3); c.lineTo(x + a - 3, y + b); c.fill(); } c.globalAlpha = 1; }
-    else if (theme === 'cinema') { c.fillStyle = '#ffcf5a'; c.globalAlpha = (tx + ty) % 2 ? .5 : .28; const s = (tx + ty) % 2 ? 4.4 : 3; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? s * .45 : s; c.lineTo(x + 16 + Math.cos(a) * q, y + 16 + Math.sin(a) * q); } c.fill(); c.globalAlpha = .5; c.strokeStyle = hi; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 9, 0, Math.PI / 2); c.stroke(); c.beginPath(); c.arc(x + 32, y + 32, 9, Math.PI, Math.PI * 1.5); c.stroke(); c.globalAlpha = 1; }
-    else if (theme === 'airport') { c.strokeStyle = hi; c.lineWidth = 1.6; c.globalAlpha = .55; c.beginPath(); c.moveTo(x + 4, y + 20); c.lineTo(x + 16, y + 10); c.lineTo(x + 28, y + 20); c.stroke(); c.globalAlpha = 1; c.fillStyle = lo; c.fillRect(x, y + 31, TILE, 1); }
-    else if (theme === 'museum') { c.fillStyle = hi; c.globalAlpha = .35; c.fillRect(x, y + 15, TILE, 2); c.fillRect(x + 15, y, 2, TILE); c.globalAlpha = 1; }
-    else { c.strokeStyle = (tx + ty) % 2 ? hi : lo; c.globalAlpha = .45; c.lineWidth = 1; c.beginPath(); for (let i = -32; i < 32; i += 8) { if ((tx + ty) % 2) { c.moveTo(x + i, y + 32); c.lineTo(x + i + 32, y); } else { c.moveTo(x + i, y); c.lineTo(x + i + 32, y + 32); } } c.save(); c.beginPath(); c.rect(x, y, TILE, TILE); c.clip(); c.beginPath(); for (let i = -32; i < 32; i += 8) { if ((tx + ty) % 2) { c.moveTo(x + i, y + 32); c.lineTo(x + i + 32, y); } else { c.moveTo(x + i, y); c.lineTo(x + i + 32, y + 32); } } c.stroke(); c.restore(); c.globalAlpha = 1; c.fillStyle = lo; c.fillRect(x, y, TILE, .8); c.fillRect(x, y, .8, TILE); } // office carpet tiles
-  } else if (kind === 'concrete') { // big paving slabs
-    mottle(c, c1, x, y, .12, 56, 4);
-    for (let i = 0; i < 12; i++) { c.fillStyle = i % 3 ? c2 : shade(c1, .25); c.fillRect(x + H(i) * 31, y + H(i + 40) * 31, 1.4, 1.4); }
-    c.fillStyle = shade(c2, -.28); if (tx % 2 === 0) c.fillRect(x, y, 1.2, TILE); if (ty % 2 === 0) c.fillRect(x, y, TILE, 1.2); c.fillStyle = 'rgba(255,255,255,.22)'; if (tx % 2 === 0) c.fillRect(x + 1.2, y, .9, TILE); if (ty % 2 === 0) c.fillRect(x, y + 1.2, TILE, .9);
-    if (r < .12) { c.fillStyle = 'rgba(70,60,50,.13)'; ell(c, x + 16, y + 16, 9 + H(2) * 5, 6 + H(3) * 4); c.fill(); }
+    const q = 32; cell(q, (x, y, i, j) => { const h = hsh(i, j, 3); c.fillStyle = shade((i + j) % 2 && theme !== 'airport' ? c2 : c1, (h - .5) * .09); c.fillRect(x, y, q, q); if (h > .93) { c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(x, y, q, q); } }); dots(500, D, 1, .8, 11); dots(500, L, 1, .8, 13); lines(LITE + '.12)', .7, q, .9); lines('rgba(0,0,0,.42)', .9, q); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = .6; c.beginPath(); for (let i = 0; i < 4; i++) { const x = 32 * Math.floor(H(i, 5) * 8), y = 32 * Math.floor(H(i, 6) * 8); c.moveTo(x + 4, y); c.lineTo(x + 14, y + 12); c.lineTo(x + 12, y + 20); c.lineTo(x + 26, y + 32); } c.stroke();
+  } else if (kind === 'decktile') { // small non-slip tiles round the pool
+    cell(16, (x, y, i, j) => { const h = hsh(i, j, 3); c.fillStyle = shade(h < .5 ? c1 : c2, (hsh(i, j, 4) - .5) * .12); c.fillRect(x, y, 16, 16); if (h > .95) { c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(x, y, 16, 16); } }); c.fillStyle = 'rgba(0,0,0,.1)'; for (let a = 4; a < N; a += 4) if (a % 16) { c.fillRect(a, 0, .7, N); } lines(LITE + '.13)', .6, 16, .8); lines('rgba(8,14,18,.5)', .9, 16); dots(240, 'rgba(14,24,26,.3)', 2, 1, 21);
+  } else if (kind === 'rubber') { cell(8, (x, y) => { c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.arc(x + 4, y + 4, 1.7, 0, 7); c.fill(); }); lines('rgba(0,0,0,.45)', 1, 64); lines(LITE + '.1)', .7, 64, 1);
+  } else if (kind === 'terrazzo') { // polished chips in big panels with brass strips
+    cell(64, (x, y, i, j) => { c.fillStyle = shade((i + j) % 2 ? c2 : c1, (hsh(i, j, 3) - .5) * .06); c.fillRect(x, y, 64, 64); }); for (const [n, col, w] of [[1300, L, 1.2], [1300, D, 1.3], [420, DD, 1.6], [260, '#8f8478', 1.6], [200, '#5b6066', 1.8]]) dots(n, col, w, w * .8, n + w * 10); lines('rgba(0,0,0,.4)', 1.5, 64); lines('rgba(156,138,92,.5)', .7, 64, .4);
+  } else if (kind === 'marble') { // honed stone with fine veins
+    cell(64, (x, y, i, j) => { c.fillStyle = shade((i + j) % 2 ? c2 : c1, (hsh(i, j, 3) - .5) * .08); c.fillRect(x, y, 64, 64); c.save(); c.beginPath(); c.rect(x, y, 64, 64); c.clip(); for (let k = 0; k < 4; k++) { const a = x + hsh(i, j, k + 5) * 90 - 14; c.strokeStyle = k % 2 ? 'rgba(30,26,22,.2)' : 'rgba(214,206,190,.16)'; c.lineWidth = .5 + hsh(i, j, k + 12) * .9; c.beginPath(); c.moveTo(a, y); c.bezierCurveTo(a + 16 - hsh(i, k, j) * 30, y + 20, a - 16 + hsh(j, k, i) * 30, y + 42, a - 20 + hsh(i + k, j, 9) * 30, y + 64); c.stroke(); } c.restore(); }); lines('rgba(0,0,0,.42)', .9, 64); lines(LITE + '.12)', .6, 64, 1); cell(64, (x, y) => { for (const [u, v] of [[0, 0], [N, 0], [0, N], [N, N]]) if (x + u <= N && y + v <= N && (x || y || (!u && !v) || 1)) poly(c, '#35302b', x, y - 4, x + 4, y, x, y + 4, x - 4, y); });
+  } else if (kind === 'carpet') {
+    dots(1900, D, 1, .7, 11); dots(1500, L, .9, .6, 13); veil(12, 36, .05, 3);
+    if (theme === 'office') { cell(32, (x, y, i, j) => { if ((i + j) % 2) { c.fillStyle = 'rgba(0,0,0,.09)'; c.fillRect(x, y, 32, 32); } c.fillStyle = 'rgba(0,0,0,.1)'; for (let a = 3; a < 32; a += 4) (i + j) % 2 ? c.fillRect(x + a, y + 1, .8, 30) : c.fillRect(x + 1, y + a, 30, .8); }); lines('rgba(0,0,0,.3)', .7, 32); }
+    else if (theme === 'cinema') { c.strokeStyle = shade(c1, .18); c.lineWidth = .8; c.beginPath(); for (let a = -N; a < N; a += 32) { c.moveTo(a, 0); c.lineTo(a + N, N); c.moveTo(a + N, 0); c.lineTo(a, N); } c.stroke(); cell(32, (x, y) => { poly(c, shade(c1, -.3), x + 16, y - 3 + 16, x + 19, y + 16, x + 16, y + 19, x + 13, y + 16); }); }
+    else if (theme === 'library') { cell(32, (x, y) => { c.strokeStyle = shade(c1, -.28); c.lineWidth = .9; c.strokeRect(x + 5, y + 5, 22, 22); poly(c, shade(c1, .13), x, y - 3, x + 3, y, x, y + 3, x - 3, y); }); }
+    else if (theme === 'airport') { c.fillStyle = shade(c1, .1); for (let i = 0; i < 220; i++) c.fillRect(Math.floor(H(i, 5) * 64) * 4, Math.floor(H(i, 6) * 32) * 8, 9, 1.1); }
+    else { c.fillStyle = 'rgba(0,0,0,.12)'; for (let a = 0; a < N; a += 8) c.fillRect(0, a, N, .8); }
+  } else if (kind === 'concrete') { // cast slabs with saw cuts
+    veil(24, 30, .05, 1); dots(900, D, 1.1, .9, 11); dots(700, L, 1, .8, 13); dots(120, DD, 1.5, 1.2, 15); lines('rgba(0,0,0,.45)', 1.1, 64); lines(LITE + '.12)', .7, 64, 1.2); cell(64, (x, y, i, j) => { if (hsh(i, j, 8) < .3) { c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x, y, 64, 64); } });
   } else if (kind === 'asphalt') {
-    mottle(c, c1, x, y, .16, 64, 5);
-    for (let i = 0; i < 22; i++) { c.fillStyle = i % 4 === 0 ? shade(c1, .3) : i % 4 === 1 ? shade(c1, -.3) : c2; c.fillRect(x + H(i) * 31, y + H(i + 40) * 31, 1.3, 1.3); }
-    if (r < .1) { c.strokeStyle = shade(c1, -.38); c.lineWidth = .9; c.beginPath(); c.moveTo(x + 3, y + H(1) * 30); c.lineTo(x + 12, y + H(2) * 30); c.lineTo(x + 20, y + H(3) * 30); c.lineTo(x + 30, y + H(4) * 30); c.stroke(); }
-  } else if (kind === 'brick') { // paving bricks, every one a slightly different colour
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const gy = ty * 4 + i, o = gy % 2 ? 8 : 0, X = x + j * 16 - o, id = tx * 2 + j - (gy % 2); c.fillStyle = shade(c1, (hsh(id, gy, 2) - .5) * .26);
-      for (const a of (o && j === 0 ? [X, X + 32] : [X])) { const l = Math.max(x, a), e = Math.min(x + TILE, a + 16); if (e <= l) continue; if (a !== X) c.fillStyle = shade(c1, (hsh(id + 2, gy, 2) - .5) * .26); c.fillRect(l, y + i * 8, e - l, 8); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(l, y + i * 8 + .8, e - l, .8); c.fillStyle = shade(c2, -.3); if (a >= x) c.fillRect(a, y + i * 8, .9, 8); }
-      c.fillStyle = shade(c2, -.3); c.fillRect(x, y + i * 8, TILE, .9); }
+    veil(24, 28, .06, 1); for (const [n, f, w] of [[1700, -.34, 1.1], [1500, .12, 1], [600, .3, .8], [500, -.55, 1.3]]) dots(n, shade(c1, f), w, w * .85, n); c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = .8; c.beginPath(); for (const o of [[10, 40], [150, 190]]) { let [x, y] = o; c.moveTo(x, y); for (let i = 0; i < 9; i++) { x += 6 + H(i, o[0]) * 9; y += (H(i, o[1]) - .5) * 14; c.lineTo(x, y); } } c.stroke();
+  } else if (kind === 'paver') { // block paving, moss in the joints
+    for (let r = 0; r < 32; r++) for (let i = -1; i < 16; i++) { const x = i * 16 + (r % 2) * 8; c.fillStyle = shade(hsh(i & 15, r, 2) < .5 ? c1 : c2, (hsh(i & 15, r, 3) - .5) * .2); c.fillRect(x, r * 8, 16, 8); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(x, r * 8, .9, 8); c.fillStyle = LITE + '.08)'; c.fillRect(x + .9, r * 8 + .9, 15, .6); } c.fillStyle = 'rgba(0,0,0,.45)'; for (let r = 0; r < 32; r++) c.fillRect(0, r * 8, N, .9); dots(500, D, 1, .8, 11); dots(90, 'rgba(58,70,44,.7)', 3, 1, 15);
   }
 }
 
@@ -78,18 +58,32 @@ function drawFloor(c, kind, c1, c2, x, y, tx, ty, theme) {
 function altGrid(at) {
   return [...Array(MH)].map((_, y) => [...Array(MW)].map((_, x) => { const ch = at(x, y); return ch === ',' || (ch !== '.' && ch !== '#' && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => at(x + a, y + b) === ',').length >= 2); }));
 }
-// the seam where the second floor meets the main one: grass creeping onto sand, a rug's border and fringe, gold trim on a red carpet
+const SHINY = { lino: .05, tile: .055, decktile: .05, terrazzo: .06, marble: .06 };
+function drawFloor(c, map, th, at, alt) {
+  const W = MW * TILE, H = MH * TILE; texFill(c, ...th.floor, () => c.rect(0, 0, W, H));
+  texFill(c, ...th.alt, () => { for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (alt[y][x]) c.rect(x * TILE, y * TILE, TILE, TILE); });
+  const a = SHINY[th.floor[0]]; if (a && (c.__k || 1) >= 1) { c.save(); c.beginPath(); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (!alt[y][x] || SHINY[th.alt[0]]) c.rect(x * TILE, y * TILE, TILE, TILE); c.clip(); for (let i = 0; i < 11; i++) { const x = hsh(i, 1, 33) * (W + 200) - 60, w = 10 + hsh(i, 2, 33) * 40; poly(c, `rgba(206,222,255,${a * (.5 + hsh(i, 3, 33) * .6)})`, x, 0, x + w, 0, x + w - H * .42, H, x - H * .42, H); } c.restore(); } // dull reflections on polished floors
+}
+// where everybody walks: from the start to the van, the front door and the side exit. Grass is trodden to mud, hard floors lose their shine
+function wornPath(c, map, th, at) {
+  const find = ch => { for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (at(x, y) === ch) return [x, y]; }, V = find('V'), solid0 = '#TtHW'; if (!V) return; const soft = th.floor[0] === 'grass';
+  const D = [...Array(MH)].map(() => Array(MW).fill(-1)), q = [V]; D[V[1]][V[0]] = 0; for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + a, v = y + b; if (u >= 0 && v >= 0 && u < MW && v < MH && D[v][u] < 0 && !solid0.includes(at(u, v))) { D[v][u] = D[y][x] + 1; q.push([u, v]); } } }
+  const k = .2, v = document.createElement('canvas'); v.width = MW * TILE * k; v.height = MH * TILE * k; const o = v.getContext('2d'); o.scale(k, k); o.lineCap = o.lineJoin = 'round'; // painted small, so that it is soft when stretched
+  for (const T of [find('C'), find('X'), find('P')]) { if (!T || D[T[1]][T[0]] < 0) continue; let [x, y] = T, last = 0; const pts = [[x, y]]; while (D[y][x] > 0) { const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b], i) => [x + a, y + b, i]).filter(([a, b]) => a >= 0 && b >= 0 && a < MW && b < MH && D[b][a] === D[y][x] - 1).sort((a, b) => (a[2] === last) - (b[2] === last))[0]; last = n[2]; x = n[0]; y = n[1]; pts.push([x, y]); }
+    const P = ([a, b]) => [a * TILE + 16 + (hsh(a, b, 51) - .5) * 10, b * TILE + 18 + (hsh(a, b, 52) - .5) * 10]; o.beginPath(); o.moveTo(...P(pts[0])); for (let i = 1; i < pts.length; i++) { const [u, w] = P(pts[i - 1]), [e, f] = P(pts[i]); o.quadraticCurveTo(u, w, (u + e) / 2, (w + f) / 2); } for (const [w, q] of [[34, .5], [18, .8]]) { o.strokeStyle = soft ? `rgba(60,49,35,${.42 * q})` : `rgba(12,12,16,${.13 * q})`; o.lineWidth = w; o.stroke(); } }
+  c.save(); c.imageSmoothingQuality = 'high'; c.drawImage(v, 0, 0, MW * TILE, MH * TILE);
+  c.restore();
+}
+// the seam where the second floor meets the main one: grass creeping onto the path, a brass strip, a rubber edge
 function floorEdges(c, map, th, at, alt) {
-  const kind = th.alt[0], A = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && alt[y][x], c1 = th.alt[1];
+  const kind = th.alt[0], A = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && alt[y][x], grass = th.floor[0] === 'grass', lit = ['carpet', 'wood'].includes(kind) || ['carpet'].includes(th.floor[0]);
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
-    if (!alt[y][x]) continue; const X = x * TILE, Y = y * TILE;
+    if (!alt[y][x]) continue; const X = x * TILE + 16, Y = y * TILE + 16;
     [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], d) => {
-      if (A(x + dx, y + dy) || at(x + dx, y + dy) === '#') return;
-      c.save(); c.translate(X + 16, Y + 16); c.rotate(d * Math.PI / 2); // now the edge is the top side: y = -16, x from -16 to 16
-      if (kind === 'sand') { c.fillStyle = shade(th.alt[2], -.16); c.fillRect(-16, -16, 32, 1.6); for (let i = 0; i < 7; i++) { const a = -16 + i * 4.6 + hsh(x * 4 + d, y, i) * 3, h = 2.5 + hsh(x, y * 4 + d, i) * 4.5; c.fillStyle = i % 2 ? th.floor[1] : shade(th.floor[1], -.14); c.beginPath(); c.moveTo(a - 2.2, -16.5); c.lineTo(a + (hsh(i, x, y) - .5) * 3, -16 + h); c.lineTo(a + 2.2, -16.5); c.fill(); } }
-      else if (kind === 'rug') { c.fillStyle = shade(c1, -.35); c.fillRect(-16, -16, 32, 1.2); c.fillStyle = '#ffd54f'; c.fillRect(-16, -14.8, 32, 2.6); c.fillStyle = '#fff'; c.fillRect(-16, -11.4, 32, 1); c.strokeStyle = '#f3ead2'; c.lineWidth = 1.1; if (d % 2 === 1) { c.beginPath(); for (let i = -14; i < 16; i += 3.4) { c.moveTo(i, -16); c.lineTo(i + .6, -19.6); } c.stroke(); } }
-      else if (kind === 'carpet') { const gold = map.theme !== 'airport'; c.fillStyle = shade(c1, -.4); c.fillRect(-16, -16, 32, 1); c.fillStyle = gold ? '#e2b64c' : shade(c1, .45); c.fillRect(-16, -15, 32, 2); c.fillStyle = gold ? '#fff0b3' : '#fff'; c.globalAlpha = .6; c.fillRect(-16, -15, 32, .7); }
-      else { c.fillStyle = shade(th.alt[2], -.32); c.fillRect(-16, -16, 32, 1.3); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-16, -14.7, 32, 1); }
+      if (A(x + dx, y + dy) || at(x + dx, y + dy) === '#') return; c.save(); c.translate(X, Y); c.rotate(d * Math.PI / 2); // now the edge is the top side: y = -16, x from -16 to 16
+      if (grass) { bit(c, 'rgba(24,20,14,.4)', -16, -16, 32, 2); for (const [k, col] of [[0, shd(th.floor[1], -.25)], [1, shd(th.floor[1], .08)]]) { c.strokeStyle = col; c.lineWidth = 1.2; c.beginPath(); for (let i = k; i < 20; i += 2) { const a = -16 + i * 1.7, l = 1.6 + hsh(x * 4 + d, y, i) * 5; c.moveTo(a, -17); c.lineTo(a + (hsh(i, x, y) - .5) * 4, -16 + l); } c.stroke(); } }
+      else if (lit) { bit(c, 'rgba(0,0,0,.5)', -16, -16.8, 32, 3); bit(c, '#6d6148', -16, -16.2, 32, 1.7); bit(c, LITE + '.22)', -16, -16.2, 32, .5); }
+      else { bit(c, 'rgba(0,0,0,.45)', -16, -16.4, 32, 1.8); bit(c, LITE + '.13)', -16, -14.6, 32, .7); }
       c.restore();
     });
   }

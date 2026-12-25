@@ -5,7 +5,7 @@
 // stacking up. The very same picture decides where you are hidden (G.shade), so what you see is what hides you.
 const SUN = { x: .74, y: .67 }; // direction shadows fall
 const OUTDOOR = { park: 1, pool: 1, fair: 1 };
-const SHADOW_COL = 'rgba(62,54,112,.76)'; // multiplied over the floor, so grass stays green and sand stays sandy
+const SHADOW_COL = 'rgba(48,52,82,.76)'; // multiplied over the floor, so grass stays green and sand stays sandy
 const LEAF_COL = 'rgba(38,44,34,.76)'; // same darkness for the swaying leaf shadows, which lie on top every frame without the slow 'multiply'
 const TALL = { shelf: 36, books: 30, grocery: 24, cubicle: 30, counter: 26, pillar: 54, exhibit: 28, ride: 44, kiosk: 36, tower: 52, checkin: 28 };
 const TALL_HIDE = { locker: 42, cabin: 42, cabinet: 38, armor: 38 };
@@ -81,14 +81,13 @@ function groundAO(c, at) { // the floor gets darker where it meets walls and fur
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if ('#TtH'.includes(at(x, y))) q.fillRect(x * k - (at(x, y) === '#' ? 1 : 0), y * k - (at(x, y) === '#' ? 1 : 0), k + (at(x, y) === '#' ? 2 : 0), k + (at(x, y) === '#' ? 2 : 0));
   c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; for (const [a, b] of [[0, 0], [7, 4], [-7, 5], [0, 9], [5, -5], [-5, -5]]) { c.globalAlpha = .13; c.drawImage(v, a, b, MW * TILE, MH * TILE); } c.restore();
 }
-let GRIME = null; const grimeTex = () => GRIME || (GRIME = (() => { // stains and scuffs, one picture stretched over the whole place
-  const v = document.createElement('canvas'); v.width = 208; v.height = 144; const c = v.getContext('2d'), d = c.createImageData(208, 144);
-  for (let y = 0; y < 144; y++) for (let x = 0; x < 208; x++) { const n = vnoise(x, y, 26, 21) * .55 + vnoise(x, y, 9, 22) * .3 + vnoise(x, y, 3.2, 23) * .15, i = (y * 208 + x) * 4; d.data[i] = 6; d.data[i + 1] = 7; d.data[i + 2] = 12; d.data[i + 3] = clamp((n - .44) * 520, 0, 120); } c.putImageData(d, 0, 0); return v; })());
-function nightGrade(c, map, PAD) {
-  const X = -PAD * TILE, W = (MW + PAD * 2) * TILE, H = (MH + PAD * 2) * TILE; c.save();
-  c.globalCompositeOperation = 'saturation'; c.globalAlpha = OUTDOOR[map.theme] ? .42 : .36; c.fillStyle = '#808080'; c.fillRect(X, X, W, H);
-  c.globalCompositeOperation = 'multiply'; c.globalAlpha = 1; c.fillStyle = 'rgb(168,170,186)'; c.fillRect(X, X, W, H);
-  c.globalCompositeOperation = 'source-over'; c.globalAlpha = .8; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(grimeTex(), 0, 0, MW * TILE, MH * TILE); c.restore();
+let GRIME = null; const grimeTex = () => GRIME || (GRIME = (() => { // stains and uneven wear, one soft picture stretched over the whole floor
+  const W = 260, H = 170, v = document.createElement('canvas'); v.width = W; v.height = H; const c = v.getContext('2d'), d = c.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const n = vnoise(x, y, 44, 21) * .5 + vnoise(x, y, 13, 22) * .3 + vnoise(x, y, 4, 23) * .2, i = (y * W + x) * 4; d.data[i] = 6; d.data[i + 1] = 7; d.data[i + 2] = 11; d.data[i + 3] = clamp((n - .46) * 260, 0, 58); } c.putImageData(d, 0, 0); return v; })());
+function nightGrade(c, map, th, PAD, small) { // the surroundings fade out at the rim of the picture. Small photos get brighter instead, or you could not read them
+  const O = -PAD * TILE, W = (MW + PAD * 2) * TILE, H = (MH + PAD * 2) * TILE;
+  if (small) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .13; bit(c, '#c8d6ee', 0, 0, MW * TILE, MH * TILE); c.restore(); return; }
+  const o = th.out, z = 40; for (const [x0, y0, x1, y1, a, b, w, h] of [[O, 0, O + z, 0, O, O, z, H], [O + W, 0, O + W - z, 0, O + W - z, O, z, H], [0, O, 0, O + z, O, O, W, z], [0, O + H, 0, O + H - z, O, O + H - z, W, z]]) { c.fillStyle = lg(c, x0, y0, x1, y1, o, o + '00'); c.fillRect(a, b, w, h); }
 }
 
 // ---------- shadows of everyone who moves: the real body shape, laid down in the same direction as every other shadow ----------
