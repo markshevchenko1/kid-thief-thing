@@ -10,7 +10,7 @@ Mark plays and tests on an iPad (Safari). He can't install anything. He plays th
 5. ALSO update the claude.ai artifact — this is where Mark actually plays (github.io is blocked on his school iPad). Use the artifacts publish_files tool with slug `13c231bb-a2c0-447c-8d44-c09ddf0f4a80`, the built `index.html` served as `index.html`, `shared_live: "public"`, `artifact_title: "Kid Thief"`, and the current version as `base_version` (get it from get_artifact). Play link: https://claude.ai/artifact/3SWjRq4beA3okongkZUsEo
 
 ## Code structure
-- All source files are concatenated into one `<script>{ ... }</script>` block, in order: maps.js art.js floors.js scenery.js game.js story.js modes.js sneak.js folk.js vault.js security.js pranks.js perf.js fx.js music.js ui.js. They share one block scope.
+- All source files are concatenated into one `<script>{ ... }</script>` block, in order: maps.js art.js floors.js scenery.js game.js story.js modes.js sneak.js folk.js vault.js security.js pranks.js perf.js fx.js music.js mugs.js ui.js. They share one block scope.
 - `head.html`: HTML, CSS, HUD and screens.
 - `maps.js`: 12 tile maps. Legend: `#` wall, `.`/`,` floor, `W` water, `T` tall/`t` low obstacle, `H` hiding spot, `K` kid, `P` player, `V` van, `C` police door, `G` guard, `X` side exit, `O` vent.
 - `art.js`: `drawPerson` (everyone: thief, kids, police, bystanders; runs every frame, so keep it cheap), `THEMES`, walls, obstacles (`drawTall`, `drawLow`), hiding spots (`drawHide`), floor litter (`decal`). Obstacles and floors are painted once per level, so gradients are fine there.
@@ -27,7 +27,9 @@ Mark plays and tests on an iPad (Safari). He can't install anything. He plays th
 - `perf.js`: keeps the iPad smooth (Mark reported stutter on 2026-12-24). `drawActor` keeps each person's picture and repaints it only when the pose changes: use it, not `drawPerson`, for anyone in a level except the thief, and put anything that changes the look of `extra` in its key. `setTxt/setHtm/setCls/setSty` write to the page only on change: use them in anything that runs every frame. `PERF` lowers the resolution if a device still can't keep up. Avoid 'multiply' blending per frame.
 - `music.js`: all music is live Web Audio, no sound files. Moods menu/sneak/sus/chase chosen by `MUSIC.want()`. `SAVE.music` + `SAVE.musicVol` are separate from `SAVE.snd` (sound effects).
 - `fx.js`: 2D-canvas lighting (no WebGL — it lagged on iPad). Shadow quality setting is `SAVE.shadows`.
-- `ui.js`: menus, settings, shop, HUD, scenes. `window.KT` exposes test hooks.
+- `mugs.js`: painted close-ups of the ten masks (`mugShot(ch, k, box)`, cached; used on the menu, thief cards, saves and the calling card) and the textures behind the screens (`bakeTextures` hands `--paper`, `--cork`, `--plate` and `--grain` to the CSS once at start-up).
+- `ui.js`: menus, settings, shop, HUD, scenes. `window.KT` exposes test hooks. The main menu picture is painted once per screen size (`menuScene`); `drawMenuArt` only moves the police lights, the rain and the slab each frame.
+- Look of the screens: near-black navy, bone white, one red accent, amber only for money. Colours are the variables at the top of `head.html`. Fonts: Anton (headings), Oswald (labels), Special Elite (typed), Rubik (text). Every price goes through `money()`.
 
 - Popups (Mark finds clutter annoying): the SPOTTED sign (`#spot`, `HUD.spot`) must stay visible for the whole `G.alertT`, whatever else happens; other `HUD.banner` messages become its small line meanwhile. Floating words go through `popTxt` (one at a time, small talk is dropped when busy), never `G.floats.push`. Test: `node t42.js`.
 

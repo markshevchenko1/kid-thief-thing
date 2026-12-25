@@ -256,6 +256,7 @@ const UI = {
   },
   renderShop() {
     const tab = this.shopTab || 'thieves';
+    if (this.shopWas !== tab) { this.shopWas = tab; document.querySelector('#shop .sbody').scrollTop = 0; } // a new tab starts at the top, buying something stays where you are
     for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.dataset.t === tab);
     $('shopGrid').className = tab === 'thieves' || tab === 'trophies' ? '' : 'cmp'; $('shopT').textContent = { thieves: 'THIEVES', upgrades: 'UPGRADES', cry: 'REACTIONS', skins: 'UNIFORMS', trophies: 'TROPHIES' }[tab];
     const cost = n => `<span class="price"><img src="${CASH_ICON}" alt="">${money(n)}</span>`, pic = (k, id) => `<canvas data-prev="${k}" data-id="${id}" width="480" height="360"></canvas>`; let h = '';
