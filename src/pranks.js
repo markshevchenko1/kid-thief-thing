@@ -56,12 +56,17 @@ const PRANK_PIC = { // the thing on the wall, as it looks before anyone touches 
   pipe(c) { c.fillStyle = lg(c, 0, -4, 0, 4, '#8f979f', '#6b727a', '#2f3339'); c.fillRect(-16, -3.6, 32, 7.2); for (const x of [-14, 11]) { c.fillStyle = lg(c, 0, -5, 0, 5, '#7d848c', '#292d33'); c.fillRect(x, -5, 3, 10); } bit(c, 'rgba(110,62,32,.5)', -11, 1.6, 5, 2); bit(c, '#3d4249', -4, -6, 8, 12); bit(c, '#737a83', -4, -6, 8, 1); },
 };
 const valvePic = c => { oval(c, 'rgba(0,0,0,.4)', .8, 1, 7); c.strokeStyle = '#7c2f29'; c.lineWidth = 2; circ(c, 0, 0, 6); c.stroke(); c.strokeStyle = 'rgba(255,200,185,.35)'; c.lineWidth = .6; c.beginPath(); c.arc(0, 0, 6.4, 3, 5); c.stroke(); for (let i = 0; i < 4; i++) { c.rotate(1.571); wire(c, '#7c2f29', 1.5, 0, 0, 5.6, 0); } oval(c, '#9aa0a8', 0, 0, 1.6); };
+function floorPath(blobs) { // open floor around the spill, so liquid stops at walls and furniture
+  const o = new Path2D(), open = (x, y) => '.,'.includes((G.grid[y] || '')[x] || '#'), done = new Set();
+  for (const b of blobs) for (let y = Math.floor((b.y - b.r) / TILE); y <= (b.y + b.r) / TILE; y++) for (let x = Math.floor((b.x - b.r - 4) / TILE); x <= (b.x + b.r + 4) / TILE; x++) if (open(x, y) && !done.has(y * 99 + x)) { done.add(y * 99 + x); o.rect(x * TILE, y * TILE, TILE, open(x, y + 1) ? TILE : TILE - 8); }
+  return o;
+}
 function prankDraw(t) {
   const P = G.prank; if (!P || !onScreen(P.x, P.y, 130)) return; const c = ctx, D = P.D, ready = P.st === 'ready', on = P.st === 'on', art = D.art || (D.k === 'dark' ? 'fuse' : 'pipe');
   if (P.blobs.length && on) { // puddle, or a carpet of popcorn
-    const grow = clamp((SPILL_T - P.t) * 3, 0, 1); c.save(); c.globalAlpha = Math.min(1, P.t / 1.5) * (art === 'corn' ? 1 : .6); c.fillStyle = D.col;
+    const grow = clamp((SPILL_T - P.t) * 3, 0, 1); c.save(); const milk = G.map.theme === 'market'; c.globalAlpha = Math.min(1, P.t / 1.5) * (art === 'corn' ? 1 : milk ? .5 : .62); c.fillStyle = art === 'corn' ? D.col : milk ? '#bfc5c9' : '#152230';
     if (art === 'corn') for (const b of P.blobs) for (let i = 0; i < 9; i++) { const x = b.x + (hsh(i, 1, b.s * 99) - .5) * b.r * 2 * grow, y = b.y + (hsh(i, 2, b.s * 99) - .5) * b.r * 1.4 * grow; bit(c, 'rgba(0,0,0,.35)', x - 1, y, 3.4, 2); bit(c, i % 3 ? '#cdbb8c' : D.col, x - 1.5, y - 1.3, 2.9, 2.3); bit(c, '#e6dbb8', x - .8, y - 1.6, 1.6, 1.3); }
-    else { c.beginPath(); for (const b of P.blobs) { c.moveTo(b.x + b.r * grow, b.y); c.ellipse(b.x, b.y, b.r * grow, b.r * .72 * grow, 0, 0, 7); } c.fill(); c.globalAlpha *= .45; c.fillStyle = '#dfe9f2'; for (const b of P.blobs) if (b.s > .4) { ell(c, b.x - b.r * .3, b.y - b.r * .25, b.r * .4 * grow, 1); c.fill(); } }
+    else { c.clip(P.floor || (P.floor = floorPath(P.blobs))); c.beginPath(); for (const b of P.blobs) { c.moveTo(b.x + b.r * grow * 1.06, b.y); c.ellipse(b.x, b.y, b.r * grow * 1.06, b.r * .7 * grow, 0, 0, 7); } c.fill(); c.globalAlpha *= milk ? .5 : .32; c.fillStyle = milk ? '#eef1f3' : '#9fc0d8'; for (const b of P.blobs) { const w = b.r * grow, k = b.s - .5; c.beginPath(); c.ellipse(b.x + k * w * .6, b.y - w * (.1 + k * .3), w * .52, w * .07, 0, 0, 7); c.fill(); if (b.s > .4) { c.beginPath(); c.ellipse(b.x - k * w * .7, b.y + w * .22, w * .3, w * .04, 0, 0, 7); c.fill(); } } } // wet floor: dark, with thin reflections
     c.restore();
   }
   const Y = P.wy + 8;

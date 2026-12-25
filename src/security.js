@@ -54,7 +54,7 @@ function alarmUp() {
 }
 function camPic(c) { // a bullet camera seen from above, lens to the right
   bit(c, 'rgba(0,0,0,.35)', -7, -3, 19, 9); c.fillStyle = lg(c, 0, -4.4, 0, 4.4, '#b4b9be', '#878d94', '#4b5057'); c.fillRect(-7, -4.4, 16, 8.8); bit(c, '#d0d4d8', -8, -5.2, 18.6, 1.6); bit(c, 'rgba(0,0,0,.35)', -8, -3.6, 18.6, .6); bit(c, '#6b7178', -7, -4.4, 1.4, 8.8);
-  bit(c, '#17191d', 9, -3.8, 2.6, 7.6); oval(c, '#0a0b0d', 11.6, 0, 1, 2.8); oval(c, '#3b5560', 11.8, -.8, .5, 1); bit(c, 'rgba(0,0,0,.4)', 2, -3, .5, 7); wear(c, -6, -3, 14, 6, 3, 4, .3);
+  bit(c, '#17191d', 9, -3.8, 2.6, 7.6); oval(c, '#0a0b0d', 11.6, 0, 1, 2.8); oval(c, '#3b5560', 11.8, -.8, .5, 1); bit(c, 'rgba(0,0,0,.4)', 2, -3, .5, 7);
 }
 function drawCams(t) { // light cones on the floor and the camera on its wall
   const c = ctx; if (!G.cams) return;

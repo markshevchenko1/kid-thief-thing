@@ -78,7 +78,7 @@ function copSay(c, kind) {
 }
 const TRAITS = { normal: { spd: 1, label: '' }, fat: { spd: .88, label: 'Fat: slower' }, skinny: { spd: 1.02, label: 'Skinny: a bit faster' }, fatty: { spd: .85, label: 'Donut lover: camps key spots' } };
 const DIFFS = ['EASY', 'MEDIUM', 'HARD'], DM = [1, 1.5, 2.2];
-const HIDE_NAMES = { bush: 'bush', locker: 'locker', trash: 'trash can', box: 'box', cabin: 'changing cabin', bookcart: 'book cart', cabinet: 'filing cabinet', popcorn: 'popcorn tub', armor: 'suit of armor', luggage: 'suitcase' };
+const HIDE_NAMES = { bush: 'bush', locker: 'locker', trash: 'dumpster', box: 'pallet box', cabin: 'changing cabin', bookcart: 'covered cart', cabinet: 'supply cabinet', popcorn: 'curtain booth', armor: 'shipping crate', luggage: 'cargo container' };
 const rewardFor = (mi, d) => ({ win: Math.round((40 + 12 * mi) * DM[d]), first: Math.round((120 + 40 * mi) * DM[d]) });
 
 // ===== ENGINE =====
@@ -826,7 +826,7 @@ function render() {
   const pr = G.pr; ctx.drawImage(pr.cv, -pr.pad * TILE, -pr.pad * TILE, pr.cv.width / pr.scale, pr.cv.height / pr.scale);
   const t = G.t;
   // animated water shimmer
-  if (G.th.W === 'pool' || G.th.W === 'pond' || G.th.W === 'fountain') { ctx.save(); ctx.globalAlpha = .35; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W' && (x + y) % 2 === 0) { const ox = Math.sin(t * 1.5 + x + y) * 4; ctx.beginPath(); ctx.moveTo(x * TILE + 6 + ox, y * TILE + 14); ctx.quadraticCurveTo(x * TILE + 12 + ox, y * TILE + 10, x * TILE + 18 + ox, y * TILE + 14); ctx.stroke(); } ctx.restore(); }
+  if (G.th.W === 'pool' || G.th.W === 'pond' || G.th.W === 'fountain') { ctx.save(); ctx.globalAlpha = .2; ctx.strokeStyle = '#cfe4f2'; ctx.lineWidth = .8; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W' && (x + y) % 2 === 0) { const ox = Math.sin(t * 1.5 + x + y) * 4; ctx.beginPath(); ctx.moveTo(x * TILE + 6 + ox, y * TILE + 14); ctx.quadraticCurveTo(x * TILE + 12 + ox, y * TILE + 10, x * TILE + 18 + ox, y * TILE + 14); ctx.stroke(); } ctx.restore(); }
   drawPlants(t);
   vaultDraw(t);
   // vents: pulse when you're near

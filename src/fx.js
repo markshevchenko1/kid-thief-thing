@@ -4,7 +4,7 @@
 // gradients (those made the iPad stutter). The layer is a bit bigger than the screen, so it can be repainted less often than the screen.
 // dark: how black the dark is, amb: its colour, lamp: colour of the wall lamps, n: how many, r: how far they reach.
 const NIGHT = {
-  park: { dark: .5, amb: [10, 20, 46], lamp: [255, 158, 66], n: 6, r: 170 }, school: { dark: .5, amb: [9, 18, 36], lamp: [206, 238, 226], n: 6, r: 170 }, // sodium outdoors, cold tubes at school
+  park: { dark: .45, amb: [10, 20, 46], lamp: [255, 158, 66], n: 6, r: 170 }, school: { dark: .5, amb: [9, 18, 36], lamp: [206, 238, 226], n: 6, r: 170 }, // sodium outdoors, cold tubes at school
   pool: { dark: .5, amb: [6, 22, 42], lamp: [164, 226, 255], n: 5, r: 165 }, mall: { dark: .53, amb: [16, 12, 42], lamp: [255, 74, 172], n: 6, r: 155, alt: [54, 190, 255] },
   market: { dark: .52, amb: [8, 17, 32], lamp: [216, 238, 255], n: 6, r: 175 }, library: { dark: .5, amb: [20, 14, 26], lamp: [255, 178, 92], n: 6, r: 160 },
   office: { dark: .52, amb: [8, 17, 42], lamp: [170, 208, 255], n: 6, r: 165 }, cinema: { dark: .52, amb: [22, 9, 26], lamp: [255, 58, 52], n: 6, r: 145 },

@@ -51,7 +51,7 @@ function safePic(c, open) { // a small wall safe, set flush in the wall
   oval(c, 'rgba(0,0,0,.4)', -2.2, .8, 5.2); oval(c, '#2a2d32', -2.6, .2, 4.9); for (let i = 0; i < 20; i++) { const a = i * .3142; wire(c, i % 5 ? '#7e858e' : '#d8d4c4', .35, -2.6 + Math.cos(a) * 3.8, .2 + Math.sin(a) * 3.8, -2.6 + Math.cos(a) * 4.6, .2 + Math.sin(a) * 4.6); }
 }
 function cluePic(c) { // a page from a yellow pad with one number circled in red
-  bit(c, 'rgba(0,0,0,.35)', -5, -6.4, 12.4, 15); c.fillStyle = lg(c, -6, -8, 6, 8, '#e9dda0', '#c9b970'); c.beginPath(); c.moveTo(-6, -8); c.lineTo(6, -7.6); c.lineTo(6, 4.6); c.lineTo(3, 7.8); c.lineTo(-6, 7.4); c.closePath(); c.fill(); poly(c, '#a89a58', 6, 4.6, 2.6, 4.8, 3, 7.8);
+  bit(c, 'rgba(0,0,0,.35)', -5, -6.4, 12.4, 15); c.fillStyle = lg(c, -6, -8, 6, 8, '#f6ecb8', '#dccb84'); c.beginPath(); c.moveTo(-6, -8); c.lineTo(6, -7.6); c.lineTo(6, 4.6); c.lineTo(3, 7.8); c.lineTo(-6, 7.4); c.closePath(); c.fill(); poly(c, '#a89a58', 6, 4.6, 2.6, 4.8, 3, 7.8);
   c.fillStyle = 'rgba(60,80,110,.4)'; for (let i = 0; i < 6; i++) c.fillRect(-5, -4.6 + i * 2, i > 4 ? 6 : 10, .4); bit(c, 'rgba(160,50,40,.5)', -3.8, -7.4, .4, 14); bit(c, '#1c1e24', -3, -5.6, 5, 1.2); bit(c, '#1c1e24', -3, 3, 4, .9);
   word(c, '#', .8, -.6, 5.4, '#1f2836', 'Special Elite', 400); c.strokeStyle = '#a52a22'; c.lineWidth = .9; c.beginPath(); c.ellipse(.9, -.8, 4.2, 3.2, -.2, .4, 6.9); c.stroke(); c.strokeStyle = '#8d949c'; c.lineWidth = .6; c.strokeRect(3, -9, 1.8, 4);
 }
