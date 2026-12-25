@@ -74,6 +74,11 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 #bHide,#bAbil{width:84px;height:84px;border-radius:50%;position:relative;display:grid;place-items:center;font-family:Anton;font-size:17px;box-shadow:0 5px 0 #000,0 0 0 4px #fff inset}
 #bHide{background:#2bb24c;display:none}
 #bSwap{width:84px;height:84px;border-radius:50%;position:relative;place-items:center;align-content:center;font-family:Anton;font-size:17px;line-height:1;box-shadow:0 5px 0 #000,0 0 0 4px #fff inset;background:#8a3ff0;color:#fff;display:none}#bSwap small{display:block;font:700 10px Rubik;opacity:.85}#bSwap.on{display:grid}#bSwap.busy{background:#444}
+#bPrank{width:84px;height:84px;border-radius:50%;position:relative;place-items:center;align-content:center;font-family:Anton;font-size:17px;line-height:1;box-shadow:0 5px 0 #000,0 0 0 4px #fff inset;background:#e8790c;color:#fff;display:none}#bPrank small{display:block;font:700 10px Rubik;opacity:.85}#bPrank.on{display:grid;animation:pulse 1s infinite}
+.troph{grid-column:1/-1;background:linear-gradient(#0c0e1c,#141733);box-shadow:inset 0 0 0 2px #2a3060;padding:18px 18px 26px}.troph p{margin:0 0 14px;font-weight:700;color:#c7cbe6}.troph p b{font:26px Anton;color:#ffd21f;margin-right:8px}
+.tshelf{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 0}@media(max-width:560px){.tshelf{grid-template-columns:repeat(3,1fr)}}
+.tspot{text-align:center;padding:10px 4px 0;position:relative}.tspot img{width:72px;height:72px;display:block;margin:0 auto;filter:brightness(0) opacity(.55)}.tspot.own img{filter:drop-shadow(0 0 12px #ffd21faa)}.tspot.own{background:radial-gradient(closest-side at 50% 42%,#ffd21f3a,transparent)}
+.tspot span{display:block;margin-top:2px;border-top:7px solid #5a3a22;padding:7px 2px 0;font:700 12px Rubik;color:#7a80a5}.tspot.own span{color:#ffe9a8}
 #bHide.on{display:grid;animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.07)}}
 #bAbil{background:var(--red);overflow:hidden}
@@ -120,6 +125,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
   <div id="hint">Tap to move · Drag anywhere for a joystick · Walk into hiding spots to hide</div>
   <div id="abNote"><canvas id="abNoteI" width="64" height="64"></canvas><span>ABILITY AVAILABLE</span></div>
   <div id="hBtns">
+    <button id="bPrank" aria-label="Set it off">RING<small>once</small></button>
     <button id="bSwap" aria-label="Swap outfit">SWAP<small>outfit</small></button>
     <button id="bHide">HIDE</button>
     <button id="bAbil" aria-label="Ability"><canvas id="abIcon" width="104" height="104"></canvas><i id="abCd"></i><b id="abT"></b><span id="abName"></span></button>
@@ -316,7 +322,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 </section>
 <section id="shop" class="screen sub">
   <div class="shead"><button class="back">BACK</button><h2 class="stitle" id="shopT">HIDEOUT</h2><div class="wallet"><img class="cico" alt=""><span class="wv">0</span></div></div>
-  <div class="sbody"><div class="tabs" id="tabs"><button class="tab" data-t="thieves">THIEVES</button><button class="tab" data-t="upgrades">UPGRADES</button><button class="tab" data-t="cry">CRY FX</button><button class="tab" data-t="skins">COP SKINS</button></div><div class="grid" id="shopGrid"></div></div>
+  <div class="sbody"><div class="tabs" id="tabs"><button class="tab" data-t="thieves">THIEVES</button><button class="tab" data-t="upgrades">UPGRADES</button><button class="tab" data-t="cry">CRY FX</button><button class="tab" data-t="skins">COP SKINS</button><button class="tab" data-t="trophies">TROPHIES</button></div><div class="grid" id="shopGrid"></div></div>
 </section>
 <style>
 #slotRow{display:grid;gap:16px;max-width:900px;margin:0 auto}

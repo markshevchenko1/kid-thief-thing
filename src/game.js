@@ -272,7 +272,7 @@ function startLevel(mi, diff, entry = 'front') {
   }
   folkSetup();
   if (G.mode) modeSetup();
-  vaultSetup(); securitySetup(); warmPlants();
+  vaultSetup(); securitySetup(); prankSetup(); warmPlants();
   HUD.start(); FX.level(); FX.show(FX.enabled());
 }
 function mkKid(x, y) {
@@ -421,7 +421,7 @@ function steal(k) {
   if (!quiet) { G.alertT = 5; for (const c of G.cops) if (c.stun <= 0) { goChase(c, p.x, p.y); c.decoy = null; } }
   k.tattle = null;
   if (seen.length && p.disg) { p.disg = null; popTxt({ x: p.x, y: p.y - 60, txt: 'DISGUISE BLOWN!', col: '#ff6060', life: 1.4, big: 1 }); }
-  if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && ((G.mode && G.mode.mut.tattle) || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(['THIEF!!', 'I SAW THAT!', "I'm telling!!"]), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} KIDS ARE TATTLING!` : 'A KID IS TATTLING! STOP THEM!', 2.2); }
+  if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && !(G.noiseT > 0) && ((G.mode && G.mode.mut.tattle) || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(['THIEF!!', 'I SAW THAT!', "I'm telling!!"]), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} KIDS ARE TATTLING!` : 'A KID IS TATTLING! STOP THEM!', 2.2); }
   if (G.mode) modeSteal(k);
   if (G.stolen >= G.total) { G.vanT = 20; G.vanArr = 0; HUD.banner(G.exit2 ? 'ESCAPE: VAN OR MANHOLE!' : 'GET TO THE VAN!', 2.5, true); SFX.horn(); }
 }
@@ -597,7 +597,7 @@ function update(dt) {
   G.items = G.items.filter(i => i.life > 0);
   for (const d of G.decoys) { d.life -= dt; if (d.path && d.path.length) { const [tx, ty] = d.path[0], dd = dist(tx, ty, d.x, d.y); if (dd < 6) d.path.shift(); else { d.x += (tx - d.x) / dd * 165 * dt; d.y += (ty - d.y) / dd * 165 * dt; d.face = Math.atan2(ty - d.y, tx - d.x); } } if (d.life <= 0) { burst(d.x, d.y, '#fff', 16); for (const c of G.cops) if (c.decoy === d) { c.decoy = null; investigate(c, d.x, d.y); copSay(c, 'decoy'); } } }
   G.decoys = G.decoys.filter(d => d.life > 0);
-  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt);
+  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt); prankUpdate(dt);
   // ----- cops -----
   let chased = false;
   for (const c of G.cops) { updateCop(c, dt); if (c.state === 'chase' && !c.decoy) chased = true; }
@@ -799,6 +799,7 @@ const ptrUp = e => { if (!PT.down || e.pointerId !== PT.id) return; PT.down = fa
     HUD.hideHint();
     const [wx, wy] = toWorld(e.clientX, e.clientY);
     const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
+    if (G.prank && dist(wx, wy, G.prank.wx, G.prank.wy) < 24 && usePrank()) return;
     const h = G.hides.find(h => (h.tx === tx && h.ty === ty) || dist(h.x, h.y, wx, wy) < 20);
     if (h && h.cd <= 0 && (!p.hidden || p.hidden.h !== h)) { goHide(h); G.tapFx = { x: h.x, y: h.y, t: .5 }; return; }
     p.pendHide = null; G.waterOK = POOL(); p.path = !solidPx(wx, wy) && clearPath(p.x, p.y, wx, wy, 9) ? [[wx, wy]] : astar(p.x, p.y, wx, wy) || []; G.waterOK = false; G.tapFx = { x: wx, y: wy, t: .5 };
@@ -858,7 +859,7 @@ function render() {
   for (const car of G.cars) { const d = G.door, k = Math.max(0, 1 - car.t / 1.2); drawCopCarTop(ctx, d.x + d.dx * (56 + 200 * k * k) , d.y + d.dy * (50 + 200 * k * k), d.dx ? 0 : Math.PI / 2, t); }
   // wet footprints
   for (const f of G.prints) { const age = G.t - f.t; if (age > 16) continue; ctx.save(); ctx.globalAlpha = Math.min(.55, (1 - age / 16) * .7) * (.4 + .6 * f.w); ctx.translate(f.x, f.y); ctx.rotate(f.a + Math.PI / 2); ctx.fillStyle = '#3f7fbf'; ell(ctx, 0, 0, 2.6, 4.2); ctx.fill(); ell(ctx, 0, -5.5, 2, 1.8); ctx.fill(); ctx.restore(); }
-  drawScent();
+  prankDraw(t); drawScent();
   // vision cones
   drawCams(t); drawDrops();
   for (const c of G.cops) if (c.enterDelay <= 0 || c.enterDelay === undefined) drawCone(c);
@@ -1034,6 +1035,7 @@ function drawMini() {
   for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
   if (G.dog && !(G.dog.wait > 0)) { c.fillStyle = '#c98a4b'; circ(c, G.dog.x * sx, G.dog.y * sy, 3.6 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.4 * u; c.stroke(); }
   if (G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
+  if (G.prank && G.prank.st === 'ready') { c.fillStyle = '#000'; c.fillRect(G.prank.wx * sx - 5 * u, G.prank.wy * sy - 5 * u, 10 * u, 10 * u); c.fillStyle = '#ffa02e'; c.fillRect(G.prank.wx * sx - 3.6 * u, G.prank.wy * sy - 3.6 * u, 7.2 * u, 7.2 * u); }
   for (const m of G.cams || []) { c.fillStyle = '#000'; c.fillRect(m.x * sx - 5 * u, m.y * sy - 9 * u, 10 * u, 8 * u); c.fillStyle = m.cd > 0 ? '#ff4b4b' : '#50e6ff'; c.fillRect(m.x * sx - 3.6 * u, m.y * sy - 7.6 * u, 7.2 * u, 5.2 * u); }
   if (G.vanT >= 0) { c.fillStyle = '#b388ff'; c.fillRect(G.van.x * sx - 7 * u, G.van.y * sy - 7 * u, 14 * u, 14 * u); }
   c.fillStyle = '#fff'; circ(c, G.p.x * sx, G.p.y * sy, 5.5 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2 * u; c.stroke();
