@@ -13,9 +13,13 @@ const { chromium } = require('playwright');
   await p.click('[data-tab="music"]').catch(() => {}); await p.click('[data-tick="music"]'); ok(await st() === 'false,true', 'music off alone: ' + await st());
   await p.evaluate(() => { KT.UI.setTab = 'sound'; KT.UI.renderSettings(); }); await p.click('[data-tick="snd"]'); ok(await st() === 'false,false', 'sfx off');
   await p.evaluate(() => { KT.UI.setTab = 'music'; KT.UI.renderSettings(); }); await p.click('[data-tick="music"]'); ok(await st() === 'true,false', 'music on alone');
-  // every mood makes sound and never clips
-  const loud = await p.evaluate(async () => { const M = KT.MUSIC, o = {}; for (const m of ['menu', 'sneak', 'sus', 'chase']) { const ac = new OfflineAudioContext(1, 44100 * 10, 44100), keep = [M.ac, M.out, M.lp, M.nb]; M.wire(ac); M.out.gain.value = 1.2; let t = .05; const s = 15 / { menu: 92, sneak: 104, sus: 118, chase: 152 }[m]; for (let i = 0; t < 9.5; i++, t += s) M.play(m, i, t); [M.ac, M.out, M.lp, M.nb] = keep; const d = (await ac.startRendering()).getChannelData(0); let pk = 0, sq = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); sq += v * v; } o[m] = [+pk.toFixed(2), +Math.sqrt(sq / d.length).toFixed(3)]; } return o; });
-  console.log('peak, loudness', JSON.stringify(loud)); for (const k in loud) ok(loud[k][0] < 1 && loud[k][1] > .01, k + ' level');
+  // every mood makes sound and never clips, the chase is much louder than sneaking, and there is no hole when the mood changes
+  const loud = await p.evaluate(async () => {
+    const o = {}, run = async (list, vol) => { const ac = new OfflineAudioContext(1, 44100 * list.reduce((n, l) => n + l[1], .5), 44100); KT.MUSIC.sample(ac, list, vol); return (await ac.startRendering()).getChannelData(0); };
+    for (const m of ['menu', 'sneak', 'sus', 'chase']) { const d = await run([[m, 16]], .85); let pk = 0, sq = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); sq += v * v; } o[m] = [+pk.toFixed(2), +Math.sqrt(sq / d.length).toFixed(3)]; }
+    const d = await run([['sneak', 4], ['sus', 4], ['chase', 4], ['sneak', 4]], .5); let gap = 0, still = 0; for (let i = 4410; i < d.length - 66150; i += 441) { let k = 0; for (let j = 0; j < 441; j++) k = Math.max(k, Math.abs(d[i + j])); still = k < .0004 ? still + 1 : 0; gap = Math.max(gap, still); } o.gap = gap; return o;
+  });
+  console.log('peak, loudness', JSON.stringify(loud)); for (const k of ['menu', 'sneak', 'sus', 'chase']) ok(loud[k][0] < .891 && loud[k][1] > .01, k + ' level'); ok(loud.chase[1] > loud.sneak[1] * 2.5, 'the chase is not much louder than sneaking'); ok(loud.gap < 30, 'silence for ' + loud.gap / 100 + ' s');
   const r = await p.evaluate(() => {
     const out = [], bad = (c, m) => { if (!c) out.push(m); }; KT.SAVE.introStyle = 'plan'; KT.SAVE.vaultTip = true;
     const go = (mi) => { KT.start(mi, 0, 'front'); KT.HUD.paused = true; KT.G.intro = null; };
