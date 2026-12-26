@@ -78,10 +78,10 @@ function safeUpdate(L, S, dt, near) { // shut > drill > jam > drill > open > emp
     if (Math.random() < dt * 30 && ear > .07) G.parts.push({ x: S.x + 1.5, y: S.y - 1, vx: rnd(-70, 70), vy: rnd(-95, -10), g: 330, life: rnd(.15, .42), max: .42, col: Math.random() < .5 ? '#ffd9a0' : '#ff9a3c', s: rnd(.7, 1.6), k: 'dot' });
     if (!S.heard && S.t > 1.6 && (S.ear -= dt) <= 0) { // one guard who can hear it walks over for a look. Just one, just once
       S.ear = .5; const c = G.cops.filter(o => o.state !== 'chase' && o.state !== 'seal' && o.state !== 'bsearch' && o.stun <= 0 && !(o.enterDelay > 0) && !(o.eatT > 0) && dist(o.x, o.y, S.x, S.y) < HEAR_R).sort((a, b) => dist(a.x, a.y, S.x, S.y) - dist(b.x, b.y, S.x, S.y))[0];
-      if (c) { S.heard = true; investigate(c, S.x, S.y + TILE); shout(c, '?'); if (!G.cops.some(o => o.say)) c.say = { txt: pick(['You hear that?', 'Is that a drill?', 'Checking a noise.']), t: 2.4 }; }
+      if (c) { S.heard = true; investigate(c, S.x, S.y + TILE); shout(c, '?'); if (!G.cops.some(o => o.say)) c.say = { txt: pick(LINES.drill), t: 2.4 }; }
     }
     if (!S.jammed && S.t >= S.jamAt) { S.st = 'jam'; S.jammed = true; S.buzz = .5; SFX.tone(190, .5, 'sawtooth', .05 + .03 * ear, -130); SFX.tone(640, .1, 'square', .04, 0, .4); HUD.banner('DRILL JAMMED|go back and reset it', 2.4); }
-    else if (S.t >= DRILL_T) { S.st = 'open'; S.gl.r = 54; S.gl.k = .55; SFX.noise(.2, .05 + .08 * ear); SFX.tone(120, .3, 'triangle', .1, -50); SFX.tone(820, .14, 'triangle', .05, 0, .2); HUD.banner('SAFE IS OPEN|clear it out', 2.4, true); }
+    else if (S.t >= DRILL_T) { S.st = 'open'; S.gl.r = 54; if (near) VOX.mine('safe', 1, 1, .5); S.gl.k = .55; SFX.noise(.2, .05 + .08 * ear); SFX.tone(120, .3, 'triangle', .1, -50); SFX.tone(820, .14, 'triangle', .05, 0, .2); HUD.banner('SAFE IS OPEN|clear it out', 2.4, true); }
   } else if (S.w >= EMPTY_T) { S.st = 'empty'; S.open = 1; dropGlint(S.gl); takeCash(S.x, S.y + 4, S.v, 16); }
   return near && work;
 }
@@ -89,7 +89,7 @@ function takeCash(x, y, v, n) { // notes fly into the duffel, the counter climbs
   const L = G.loot, p = G.p; L.got += v; L.bump = .35; G.ch.look.cash = true; sackBump(); G.punch = Math.max(G.punch || 0, .35);
   for (let i = 0; i < n; i++) G.parts.push({ k: 'cash', x: x + rnd(-7, 7), y: y - rnd(2, 12), vx: 0, vy: 0, r: rnd(-1.2, 1.2), h: rnd(16, 40), tx: p, life: .36 + i * .035, max: .36 });
   for (let i = 0; i < 8; i++) SFX.noise(.022, .035 + i * .004, i * .02); SFX.tone(1150, .15, 'sawtooth', .012, 900); SFX.noise(.1, .05, .2); // zip
-  popTxt({ x: p.x, y: p.y - 84, txt: '+' + money(v), col: '#a9cf9f', life: 1, big: 1 });
+  popTxt({ x: p.x, y: p.y - 84, txt: '+' + money(v), col: '#a9cf9f', life: 1, big: 1 }); VOX.mine('cash', .5);
 }
 function lootPay() { // called once by the win scene: what the bag is worth, in candy units
   const L = G.loot; if (!L || L.paid) return 0; L.paid = true; return G.lootPaid = L.got;

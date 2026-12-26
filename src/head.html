@@ -368,6 +368,13 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 #setBody .srow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:14px 16px;background:var(--plate),linear-gradient(100deg,#1a2230,#111925);box-shadow:inset 0 1px 0 #ffffff17,inset 0 0 0 1px #05070c}
 #setBody .stx{flex:1 1 260px}#setBody .stx h3{margin:0;font:500 18px Oswald;letter-spacing:1.2px;text-transform:uppercase}#setBody .stx p{margin:2px 0 0;font:500 13.5px/1.4 Rubik;color:#a9b3c2}
 #setBody .sb .btn{min-height:44px;font-size:15px;padding:8px 18px}
+/* volume: wide enough for a thumb, the filled part is what you hear */
+#setBody .vol{display:flex;align-items:center;gap:14px;width:min(400px,calc(100vw - 80px))}#setBody .vol output{flex:none;width:52px;text-align:right;font:500 18px Oswald;letter-spacing:1px;color:#ebe5d8}
+#setBody .vol input{flex:1;min-width:0;height:48px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:pan-y;cursor:pointer}
+#setBody .vol input::-webkit-slider-runnable-track{height:12px;background:linear-gradient(90deg,var(--red) var(--v),#05070c var(--v));box-shadow:inset 0 0 0 1px #ebe5d84d}
+#setBody .vol input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:36px;margin-top:-12px;background:#ebe5d8;border:0;border-radius:0;transform:skewX(-10deg);box-shadow:0 2px 6px #000a}
+#setBody .vol input::-moz-range-track{height:12px;background:linear-gradient(90deg,var(--red) var(--v),#05070c var(--v))}#setBody .vol input::-moz-range-thumb{width:24px;height:36px;background:#ebe5d8;border:0;border-radius:0}
+#setBody .vol input:focus-visible{outline:2px solid #ebe5d8;outline-offset:2px}
 /* on and off: a switch, not a cartoon tick */
 #setBody .tick{display:flex;align-items:center;gap:12px;min-height:46px;font:500 17px Oswald;letter-spacing:1.4px}#setBody .tick span{min-width:32px;text-align:left}
 #setBody .tick i{position:relative;width:64px;height:30px;background:#05070c;box-shadow:inset 0 0 0 1px #ebe5d84d;transform:skewX(-10deg)}

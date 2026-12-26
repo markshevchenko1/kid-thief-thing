@@ -4,7 +4,7 @@
 // reported) or run to an officer and point you out. Young people may even stay with the police for a while and keep calling out where you are.
 // Nobody ever touches or blocks you. One witness acts at a time, with a pause in between, so a heist stays about as hard as it was.
 // Heists and Story Mode only. The stars and "no witnesses" still count kids only (G.stat.tattled); grown-ups count in G.stat.told.
-const WIT_R = 150, CALL_T = 20, LINE_T = 1.75, WIT_REST = 14, MAX_CALLS = 2, MAX_RUNS = 3, HELP_T = 9, HELP_SEE = 200; // px, seconds from dialling to the police, seconds per line, pause between witnesses, per heist, how long and how far a helper follows
+const WIT_R = 150, CALL_T = 20, LINE_T = 2.35, WIT_REST = 14, MAX_CALLS = 2, MAX_RUNS = 3, HELP_T = 9, HELP_SEE = 200; // px, seconds from dialling to the police, seconds per line, pause between witnesses, per heist, how long and how far a helper follows
 // kind: old (mostly calls), young (mostly runs, may help the police), grown (either). see: what they say, tell: the first thing they tell 911
 const WITNESS = {
   Granny: { kind: 'old', see: ['Oh my! I better tell the police!', 'Goodness me! That poor child!', 'I saw that! Shame on you!'], tell: ['Oh dear. A masked person robbed a little child!', 'Hello? Somebody is stealing from the children!'] },
@@ -33,6 +33,7 @@ const WITNESS = {
 };
 const TELL_COP = { old: ['Officer! That one, in the mask!', 'There, officer! Over there!'], grown: ['Officer! The thief is over there!', 'That way! In the mask!'], young: ['Over there! The one in the mask!', 'That way! I can show you!'] };
 const HELP_SAY = { go: ['Come on! I will show you!', 'Follow me!', 'I am coming with you!'], see: ['There! Over there!', 'I see them! This way!', 'They are right here!', 'Still running! That way!'], lost: ['I lost them.', 'Where did they go?', 'Gone. Sorry, officer.'] };
+const CALL_SAY = { hello: '911. What is your emergency?', where: 'Where are you right now?', bye: ['Stay back. Officers are on the way.', 'Keep your distance. A car is coming.', 'Do not follow them. We are close.'] };
 const witOf = f => WITNESS[f.n] || WITNESS._;
 const witBusy = () => !!G.call && !G.call.done || G.folk.some(f => f.wit && f.wit.act);
 
@@ -76,13 +77,13 @@ function witRun(f, x, y, sp, dt) {
 // ---------- the 911 call ----------
 function callStart(f) {
   const D = witOf(f), p = G.p, [x, y] = f.wit.at, part = mapPart(x, y), who = f.n;
-  G.call = { f, t: 0, at: [x, y], n: -1, shown: '', done: false, L: [['911', '911. What is your emergency?'], [who, pick(D.tell)], ['911', 'Where are you right now?'], [who, `${G.map.name}. ${part === 'center' ? 'Right in the middle' : 'The ' + part}!`], ['911', pick(['Stay back. Officers are on the way.', 'Keep your distance. A car is coming.', 'Do not follow them. We are close.'])]] };
+  G.call = { f, t: 0, at: [x, y], n: -1, shown: '', done: false, L: [['911', CALL_SAY.hello], [who, pick(D.tell)], ['911', CALL_SAY.where], [who, `${G.map.name}. ${whereSay(part)}`], ['911', pick(CALL_SAY.bye)]] };
   for (let i = 0; i < 3; i++) SFX.tone([941, 697, 697][i], .07, 'sine', .07, 0, i * .11); for (const d of [.45, .5]) SFX.tone(d === .45 ? 440 : 480, .34, 'sine', .035, 0, d); // dials, rings once
 }
 function callUpdate(dt) {
   const C = G.call; if (!C) return; C.t += dt; const n = Math.floor((C.t - .85) / LINE_T);
-  if (!C.done && n !== C.n && n >= 0) { C.n = n; if (n < C.L.length) RADIO.voice(C.L[n][1], C.L[n][0] === '911' ? 1 : witOf(C.f).kind === 'old' ? 1.5 : 1.75); else { C.done = true; RADIO.say('nine', { a: mapPart(...C.at), m: G.map.name }, .4); } }
-  if (!C.done && G.p && !G.p.hidden && G.p.invis <= 0 && C.n < 3 && dist(C.f.x, C.f.y, G.p.x, G.p.y) < WIT_R && los(C.f.x, C.f.y - 10, G.p.x, G.p.y - 10)) { C.at = [G.p.x, G.p.y]; const a = mapPart(...C.at); if (C.n < 2) C.L[3][1] = `${G.map.name}. ${a === 'center' ? 'Right in the middle' : 'The ' + a}!`; } // they can still see you: the report follows you until they have said where
+  if (!C.done && n !== C.n && n >= 0) { C.n = n; if (n < C.L.length) VOX.has(C.f.vo, C.L[1][1]) && VOX_DATA.dispatch.ok ? VOX.call(C, n) : RADIO.voice(C.L[n][1], C.L[n][0] === '911' ? 1 : witOf(C.f).kind === 'old' ? 1.5 : 1.75); else { C.done = true; RADIO.say('nine', { a: mapPart(...C.at), m: G.map.name }, .4); } }
+  if (!C.done && G.p && !G.p.hidden && G.p.invis <= 0 && C.n < 3 && dist(C.f.x, C.f.y, G.p.x, G.p.y) < WIT_R && los(C.f.x, C.f.y - 10, G.p.x, G.p.y - 10)) { C.at = [G.p.x, G.p.y]; const a = mapPart(...C.at); if (C.n < 2) C.L[3][1] = `${G.map.name}. ${whereSay(a)}`; } // they can still see you: the report follows you until they have said where
   if (C.t >= CALL_T) { // here they are, and they start where the caller said
     const [x, y] = C.at; G.call = null; if (G.cops.filter(c => c.type === 'police').length <= G.cop.maxPolice) spawnPolice(1, [x, y]);
     else for (const c of G.cops.filter(c => c.state !== 'chase' && c.state !== 'seal' && c.stun <= 0 && !(c.enterDelay > 0)).sort((a, b) => dist(a.x, a.y, x, y) - dist(b.x, b.y, x, y)).slice(0, 2)) { investigate(c, x, y); shout(c, '?'); }

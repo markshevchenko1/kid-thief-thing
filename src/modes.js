@@ -178,7 +178,7 @@ function modeSetup() {
   if (M.id === 'duel') {
     G.policeIn = true; S.hunch = 6;
     const c = mkCop('police', G.door.x, G.door.y); c.gum = true; c.trait = 'normal'; c.look = Object.assign({}, GUM_LOOK); c.enterDelay = 1.2;
-    c.say = { txt: pick(['I know you are in here.', 'I know how you work.', 'You picked the wrong night.']), t: 3 };
+    c.say = { txt: pick(LINES.duel), t: 3 };
     G.cops.push(c); newRoute(c);
   }
 }
@@ -251,8 +251,8 @@ function duelUpdate(dt) {
     if (m[k] === 3) popTxt({ x: p.x, y: p.y - 86, txt: 'HE KNOWS THIS SPOT NOW', col: TAG_RED, life: 1.8, big: 1 }); }
   if (!p.hidden) S.lastHide = null;
   if (!gum || gum.enterDelay > 0) return;
-  if (gum.state !== 'chase' && gum.stun <= 0) { S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(9, 14); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(['Over there. I know it.', 'They always go this way.', 'You are close.', 'I can wait all night.']), t: 2.4 }; } }
-  if (p.hidden && gum.stun <= 0 && dist(gum.x, gum.y, p.x, p.y) < 42 && duelKnows(p.hidden.h)) { gum.say = { txt: 'Same spot again. I knew it.', t: 2.6 }; busted('The detective knew your hiding spot.'); }
+  if (gum.state !== 'chase' && gum.stun <= 0) { S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(9, 14); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(LINES.duelHunt), t: 2.4 }; } }
+  if (p.hidden && gum.stun <= 0 && dist(gum.x, gum.y, p.x, p.y) < 42 && duelKnows(p.hidden.h)) { gum.say = { txt: LINES.duelSpot[0], t: 2.6 }; busted('The detective knew your hiding spot.'); }
 }
 function modeTick(el) {
   const M = G.mode, S = G.ms || {}, def = MODE_BY[M.id];

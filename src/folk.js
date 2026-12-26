@@ -109,7 +109,7 @@ function folkSetup() {
   cast.forEach((C, i) => {
     const s = spots[i]; if (!s) return; const skin = pick(SKINS);
     const look = Object.assign({ skin, hair: pick(HAIRS), hs: pick(['short', 'short', 'long', 'bun']), pants: '#2f3a42', calm: true, holding: !!C.hold && !['case', 'bag', 'bags', 'basket', 'cane', 'roller', 'camera', 'ring', 'guitar', 'can'].includes(C.hold) }, C.look); if (look.bare) look.shirt = skin; if (look.barefoot) look.shoe = skin;
-    G.folk.push({ n: C.n, x: s.x, y: s.y, face: rnd(0, 6.28), want: rnd(0, 6.28), look, hold: C.hold, spd: (C.spd || 48) * rnd(.9, 1.1), swims: !!C.swims, path: [], wait: rnd(0, 4), moving: false, ph: rnd(0, 10), v: Math.floor(rnd(0, 99)) });
+    G.folk.push({ n: C.n, vo: folkVoice(C), x: s.x, y: s.y, face: rnd(0, 6.28), want: rnd(0, 6.28), look, hold: C.hold, spd: (C.spd || 48) * rnd(.9, 1.1), swims: !!C.swims, path: [], wait: rnd(0, 4), moving: false, ph: rnd(0, 10), v: Math.floor(rnd(0, 99)) });
   });
 }
 function folkTarget(f) { // somewhere to stroll to: not on top of a kid, a hiding spot or the doors

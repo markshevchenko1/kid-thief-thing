@@ -405,7 +405,7 @@ function useAbility() {
 }
 function steal(k) {
   const p = G.p; if (p.disg) G.stat.disgSnatch++; k.stolen = true; k.cryT = 0; G.stolen++;
-  SFX.steal(); HUD.hideHint(); G.shake = .18; G.hitStop = .07; G.punch = 1; k.jT = .4; HUD.bump();
+  SFX.steal(); VOX.stolen(k); HUD.hideHint(); G.shake = .18; G.hitStop = .07; G.punch = 1; k.jT = .4; HUD.bump();
   G.combo = G.t - (G.lastSteal ?? -9) < 5 ? (G.combo || 1) + 1 : 1; G.lastSteal = G.t;
   for (let i = 0; i < 7; i++) G.parts.push({ x: k.x, y: k.y - 18, vx: rnd(-60, 60), vy: rnd(-90, -20), g: 320, life: rnd(.3, .6), max: .6, col: pick(['#c9c3b4', '#8b8577', '#6f7685']), s: rnd(1, 2.2), k: 'dot' }); // a bit of dust and lint, no confetti
   snatchStart(k);
@@ -421,10 +421,10 @@ function steal(k) {
   if (!quiet) { G.alertT = 5; for (const c of G.cops) if (c.stun <= 0) { goChase(c, p.x, p.y); c.decoy = null; } }
   k.tattle = null;
   if (seen.length && p.disg) { p.disg = null; popTxt({ x: p.x, y: p.y - 88, txt: 'COVER BLOWN', col: TAG_RED, life: 1.4, big: 1 }); }
-  if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && !(G.noiseT > 0) && ((G.mode && G.mode.mut.tattle) || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(['I saw that.', "I'm telling the guard.", 'Somebody took my stuff.']), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} WITNESSES GOING FOR THE POLICE` : 'A WITNESS IS GOING FOR THE POLICE', 2.2); }
+  if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && !(G.noiseT > 0) && ((G.mode && G.mode.mut.tattle) || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(LINES.kidSaw), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} WITNESSES GOING FOR THE POLICE` : 'A WITNESS IS GOING FOR THE POLICE', 2.2); }
   if (G.loot) G.loot.bump = .35; witnessSteal();
   if (G.mode) modeSteal(k);
-  if (G.stolen >= G.total) { G.vanT = 20; G.vanArr = 0; HUD.banner(G.exit2 ? 'GET OUT: VAN OR MANHOLE' : 'GET TO THE VAN', 2.5, true); SFX.horn(); }
+  if (G.stolen >= G.total) { G.vanT = 20; G.vanArr = 0; HUD.banner(G.exit2 ? 'GET OUT: VAN OR MANHOLE' : 'GET TO THE VAN', 2.5, true); SFX.horn(); VOX.mine('van', 1, 3, 1); }
 }
 function spawnPolice(n, at) { // at: only a place to check, somebody phoned it in
   const d = G.door, p = G.p; SFX.siren();
@@ -452,7 +452,7 @@ function busted(why) {
   if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why;
   G.cause = /van left/i.test(why) ? 'van' : /Pulled out|Found inside/.test(why) ? 'hide' : G.vanT > 0 ? 'vanrun' : G.alertT > 0 ? 'alert' : (G.cop.corner && G.cops.some(c => c.block)) ? 'corner' : G.stolen === 0 ? 'early' : 'chase';
   G.abReady = G.abCd <= 0; SFX.busted(); G.shake = .5; HUD.banner('BUSTED', 3); }
-function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win(); }
+function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win(); if (!G.tut) VOX.scene('you', pick(ME.win)); }
 
 // ---------- update ----------
 function update(dt) {
@@ -514,11 +514,11 @@ function update(dt) {
       S.t += dt; mx = my = 0; k.moving = false; k.face = Math.atan2(p.y - k.y, p.x - k.x); outfitStep(S, dt);
       const witness = G.cops.find(c => c.stun <= 0 && !(c.enterDelay > 0) && canSee(c, p.x, p.y, true));
       if (witness) { // seen mid-swap: everyone knows who you are now
-        G.swap = null; if (G.tut) { G.tut.msg = '<em>A cop SAW you swapping!</em> Get away from him, then try again where no cop is looking.'; HUD.coach(); } else G.exposed = true; goChase(witness, p.x, p.y); shout(witness, '!', 1.6); witness.say = { txt: pick(['Suspect is switching outfits.', 'Hey. That is not your jacket.', 'That is the one.']), t: 2.4 }; radio(witness, p.x, p.y);
+        G.swap = null; if (G.tut) { G.tut.msg = '<em>A cop SAW you swapping!</em> Get away from him, then try again where no cop is looking.'; HUD.coach(); } else G.exposed = true; goChase(witness, p.x, p.y); shout(witness, '!', 1.6); witness.say = { txt: pick(LINES.swapSeen), t: 2.4 }; radio(witness, p.x, p.y);
         HUD.banner('SEEN CHANGING CLOTHES', 2.2); SFX.alert();
       } else if (S.t >= 5) {
-        p.disg = plainClothes(G.ch.look, k.look); k.noOutfit = true; k.look = Object.assign({}, k.look, OUTFIT_LEFT, { holding: k.look.holding });
-        k.say = { txt: pick(['That was my jacket.', 'Hey. Give it back.', 'My cap.']), t: 2.4 }; G.swap = null;
+        p.disg = plainClothes(G.ch.look, k.look); VOX.mine('disg', .8, 1, 1.4); k.noOutfit = true; k.look = Object.assign({}, k.look, OUTFIT_LEFT, { holding: k.look.holding });
+        k.say = { txt: pick(LINES.kidCloth), t: 2.4 }; G.swap = null;
         HUD.banner('DISGUISED|cops barely notice you', 2, true); SFX.note();
       }
     }
@@ -579,7 +579,7 @@ function update(dt) {
     if (k.tattle) { // run to the nearest adult and point you out
       const T = k.tattle; T.t += dt; const cs = G.cops.filter(c => c.stun <= 0 && !(c.enterDelay > 0)); let c = null, cd = 1e9; for (const o of cs) { const d = dist(o.x, o.y, k.x, k.y); if (d < cd) { cd = d; c = o; } }
       if (!c || T.t > 14) { k.tattle = null; }
-      else if (cd < 36) { G.stat.tattled++; goChase(c, p.x, p.y); shout(c, '!', 1.4); k.tattle = null; k.say = { txt: pick(['The one in the mask. There.', 'I saw who did it.', 'Over there. That one.']), t: 2.4 }; if (!hunted()) popTxt({ x: c.x, y: c.y - 88, txt: 'REPORTED', col: TAG_RED, life: 1.3, big: 1 }); SFX.alert(); radio(c, p.x, p.y); k.wT = 0; }
+      else if (cd < 36) { G.stat.tattled++; goChase(c, p.x, p.y); shout(c, '!', 1.4); k.tattle = null; k.say = { txt: pick(LINES.kidTell), t: 2.4 }; if (!hunted()) popTxt({ x: c.x, y: c.y - 88, txt: 'REPORTED', col: TAG_RED, life: 1.3, big: 1 }); SFX.alert(); radio(c, p.x, p.y); k.wT = 0; }
       else { G.waterOK = false; const path = (T.rp = (T.rp || 0) - dt) <= 0 ? (T.path = astar(k.x, k.y, c.x, c.y) || [], T.rp = .5, T.path) : T.path || []; let tx = c.x, ty = c.y; if (path.length) { [tx, ty] = path[0]; if (dist(tx, ty, k.x, k.y) < 8) path.shift(); } const d = dist(tx, ty, k.x, k.y) || 1; moveEnt(k, (tx - k.x) / d * 105 * dt, (ty - k.y) / d * 105 * dt, 7); k.face = Math.atan2(ty - k.y, tx - k.x); k.moving = true; }
       continue;
     }
@@ -632,9 +632,9 @@ function pickTracker(spot, f) {
   // mini dialogue: 1-2 officers say "you go", the chosen one answers
   const others = crew.filter(o => o !== go).sort((a, b) => dist(a.x, a.y, go.x, go.y) - dist(b.x, b.y, go.x, go.y));
   const boss = others.includes(spot) ? spot : others[0];
-  boss.say = { txt: isFat(boss) ? pick(['You go. My knees.', 'You take it.', 'Tracks. You go.']) : pick(['You go.', "You go. I'll hold here.", 'Tracks. Follow them.']), t: 2.6 };
-  const echo = others.find(o => o !== boss); if (echo) echo.sayQ = { txt: pick(['Go.', 'Yeah. You.']), d: .55 };
-  go.sayQ = { txt: isFat(go) ? pick(['Fine.', 'Always me.']) : pick(['On it.', 'Going.', 'Copy.']), d: echo ? 1.1 : .8 };
+  boss.say = { txt: pick(isFat(boss) ? LINES.goFat : LINES.go), t: 2.6 };
+  const echo = others.find(o => o !== boss); if (echo) echo.sayQ = { txt: pick(LINES.goToo), d: .55 };
+  go.sayQ = { txt: pick(isFat(go) ? LINES.okFat : LINES.ok), d: echo ? 1.1 : .8 };
   if (boss.state === 'patrol' || boss.state === 'invest') shout(boss, '?', .8);
 }
 function updateCop(c, dt) {
@@ -686,7 +686,7 @@ function updateCopBrain(c, dt) {
       if (J.t < 0) { J.t = 0; c.path = null; J.dur = rnd(2, 3); SFX.tape(); }
       J.t += dt; c.moving = false; c.face = lerpA(c.face, Math.atan2(J.y - c.y, J.x - c.x), dt * 8);
       if (Math.random() < dt * 4) SFX.tape();
-      if (J.t >= J.dur) { J.v.sealed = true; J.v.sealT = 1; J.v.sealer = null; c.sealJob = null; c.state = 'patrol'; c.wait = .4; newRoute(c); c.say = { txt: pick(['Sealed.', 'Not that way again.', 'Vent is shut.']), t: 2 }; popTxt({ x: J.x, y: J.y - 40, txt: 'VENT SEALED', col: TAG_AMBER, life: 1.4, big: 1 }); }
+      if (J.t >= J.dur) { J.v.sealed = true; J.v.sealT = 1; J.v.sealer = null; c.sealJob = null; c.state = 'patrol'; c.wait = .4; newRoute(c); c.say = { txt: pick(LINES.sealed), t: 2 }; popTxt({ x: J.x, y: J.y - 40, txt: 'VENT SEALED', col: TAG_AMBER, life: 1.4, big: 1 }); }
       return;
     }
   }
@@ -891,7 +891,7 @@ function render() {
   witOver(t);
   for (const c of G.cops) if (c.gum) drawGumTag(c);
   const talk = G.kids.filter(k => k.say || k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); const quiet = (G.folk || []).some(f => f.say && onScreen(f.x, f.y, 60)); for (const k of hunted() ? talk.filter(k => k.tattle).slice(0, 1) : talk.slice(quiet ? 0 : 1)) if (k.tattle) drawMark(ctx, k.x, k.y - 60, '!', TAG_AMBER);
-  for (const k of talk.slice(0, quiet || hunted() ? 0 : 1)) drawTag(ctx, k.x + (G.swap && G.swap.k === k ? (G.swap.ux || 0) * 30 : 0), k.y - 64, k.say ? k.say.txt : 'Hey, officer.', k.tattle ? TAG_RED : '#8b93a3', 12, 7);
+  for (const k of talk.slice(0, quiet || hunted() ? 0 : 1)) drawTag(ctx, k.x + (G.swap && G.swap.k === k ? (G.swap.ux || 0) * 30 : 0), k.y - 64, k.say ? k.say.txt : LINES.kidRun[0], k.tattle ? TAG_RED : '#8b93a3', 12, 7);
   // particles
   for (const q of G.parts) {
     const a = clamp(q.life / q.max, 0, 1);
@@ -1222,7 +1222,7 @@ function drawTape(x, y, k) {
 
 // a cop saw you climbing into a vent
 function ventSeen(wit, v, o) {
-  if (wit) { shout(wit, '!', 1.6); radio(wit, o[0], o[1]); SFX.alert(); if (!v.sealer || !G.cops.includes(v.sealer)) { v.sealer = wit; wit.sealJob = { v, x: o[0], y: o[1], t: -1 }; goChase(wit, G.p.x, G.p.y); wit.say = { txt: pick(['Saw that. Sealing it.', 'Not through the vents.', 'They went into the vent.', 'Cutting off that vent.']), t: 2.4 }; HUD.banner('SEEN. THEY WILL SEAL THIS VENT', 2.2); } }
+  if (wit) { shout(wit, '!', 1.6); radio(wit, o[0], o[1]); SFX.alert(); if (!v.sealer || !G.cops.includes(v.sealer)) { v.sealer = wit; wit.sealJob = { v, x: o[0], y: o[1], t: -1 }; goChase(wit, G.p.x, G.p.y); wit.say = { txt: pick(LINES.ventSeen), t: 2.4 }; HUD.banner('SEEN. THEY WILL SEAL THIS VENT', 2.2); } }
 }
 
 // a look with one pose switched on (cached, drawPerson runs every frame)
