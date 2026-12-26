@@ -71,7 +71,7 @@ const RADIO = {
     const back = G.backupT >= 0; if (back && !S.back) this.say('back', { u: this.unit(near(c => c.type === 'police') || near()), ...here() }, .5); else if (S.back && !back && !G.over) this.say('came', { u: this.unit(cops[cops.length - 1]), ...here() }, .5); S.back = back;
     if (G.alarm && G.alarm.lv > S.lv) this.say('level', { n: S.lv = G.alarm.lv }, .4);
     (G.cams || []).forEach((c, i) => { if (c.cd > (c.was || 0) + 1) { S.at = [p.x, p.y]; this.say('cam', { n: i + 1, a: mapPart(c.x, c.y) }, .4); } c.was = c.cd; });
-    if (G.vanT >= 0 && !S.van) { S.van = true; this.say('van', { a: mapPart(G.van.x, G.van.y) }, 2.4); }
+    if (G.vanT >= 0 && !S.van && !vanHeld()) { S.van = true; this.say('van', { a: mapPart(G.van.x, G.van.y) }, 2.4); }
     if (G.stat.tattled > S.kid) { S.kid = G.stat.tattled; S.at = [p.x, p.y]; S.gap = this.now; this.say('kid', { u: this.unit(chaser), ...here() }, .6); }
     const D = G.dog, dg = D && !(D.wait > 0) ? D.state : ''; if (dg === 'track' && S.dog !== 'track') this.say('k9', { u: this.unit(D.h), a: mapPart(D.x, D.y) }, .3); S.dog = dg;
     const P = G.prank; if (P && P.st === 'on' && S.prank !== 'on') { const c = near(o => o.state === 'invest') || near(); if (P.D.k !== 'spill') this.say(P.D.k === 'dark' ? 'dark' : 'noise', { u: this.unit(c), a: mapPart(P.x, P.y) }, .8); } S.prank = P ? P.st : '';

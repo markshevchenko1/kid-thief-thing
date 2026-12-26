@@ -16,7 +16,7 @@ function securitySetup() {
   for (const gap of [220, 130]) for (const s of spots) { if (G.cams.length >= want) break; if (G.cams.every(c => dist(c.x, c.y, s.x, s.y) > gap)) G.cams.push({ x: s.x, y: s.y, a: Math.PI / 2, ph: G.cams.length * 2.1, t: 0, sus: 0, cd: 0 }); }
 }
 function camSees(c) {
-  const p = G.p; if (p.hidden || p.crawl || p.invis > 0 || (p.disg && !G.exposed)) return false;
+  const p = G.p; if (c.off > 0 || p.hidden || p.crawl || p.invis > 0 || (p.disg && !G.exposed)) return false;
   const d = dist(c.x, c.y, p.x, p.y), R = CAM.range * (p.shade ? .45 : 1); if (d > R) return false;
   return Math.abs(angDiff(Math.atan2(p.y - c.y, p.x - c.x), c.a)) < CAM.half + 6 / Math.max(20, d) && los(c.x, c.y, p.x, p.y - 4);
 }
@@ -25,6 +25,7 @@ function securityUpdate(dt) {
   const A = G.alarm, p = G.p; if (!A || G.over) return;
   for (const c of G.cams) {
     if (G.blackT > 0) { c.sus = 0; continue; } // the power is out
+    if (c.off > 0) { c.off -= dt; c.sus = 0; continue; } // somebody was paid to look away
     c.cd = Math.max(0, c.cd - dt);
     const see = camSees(c); if (see && c.cd <= 0) c.a += clamp(angDiff(Math.atan2(p.y - c.y, p.x - c.x), c.a), -dt * .5, dt * .5); // turns towards you, slowly enough to slip out
     else { c.t += dt; const to = Math.PI / 2 + clamp(Math.sin(c.t * .62 + c.ph) * 1.3, -1, 1) * CAM.swing; c.a += clamp(to - c.a, -dt * 1.4, dt * 1.4); }
@@ -59,7 +60,7 @@ function camPic(c) { // a bullet camera seen from above, lens to the right
 function drawCams(t) { // light cones on the floor and the camera on its wall
   const c = ctx; if (!G.cams) return;
   for (const m of G.cams) {
-    if (!onScreen(m.x, m.y, CAM.range)) continue; const off = G.blackT > 0, hot = m.cd > 0, col = hot ? '255,70,60' : m.sus > 0 ? '255,182,70' : '96,206,232';
+    if (!onScreen(m.x, m.y, CAM.range)) continue; const off = G.blackT > 0 || m.off > 0, hot = m.cd > 0, col = hot ? '255,70,60' : m.sus > 0 ? '255,182,70' : '96,206,232';
     if (!off) {
       c.save(); c.beginPath(); c.moveTo(m.x, m.y); for (let i = 0; i <= 10; i++) { const a = m.a - CAM.half + CAM.half * 2 * i / 10, d = castRay(m.x, m.y, a, CAM.range); c.lineTo(m.x + Math.cos(a) * d, m.y + Math.sin(a) * d); } c.closePath();
       const g = c.createRadialGradient(m.x, m.y, 4, m.x, m.y, CAM.range), k = hot ? .16 : .26 + m.sus * .2; g.addColorStop(0, `rgba(${col},${k + .12})`); g.addColorStop(1, `rgba(${col},${k * .4})`); c.fillStyle = g; c.fill(); c.strokeStyle = `rgba(${col},.6)`; c.lineWidth = 1; c.stroke(); c.restore();

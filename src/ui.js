@@ -133,7 +133,7 @@ const HUD = {
   },
   tick(dt) {
     const H = $('hud'); setCls(H, 'on' + (hunted() ? ' hot' : '')); setSty(H, 'opacity', G.intro ? '0' : '1'); setSty(H, 'pointerEvents', G.intro ? 'none' : '');
-    setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud(); prankHud(); lootHud(dt); callHud();
+    setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud(); prankHud(); lootHud(dt); callHud(); askHud();
     if (this.abWas > 0 && G.abCd <= 0 && !G.over) this.abReadyNote(); this.abWas = G.abCd;
     const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); setSty($('abCd'), '--p', Math.round(cd * 100) + '%'); setTxt($('abT'), G.abCd > 0 ? Math.ceil(G.abCd) : '');
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
@@ -158,6 +158,7 @@ $('hPause').onclick = () => HUD.pause();
 $('bAbil').onclick = () => { SFX.init(); useAbility(); };
 $('bSwap').onclick = () => { if (!G) return; if (G.swap) G.swap = null; else startSwap(); };
 $('bHide').onclick = () => { if (!G) return; if (G.p.hidden) exitHide(); else goHide(nearHide()); };
+$('bAnswer').onclick = () => answerRadio();
 $('bPrank').onclick = () => { if (G) usePrank(); };
 $('pRes').onclick = () => HUD.resume();
 $('pRe').onclick = () => { HUD.resume(); HUD.stop(); if (G.tut) startLevel(-1, 0); else startLevel(G.mi, G.diff, G.entry); };
@@ -479,9 +480,9 @@ function callingCard(i, d) {
   let entry = SAVE.entry || 'front'; if (!m.vents && entry === 'vent') entry = 'front';
   const opts = [['front', 'FRONT GATE', 'beside the van'], ['back', 'BACK ALLEY', 'by the manhole'], ['vent', 'VENT', 'already inside']];
   const drawE = () => { $('ccEntry').innerHTML = opts.map(([k, n, s]) => `<button data-e="${k}" class="${k === entry ? 'on' : ''}">${n}<small>${s}</small></button>`).join(''); $('ccEntry').querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation(); entry = SAVE.entry = b.dataset.e; persist(); SFX.click && SFX.click(); drawE(); }); };
-  drawE();
+  drawE(); const help = helpCard(i, d);
   wipe(() => { UI.cur = 'card'; show('card'); }); SFX.horn();
-  const go = () => { $('card').onclick = null; SFX.init(); startLevel(i, d, entry); UI.cur = 'game'; };
+  const go = () => { $('card').onclick = null; SFX.init(); startLevel(i, d, entry); helpBuy(help()); UI.cur = 'game'; };
   setTimeout(() => { $('card').onclick = go; }, 350);
 }
 
@@ -735,7 +736,7 @@ function boot(hot) {
   Promise.all(['Anton', 'Oswald', "'Special Elite'"].map(f => document.fonts?.load(`20px ${f}`))).then(() => { MS.w = 0; }, () => { }); // paint the menu again once its lettering is here
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { GEAR, PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
+window.KT = { answer: () => answerRadio(), helpBuy: id => helpBuy(id), altSetup: () => altSetup(), GEAR, vs: C => ventSpot(C), PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====
 function abEditor() {

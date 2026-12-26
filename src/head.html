@@ -86,7 +86,7 @@ button:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
 #bHide::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9dcc6' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M2.5 9.5c5.4 6.4 13.6 6.4 19 0M5 12.4l-2 2.6M9.3 14.3l-.9 3.200M14.7 14.3l.9 3.200M19 12.4l2 2.6'/%3E%3C/svg%3E")}
 #bSwap::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b4cdec' stroke-width='1.800' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M8 4.500c-3.500 1-5.500 3-6 9.500l3.600.8V20.500h12.800v-5.700l3.600-.8c-.5-6.500-2.500-8.500-6-9.500'/%3E%3Cpath d='M8 4.500c0-2 8-2 8 0 0 3.200-2.500 5-4 5.800-1.500-.800-4-2.600-4-5.800M12 10.300v10'/%3E%3C/svg%3E")}
 #bPrank::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23edbd7c' stroke-width='1.900' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M13 2.500 5 13.500h6l-1 8 8.500-11.500h-6.200z'/%3E%3C/svg%3E")}
-#bSwap small,#bPrank small{display:block;font:500 10px Rubik;letter-spacing:0;color:#aeb7c6;margin-top:3px}#bSwap.busy{--k:#7d8696}
+#bSwap small,#bPrank small,#bAnswer small{display:block;font:500 10px Rubik;letter-spacing:0;color:#aeb7c6;margin-top:3px}#bSwap.busy{--k:#7d8696}
 #bHide:active,#bSwap:active,#bPrank:active,#bAbil:active{background:var(--k);color:#07090f}
 #bHide.on::after,#bPrank.on::after{content:'';position:absolute;inset:-5px;border-radius:50%;box-shadow:0 0 0 2px var(--k);animation:ringA 1.2s ease-in-out infinite}@keyframes ringA{0%,100%{opacity:0}50%{opacity:.75}}
 #bAbil.free{position:fixed;margin:0;z-index:5}
@@ -151,6 +151,7 @@ button:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
   </div>
   <div id="abNote"><canvas id="abNoteI" width="64" height="64"></canvas><span>ABILITY READY</span></div>
   <div id="hBtns">
+    <button id="bAnswer" aria-label="Answer the police radio">ANSWER<small>2 left</small></button>
     <button id="bPrank" aria-label="Set it off">RING<small>once</small></button>
     <button id="bSwap" aria-label="Put on a disguise">DISGUISE<small>5 seconds</small></button>
     <button id="bHide">HIDE</button>
@@ -417,15 +418,17 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
     <div><b>Shadows</b>Dark patches on the floor hide you. Police need to be much closer, and take about three times longer, to notice you there. A closed eye over your head means it works. It does nothing once they are chasing.</div>
     <div><b>Vents</b>Step on a grate and climb in. It takes 2 seconds and you can be caught doing it. You come out at the other grate. If police see you go in, they seal it for good.</div>
     <div><b>Disguise</b>Stand next to a kid and tap DISGUISE. The kid will fight for it. Stay with it for 5 seconds and you wear the hoodie and cap. Police barely notice you after that. If anyone sees you change, they chase.</div>
-    <div><b>Witnesses</b>A kid who sees a snatch goes for the nearest officer. Reach them first. Grown-ups standing close react too: they call 911, and police arrive 20 seconds later at the place they reported, or they run to an officer. Young people may even help the search. Check who is near before you take it.</div>
+    <div><b>Witnesses</b>A kid who sees a snatch goes for the nearest officer. Reach them first. Grown-ups standing close react too: they call 911, and police arrive 20 seconds later at the place they reported, or they run to an officer. Young people may even help the search. Check who is near before you take it. When a 911 call goes through, their radio asks for an answer: tap ANSWER in time and the car turns round. It works twice per job.</div>
     <div><b>Cash and safes</b>Stand next to loose cash to bag it. The floor safe needs a drill: start it, get out of sight, and come back when it jams or opens. Somebody will hear it. The money only counts if you get away.</div>
     <div><b>Police dog</b>From location 8 there is a dog. It follows your trail and finds you in cover and in the dark. A vent or a disguise breaks the trail.</div>
-    <div><b>Getting out</b>When every pocket is empty, the van waits 20 seconds. It will not open while police are on you, and its clock stops until you lose them. The manhole works too.</div>
+    <div><b>Getting out</b>When every pocket is empty, the van waits 20 seconds. It will not open while police are on you, and its clock stops until you lose them. The manhole works too. Sometimes the van can not stop at the usual gate: then a shutter opens somewhere else, and the map shows where.</div>
     <div><b>Moving up</b>Clear a location on Easy, Medium and Hard to open the next. From location 3 the police predict where you run, flank you and check your cover.</div>
   </div></div>
 </section>
 
 <style>
+#bAnswer{--p:1;display:none;width:92px;height:92px;border-radius:50%;place-items:center;align-content:center;gap:2px;color:var(--bone);position:relative;font:500 16px/1 Oswald;letter-spacing:.8px;background:radial-gradient(circle at 50% 28%,#1c2f3af2,#080b12f2 72%);box-shadow:0 0 0 3px #070a1199,0 6px 14px #000a}#bAnswer.on{display:grid}#bAnswer:active{background:#7fc4ea;color:#07090f}
+#bAnswer::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#7fc4ea calc(var(--p)*360deg),#ffffff22 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px))}
 /* ===== pause: the picture freezes like a security camera ===== */
 #pause{background:repeating-linear-gradient(#0000 0 2px,#0000004d 2px 4px),#04060bc4;display:none;place-items:center;padding:16px}
 #pause.on{display:grid}
@@ -482,6 +485,9 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 #ccBoss b{display:block;font:500 12px Oswald;letter-spacing:2px;color:#ff7a80}#ccBoss span{font:500 13px/1.42 Rubik}
 .cc #ccG{margin:13px 0 0;font:500 13px/1.42 Rubik;color:#4b4436}
 .cc h4{margin:14px 0 6px;font:500 12px Oswald;letter-spacing:2px;color:#5e5646}
+#ccHelp{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px}.cc h4 i{font:500 11px Rubik;letter-spacing:0;text-transform:none;color:#5e5646;margin-left:6px}
+#ccHelp button{min-height:52px;padding:7px 6px;font:500 15px/1.15 Oswald;letter-spacing:.6px;color:var(--type);box-shadow:inset 0 0 0 1px #1d1a1577}#ccHelp button b{font-weight:500;margin-left:6px;color:#6b4a10}#ccHelp button small{display:block;font:500 11px/1.25 Rubik;letter-spacing:0;color:#5e5646;margin-top:2px}#ccHelp button[aria-disabled]{opacity:.55}
+#ccHelp button.on{background:#1d1a15;color:#efe8d8;box-shadow:inset 0 -3px 0 var(--red)}#ccHelp button.on b{color:#e0b25c}#ccHelp button.on small{color:#b9b09c}
 #ccEntry{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 #ccEntry button{min-height:52px;padding:7px 6px;font:500 16px/1.15 Oswald;letter-spacing:.9px;color:var(--type);box-shadow:inset 0 0 0 1px #1d1a1577}
 #ccEntry button small{display:block;font:500 11px/1.25 Rubik;letter-spacing:0;color:#5e5646;margin-top:2px}
@@ -489,9 +495,9 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 .cc .foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}
 .cc .seal{width:56px;height:56px;flex:none;border-radius:50%;box-shadow:0 0 0 2px #1d1a15;opacity:.94}
 .cc .tap{flex:1;max-width:330px;font:400 clamp(18px,4.4vw,23px)/1 Anton;letter-spacing:1.4px;text-align:center;color:#fff;background:linear-gradient(100deg,#e01c28,#a90f19);padding:16px 18px 15px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
-@media (max-width:520px){.cc{padding:22px 16px 16px}.cc .top{grid-template-columns:1fr 38%;gap:3px 14px}.cc p{line-height:1.3}#ccBoss{margin-top:12px}#ccBoss span{font-size:12.5px;line-height:1.36;display:block}#ccEntry button{font-size:14px;letter-spacing:.3px}#ccEntry button small{font-size:10px}.cc .foot{margin-top:13px}}
+@media (max-width:520px){.cc{padding:22px 16px 16px}.cc .top{grid-template-columns:1fr 38%;gap:3px 14px}.cc p{line-height:1.3}#ccBoss{margin-top:12px}#ccBoss span{font-size:12.5px;line-height:1.36;display:block}#ccEntry button{font-size:14px;letter-spacing:.3px}#ccEntry button small,#ccHelp button small{font-size:10px}#ccHelp button{font-size:14px;letter-spacing:.2px}#ccHelp button b{display:block;margin:1px 0 0}.cc .foot{margin-top:13px}}
 @media (max-height:700px){.cc #ccG{display:none}.cc h4{margin-top:10px}.cc .foot{margin-top:10px}.cc .tap{padding:12px 18px 11px}}
-@media (max-height:480px){.cc{padding:16px 18px 12px;width:min(720px,100%)}#ccBoss canvas,.cc h4,.cc .seal{display:none}.cc h2{font-size:28px}.cc .top{grid-template-columns:1fr 150px}.cc p{font-size:13px}#ccBoss{margin-top:8px}#ccEntry{margin-top:8px}}
+@media (max-height:480px){.cc{padding:16px 18px 12px;width:min(720px,100%)}#ccBoss canvas,.cc h4,.cc .seal{display:none}.cc h2{font-size:28px}.cc .top{grid-template-columns:1fr 150px}.cc p{font-size:13px}#ccP{display:none}#ccBoss{margin-top:8px}#ccEntry,#ccHelp{margin-top:7px}#ccHelpT{display:none!important}.cc .foot{margin-top:9px}}
 /* ===== story: a stack of case files ===== */
 #story,#modes{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .stHead{position:sticky}
@@ -591,7 +597,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 <section id="card" class="screen"><div class="cc">
   <div class="top"><span class="d" id="ccD"></span><h2 id="ccT">WE COLLECT TONIGHT</h2><p id="ccP"></p><div class="pol"><img id="ccImg" alt=""><b id="ccPl"></b></div></div>
   <div id="ccBoss"><canvas id="ccBossC" width="174" height="174"></canvas><div><b>BRIEFING</b><span id="ccBossT"></span></div></div>
-  <p id="ccG"></p><h4>WAY IN</h4><div id="ccEntry"></div>
+  <p id="ccG"></p><h4>WAY IN</h4><div id="ccEntry"></div><h4 id="ccHelpT">PAY FOR HELP <i>one per job, or none</i></h4><div id="ccHelp"></div>
   <div class="foot"><canvas class="seal" id="ccSeal" width="168" height="168"></canvas><div class="tap">TAP TO START</div></div></div></section>
 <div id="film"><b id="filmW"></b><span id="filmL"></span></div>
 <div id="abEdit"><div class="aeGhost"><i></i><i></i></div><div class="aeTop"><b>ABILITY BUTTON</b><span>Drag it where your thumb rests. Set the size below.</span><label>SIZE <input type="range" id="aeSize" min="60" max="160" step="5"></label><div class="aeB"><button class="btn" id="aeReset">RESET</button><button class="btn yel" id="aeDone">DONE</button></div></div><button id="aeBtn" aria-label="Ability button preview"><canvas width="104" height="104"></canvas></button></div>

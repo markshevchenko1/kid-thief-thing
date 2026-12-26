@@ -82,9 +82,9 @@ function callStart(f) {
 }
 function callUpdate(dt) {
   const C = G.call; if (!C) return; C.t += dt; if (C.n < 0 && C.t > .8 && C.lag < 6 && !RADIO.free()) C.lag += dt; /* the dispatcher finishes on the radio first */ const n = Math.floor((C.t - .85 - C.lag) / LINE_T);
-  if (!C.done && n !== C.n && n >= 0) { C.n = n; if (n < C.L.length) VOX.call(C, n); else { C.done = true; RADIO.say('nine', { a: mapPart(...C.at), m: G.map.name }, .4); } }
+  if (!C.done && n !== C.n && n >= 0) { C.n = n; if (n < C.L.length) VOX.call(C, n); else { C.done = true; RADIO.say('nine', { a: mapPart(...C.at), m: G.map.name }, .4); askStart(); } }
   if (!C.done && G.p && !G.p.hidden && G.p.invis <= 0 && C.n < 3 && dist(C.f.x, C.f.y, G.p.x, G.p.y) < WIT_R && los(C.f.x, C.f.y - 10, G.p.x, G.p.y - 10)) { C.at = [G.p.x, G.p.y]; const a = mapPart(...C.at); if (C.n < 2) C.L[3][1] = `${G.map.name}. ${whereSay(a)}`; } // they can still see you: the report follows you until they have said where
-  if (C.t >= CALL_T) { // here they are, and they start where the caller said
+  if (C.t >= CALL_T && !asking()) { // here they are, and they start where the caller said
     const [x, y] = C.at; G.call = null; if (G.cops.filter(c => c.type === 'police').length <= G.cop.maxPolice) spawnPolice(1, [x, y]);
     else for (const c of G.cops.filter(c => c.state !== 'chase' && c.state !== 'seal' && c.stun <= 0 && !(c.enterDelay > 0)).sort((a, b) => dist(a.x, a.y, x, y) - dist(b.x, b.y, x, y)).slice(0, 2)) { investigate(c, x, y); shout(c, '?'); }
     HUD.banner('911 UNIT ON SCENE|they are checking where you were seen', 2.4);
