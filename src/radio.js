@@ -99,10 +99,10 @@ const HEAT = {
   update(dt) {
     if (this.g !== G) { this.g = G; this.was = false; this.hit = this.k = this.rest = 0; } const p = G.p, on = !G.over && (G.alertT > 0 || G.hot); this.hit = Math.max(0, this.hit - dt); this.rest = Math.max(0, this.rest - dt);
     if (on && !this.was && !this.rest) { let c = null, bd = 1e9; for (const o of G.cops) { const d = dist(o.x, o.y, p.x, p.y); if (d < bd) { bd = d; c = o; } } const a = c ? Math.atan2(p.y - c.y, p.x - c.x) : 0; this.x = Math.cos(a); this.y = Math.sin(a); this.hit = .6; this.rest = 3; G.punch = Math.max(G.punch || 0, 1.5); SFX.alert(); }
-    this.was = on; const to = !on ? 0 : G.hot ? 1 : .55; this.k += (to - this.k) * Math.min(1, dt * (to > this.k ? 6 : 1.6));
+    G.heat = on ? 1.5 : Math.max(0, (G.heat || 0) - dt); /* the calm chase screen (hunted() in game.js) stays a moment longer, so it never flickers */ this.was = on; const to = !on ? 0 : G.hot ? 1 : .55; this.k += (to - this.k) * Math.min(1, dt * (to > this.k ? 6 : 1.6));
   },
   kick() { if (!(this.hit > 0) || this.g !== G) return 0; const t = .6 - this.hit; return 15 * Math.exp(-t * 8) * Math.cos(t * 17); }, // the camera is knocked away from whoever saw you, and swings back once
-  weight() { return this.g !== G || G.over || this.k < .02 ? 0 : this.k * (.5 + .08 * Math.sin(G.t * 2.7)); }, // how dark the edges are now. FX.paint puts them in the night layer, so a chase costs no extra full-screen picture
+  weight() { return this.g !== G || G.over || this.k < .02 ? 0 : this.k * (.36 + .05 * Math.sin(G.t * 2.7)); }, // how dark the edges are now. FX.paint puts them in the night layer, so a chase costs no extra full-screen picture
   pic() { if (!this.edge) { const v = this.edge = document.createElement('canvas'); v.width = v.height = 96; const c = v.getContext('2d'), g = c.createRadialGradient(48, 48, 25, 48, 48, 66); g.addColorStop(0, 'rgba(5,2,5,0)'); g.addColorStop(.45, 'rgba(6,2,5,.42)'); g.addColorStop(1, 'rgba(8,1,4,.96)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); } return this.edge; },
   draw() { // only the hit itself, over everything
     if (this.g !== G || G.over || !(this.hit > 0)) return; const q = this.hit / .6, h = Math.pow(q, 1.3); ctx.save(); ctx.globalAlpha = h; ctx.drawImage(this.pic(), 0, 0, VW, VH);

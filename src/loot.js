@@ -169,7 +169,7 @@ function lootOver(t) { // above the darkness: small glints, progress rings and t
   const ring = (q, k, col) => { const x = p.x + (q.x < p.x ? 21 : -21), y = p.y - 56; c.save(); /* beside your head, so it never hides the loot */ circ(c, x, y, 9); c.fillStyle = 'rgba(6,7,12,.78)'; c.fill(); c.strokeStyle = '#ffffff30'; c.lineWidth = 2.4; circ(c, x, y, 6.6); c.stroke(); c.strokeStyle = col; c.beginPath(); c.arc(x, y, 6.6, -1.571, -1.571 + 6.283 * Math.min(1, k)); c.stroke(); c.restore(); };
   for (const q of L.cash) {
     if (q.got || !onScreen(q.x, q.y, 30)) continue; if (q.t > 0) { ring(q, q.t / BAG_T, '#a9cf9f'); continue; }
-    const k = (Math.sin(t * 1.6 + q.ph) - .86) * 7; if (k > 0) { const x = q.x - 3, y = q.y - (q.k === 'bag' ? 18 : 7), r = 6 * k; c.save(); c.globalAlpha = k * .8; c.translate(x, y); c.rotate(.5); c.fillStyle = '#eef3e2'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * .7854, d = i % 2 ? .55 : i % 4 ? r * .5 : r; c.lineTo(Math.cos(a) * d, Math.sin(a) * d); } c.fill(); c.restore(); }
+    const k = hunted() ? 0 : (Math.sin(t * 1.6 + q.ph) - .86) * 7; if (k > 0) { const x = q.x - 3, y = q.y - (q.k === 'bag' ? 18 : 7), r = 6 * k; c.save(); c.globalAlpha = k * .8; c.translate(x, y); c.rotate(.5); c.fillStyle = '#eef3e2'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * .7854, d = i % 2 ? .55 : i % 4 ? r * .5 : r; c.lineTo(Math.cos(a) * d, Math.sin(a) * d); } c.fill(); c.restore(); }
   }
   if (!S || S.st === 'empty' || !onScreen(S.x, S.y, 50)) return;
   if (S.w > 0) ring(S, S.w / (S.st === 'open' ? EMPTY_T : RIG_T), S.st === 'jam' ? '#ff6a5e' : S.st === 'open' ? '#a9cf9f' : '#e6e9ee');

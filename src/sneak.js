@@ -7,7 +7,7 @@ const inShade = (x, y) => { const g = G.shade; return !!g && x >= 0 && y >= 0 &&
 function shadeUpdate(dt) {
   const p = G.p; p.shade = !p.hidden && !p.crawl && !p.swim && inShade(p.x, p.y);
   p.shadeK = clamp((p.shadeK || 0) + (p.shade ? dt : -dt) * 5, 0, 1);
-  if (p.shade && !SAVE.shadeTip && !G.tut) { SAVE.shadeTip = true; persist(); popTxt({ x: p.x, y: p.y - 92, txt: 'HARD TO SEE HERE', col: '#8b93a3', life: 1.5, big: 1 }); }
+  if (p.shade && !SAVE.shadeTip && !G.tut && !hunted()) { SAVE.shadeTip = true; persist(); popTxt({ x: p.x, y: p.y - 92, txt: 'HARD TO SEE HERE', col: '#8b93a3', life: 1.5, big: 1 }); }
 }
 function tutShadeSpot() { // the middle of the nearest tree shadow you can walk to
   const p = G.p; let b = null, bs = 1e9;

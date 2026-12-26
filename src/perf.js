@@ -3,21 +3,22 @@
 // chase has everybody running at once, so finished pictures are kept, one per step and direction, and shared by everyone with the same
 // `look` object (officers in the same uniform). Once somebody's steps are there, a frame only copies pictures. All pictures are the same
 // size and are made while the level loads: making or resizing a canvas in the middle of a chase is a hitch of its own.
-const POSE = { walk: 8, idle: 4, rate: 2.6, dirs: 16, hw: 37, up: 78, down: 11, big: 1.25, k: 3, max: 1, left: 0, cap: 200, all: [], n: 0, tick: 0, W: 0, H: 0, by: new WeakMap() }; // steps per stride, idle pictures and how many a second, directions, picture box, biggest size, sharpness, repaints per frame (`left`: still allowed in this one), pictures kept
+const POSE = { walk: 8, run: 10, idle: 4, rate: 2.6, dirs: 16, hw: 37, up: 78, down: 11, big: 1.25, k: 3, max: 1, left: 0, cap: 200, all: [], n: 0, tick: 0, W: 0, H: 0, by: new WeakMap() }; // steps per stride walking and running, idle pictures and how many a second, directions, picture box, biggest size, sharpness, repaints per frame (`left`: still allowed in this one), pictures kept
 function warmPeople() { // while the level loads: every picture canvas, once, at a size that fits anyone
   const k = Math.min(POSE.k, ZOOM * DPR), W = Math.ceil(POSE.hw * 2 * POSE.big * k), H = Math.ceil((POSE.up + POSE.down) * POSE.big * k); if (W === POSE.W && H === POSE.H && POSE.all.length) return; POSE.W = W; POSE.H = H; POSE.by = new WeakMap();
   while (POSE.all.length < POSE.cap) { const cv = document.createElement('canvas'); POSE.all.push({ cv, c: cv.getContext('2d'), at: 0 }); } for (const F of POSE.all) { F.cv.width = W; F.cv.height = H; F.own = null; F.at = 0; F.c.clearRect(0, 0, 1, 1); }
 }
 function drawActor(e, look, x, y, t, face, s, moving, extra, ek = '') { // same as drawPerson; e remembers the direction, ek names whatever `extra` draws
   if (!onScreen(x, y, 95)) return; if (!POSE.W) warmPeople();
-  const cyc = 6.283 / (look.fast ? 16 : 12), n = Math.floor(moving ? t / cyc * POSE.walk : t * POSE.rate), blink = !moving && n % 23 === 5, fr = moving ? (n % POSE.walk + POSE.walk) % POSE.walk : blink ? POSE.idle : (n % POSE.idle + POSE.idle) % POSE.idle;
+  if (moving === !!e.moving) { const q = strideOf(e, look, s); if (moving) [t, moving] = q; } // a kid stamping on the spot covers no ground and keeps the clock
+  const cyc = 6.28319 / (look.fast ? 16 : 12), N = moving === 'run' ? POSE.run : POSE.walk, n = Math.floor(moving ? t / cyc * N : t * POSE.rate), blink = !moving && n % 23 === 5, fr = moving ? (n % N + N) % N : blink ? POSE.idle : (n % POSE.idle + POSE.idle) % POSE.idle;
   const S = e.spr || (e.spr = { dir: 99, cur: null, late: 0 }), f = face / 6.283 * POSE.dirs, turn = f - S.dir - Math.round((f - S.dir) / POSE.dirs) * POSE.dirs; if (S.dir === 99 || Math.abs(turn) > .8) S.dir = ((Math.round(f) % POSE.dirs) + POSE.dirs) % POSE.dirs; // turns only when it is clear, so nobody flickers between two directions
-  let own = POSE.by.get(look); if (!own) POSE.by.set(look, own = {}); const set = ek + '|' + s, key = set + (moving ? 'w' : 'i') + fr + '.' + S.dir, k = Math.min(POSE.k, POSE.W / (POSE.hw * 2 * s)), w = Math.min(POSE.W, Math.ceil(POSE.hw * 2 * s * k)), h = Math.min(POSE.H, Math.ceil((POSE.up + POSE.down) * s * k));
+  let own = POSE.by.get(look); if (!own) POSE.by.set(look, own = {}); const set = ek + '|' + s, key = set + (moving ? moving === 'run' ? 'r' : 'w' : 'i') + fr + '.' + S.dir, k = Math.min(POSE.k, POSE.W / (POSE.hw * 2 * s)), w = Math.min(POSE.W, Math.ceil(POSE.hw * 2 * s * k)), h = Math.min(POSE.H, Math.ceil((POSE.up + POSE.down) * s * k));
   const good = F => F && F.own === own, was = S.cur && good(S.cur) && S.cur.set === set ? S.cur : null; let F = own[key]; if (F && (F.own !== own || F.key !== key)) F = null; // somebody else has that picture by now
   if (!F && (POSE.left > 0 || !was || ++S.late > 2)) { // a new pose may wait two frames, so that a crowd is never painted all at once
     POSE.left--; S.late = 0; for (const q of POSE.all) if (!F || q.at < F.at) F = q; own[key] = F; F.own = own; F.key = key; F.set = set; F.w = w; F.h = h; POSE.n++; // the one that has been unused the longest
     F.c.setTransform(1, 0, 0, 1, 0, 0); F.c.clearRect(0, 0, POSE.W, POSE.H); F.c.setTransform(k, 0, 0, k, POSE.hw * s * k, POSE.up * s * k); F.c.globalAlpha = 1;
-    drawPerson(F.c, look, 0, 0, moving ? (fr + .5) / POSE.walk * cyc : blink ? 2.24 : 4 + (fr + .5) / POSE.rate, S.dir / POSE.dirs * 6.283, s, moving, extra);
+    drawPerson(F.c, look, 0, 0, moving ? (fr + .5) / N * cyc : blink ? 2.24 : 4 + (fr + .5) / POSE.rate, S.dir / POSE.dirs * 6.283, s, moving, extra);
   }
   F = S.cur = F || was; F.at = ++POSE.tick; ctx.drawImage(F.cv, 0, 0, F.w, F.h, x - POSE.hw * s, y - POSE.up * s, F.w / k, F.h / k);
 }

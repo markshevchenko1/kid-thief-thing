@@ -101,6 +101,11 @@ button:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
 #abNote.on{animation:abN 1.3s ease-out forwards}
 @keyframes abN{0%{opacity:0;transform:translate(-50%,-140%) skewX(-8deg)}14%,80%{opacity:1;transform:translate(-50%,0) skewX(-8deg)}100%{opacity:0;transform:translate(-50%,-60%) skewX(-8deg)}}
 @media (max-width:520px){#spot,#banner{top:calc(max(10px,env(safe-area-inset-top)) + 164px)}#abNote{font-size:15px;padding:5px 12px 5px 9px;top:calc(max(10px,env(safe-area-inset-top)) + 234px)}#abNote canvas{width:22px;height:22px}}
+/* while they are after you: one small sign on the top row, the candy, the money, the map and your buttons. The rest waits */
+#hud.hot :is(#hInfo,#hVault,#hAlarm,#hint,#radio,#abNote),#hud.hot #hObj:not(.fail,.ok,.mode,:has(.tm)){display:none!important}
+#spot{top:max(10px,env(safe-area-inset-top));font-size:clamp(19px,3.4vw,25px);letter-spacing:1.6px;padding:5px 20px 8px 18px}#spot small{font-size:clamp(10px,2.1vw,12px);letter-spacing:.9px}#spot small:empty{display:none}#spot u{margin-top:4px}#spot::before,#spot::after{width:5px;box-shadow:none}#spot::before{left:-9px}#spot::after{right:-9px}
+#hud:not(.hot) #spot{top:calc(max(10px,env(safe-area-inset-top)) + 64px)}
+@media (max-width:700px){#spot{top:calc(max(10px,env(safe-area-inset-top)) + 54px)}#hud.hot #mini:not(.big){top:calc(max(10px,env(safe-area-inset-top)) + 116px)}#hud:not(.hot) #spot{top:calc(max(10px,env(safe-area-inset-top)) + 164px)}}
 /* tutorial coach, first hint, police radio: stacked in the middle above the buttons */
 #coach{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 110px);transform:translateX(-50%);width:min(540px,calc(100% - 24px));background:#070a11f0;box-shadow:inset 0 0 0 1px var(--e);border-left:4px solid var(--red);color:var(--bone);font:500 clamp(16px,3.4vw,21px)/1.28 Oswald;letter-spacing:.4px;padding:10px 18px 12px 16px;display:none}
 #coach.on{display:block}#coach em{font-style:normal;color:#fff;box-shadow:inset 0 -2px 0 var(--red)}#coach small{display:block;font:500 11px Rubik;color:var(--dim);letter-spacing:1.4px;margin-bottom:3px}
@@ -1466,12 +1471,32 @@ const BODY = {
   adult: { hip: 28.5, sh: 45.6, neck: 47, head: 51.2, hw: 4.25, hd: 4.6, hh: 5.5, sw: 7.9, sd: 4.3, ww: 6, wd: 3.8, pw: 6.2, pd: 4.2, th: 14.4, shin: 13.2, ua: 9.4, fa: 8.8, leg: [3.5, 2.6, 2], arm: [2.7, 2.1, 1.7], hand: 1.75, foot: 4.2 },
   kid: { hip: 18.2, sh: 29.6, neck: 30.6, head: 35.6, hw: 4.7, hd: 4.9, hh: 5.6, sw: 5.5, sd: 3.4, ww: 4.7, wd: 3.3, pw: 4.8, pd: 3.4, th: 9, shin: 8.4, ua: 6.2, fa: 5.8, leg: [2.7, 2.1, 1.7], arm: [2, 1.7, 1.4], hand: 1.2, foot: 3.3 },
 };
-function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
+// ----- how people walk and run -----
+// One stride is a left and a right step. Each line: [moment in the stride, foot ahead of the hip, ankle above the floor, foot pitch (+ heel up)].
+// On the ground the foot goes back in a straight line, so it stays put on the floor while the body passes over it; hip, knee and arms follow from it.
+const GAIT = {
+  walk: { len: 35, keys: [[0, 10.5, .5, -.35], [.1, 7, 0, 0], [.4, -3.5, 0, .02], [.5, -7, .9, .26], [.6, -10.5, 3, .8], [.7, -6, 5.2, .9], [.8, 2, 3.8, .35], [.9, 8.8, 2, -.2]] },
+  run: { len: 65, keys: [[0, 8, .4, -.1], [.08, 2.8, 0, 0], [.2, -5, .4, .16], [.34, -14, 4, .9], [.45, -17, 11, 1.35], [.58, -9, 17, 1.2], [.72, 5, 14.5, .5], [.85, 14.5, 8, 0], [.94, 13, 2.6, -.2]] },
+};
+function footAt(K, u) { // smooth curve through the lines above, round and round
+  u -= Math.floor(u); const n = K.length; let i = n - 1; while (K[i][0] > u) i--; const at = j => { const q = K[(j + n) % n], w = Math.floor(j / n); return [q[0] + w, q[1], q[2], q[3]]; }, a = at(i - 1), b = at(i), d = at(i + 1), e = at(i + 2), h = d[0] - b[0], k = (u - b[0]) / h, k2 = k * k, k3 = k2 * k;
+  return [1, 2, 3].map(v => (2 * k3 - 3 * k2 + 1) * b[v] + (k3 - 2 * k2 + k) * h * (d[v] - a[v]) / (d[0] - a[0]) + (3 * k2 - 2 * k3) * d[v] + (k3 - k2) * h * (e[v] - b[v]) / (e[0] - b[0]));
+}
+function strideOf(e, look, s) { // how far through a stride somebody is, from the ground they covered. Gives the time and the kind of step for drawPerson
+  const g = e.gait || (e.gait = { x: e.x, y: e.y, t: G.t, u: .2, v: 0, run: false }), dt = G.t - g.t;
+  if (dt > 0) {
+    const d = Math.min(dist(e.x, e.y, g.x, g.y), 420 * dt); g.v += (d / dt - g.v) * Math.min(1, dt * 9); g.x = e.x; g.y = e.y; g.t = G.t;
+    if (!e.moving) { g.u = .2; g.run = false; } else { const k = s * (look.kid ? .7 : 1); g.run = !e.hidden && g.v > (e.state === 'chase' ? 40 : g.run ? 84 : 98) * k; const L = (g.run ? GAIT.run.len * clamp(g.v / (140 * k), .75, 1) : GAIT.walk.len) * s * (look.kid ? .63 : 1) * (look.skates ? 1.7 : 1); g.u += Math.max(d, L * .7 * dt) / L; }
+  } else if (dt < 0) g.t = G.t;
+  return [g.u * 6.28319 / (look.fast ? 16 : 12), e.moving && (g.run ? 'run' : true)];
+}
+function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // moving: true walks, 'run' runs
   const B = o.kid ? BODY.kid : BODY.adult, fat = o.body === 'fat' || o.body === 'fatty', thin = o.body === 'skinny', big = fat ? 1.17 : thin ? .88 : 1, bel = fat ? (o.body === 'fatty' ? 1.62 : 1.5) : thin ? .84 : 1; // bel = belly
   const fx = Math.cos(face), fy = Math.sin(face), rx = -fy, ry = fx, a0 = Math.atan2(ry, fy); // a0 = the angle on their body that points at you
   const fl = fx < 0 ? -1 : 1, back = fy < -.6, side = Math.abs(fx) > .45;
   const ph = t * (o.fast ? 16 : 12), st = moving ? Math.sin(ph) : 0, br = moving ? 0 : Math.sin(t * 2.4) * .3, lw = o.kid ? .55 : .6;
-  const P = (r, f, u) => [r * rx + f * fx, -u + (r * ry + f * fy) * TILT, r * ry + f * fy];
+  const run = moving === 'run' || (moving && !!o.fast), U = ph / 6.28319, beat = d => Math.cos((U + (d > 0 ? 0 : .5)) * 6.28319), sway = moving ? (run ? .5 : .95) * Math.cos((U - .3) * 6.28319) : 0; // beat: 1 = the leg on that side is in front. sway: the weight goes over the foot that is down
+  const P = (r, f, u) => { r += sway * Math.min(1.2, Math.max(0, u) / 28); return [r * rx + f * fx, -u + (r * ry + f * fy) * TILT, r * ry + f * fy]; };
   const cl = (a, m = 0) => { // m = the middle of the thing being painted (0 front, PI back). An angle you can't see slides to the edge of what you can
     if (Math.cos(a - a0) > -.001) return a; let q = a0 - m; q -= Math.round(q / 6.28319) * 6.28319;
     return m + (Math.abs(q) <= 1.5708 ? (a - m < 0 ? q - 1.5708 : q + 1.5708) : q > 0 ? q - 1.5708 : q + 1.5708);
@@ -1493,22 +1518,24 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
   if (!o.noShadow) { ell(c, 0, 0, 9 * big, 3.4); c.fillStyle = 'rgba(0,0,0,.34)'; c.fill(); }
 
   // ----- skeleton -----
-  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], lean = (moving ? (o.fast ? 3 : 1.7) : 0) + sneak * 2.2 - (o.pull ? 3.4 : 0); let low = 0;
+  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], K = (B.th + B.shin) / 27.6, lean = ((moving ? (run ? 5 : 1.5) : 0) + sneak * 2.4) * K - (o.pull ? 3.4 : 0), GT = GAIT[run ? 'run' : 'walk'].keys;
+  const hip = (B.th + B.shin + 1.7) * (moving ? run ? .93 - .05 * Math.cos((U - .15) * 12.566) : .957 + .028 * Math.cos((U - .3) * 12.566) : .985) - sneak * 4.6 * K; // down on the landing leg, up between two steps
   for (const d of [-1, 1]) {
-    const p = ph + (d > 0 ? 0 : Math.PI), a = moving ? Math.sin(p) * (o.kid ? .55 : .6) + sneak * .28 : sneak * (.34 + d * .08), k = moving ? .16 + Math.max(0, Math.cos(p)) * .95 + sneak * .4 : .05 + sneak * .62;
-    const R = d * B.pw * .56 * (fat ? 1.3 : 1), kf = Math.sin(a) * B.th, ku = -Math.cos(a) * B.th, af = kf + Math.sin(a - k) * B.shin, au = ku - Math.cos(a - k) * B.shin;
-    legs.push({ d, R, kf, ku, af, au, toe: moving ? Math.max(0, -Math.sin(p)) * .7 : 0 }); low = Math.min(low, au);
+    const [f0, lift, pitch] = moving ? footAt(GT, U + (d > 0 ? 0 : .5)) : [d * (.5 + sneak * 4), 0, 0], R = d * B.pw * .56 * (fat ? 1.3 : 1), hf = moving ? beat(d) * (run ? 1.5 : 1) * K : 0; // hf: the hips turn with the legs
+    let f = f0 * K * (sneak && moving ? .8 : 1) - hf, u = 1.7 + lift * K - hip, l = Math.hypot(f, u); const max = B.th + B.shin - .06; if (l > max) { f *= max / l; u *= max / l; l = max; }
+    const a = Math.atan2(f, -u) + Math.acos(clamp((B.th * B.th + l * l - B.shin * B.shin) / (2 * B.th * l), -1, 1)); // hip and foot are known, so the knee can only be in one place
+    legs.push({ d, R, hf, kf: hf + Math.sin(a) * B.th, ku: -Math.cos(a) * B.th, af: hf + f, au: u, q: pitch });
   }
-  const hip = -low + 1.7, dy = hip - B.hip, sh = B.sh + dy + br - sneak * .8, HU = B.head + dy + br - sneak * 1.6, LA = u => lean * clamp((u - hip) / (sh - hip), 0, 1.25); // LA: how far forward the body leans at a height
+  const dy = hip - B.hip, sh = B.sh + dy + br - sneak * .8, HU = B.head + dy + br - sneak * 1.6, LA = u => lean * clamp((u - hip) / (sh - hip), 0, 1.25); // LA: how far forward the body leans at a height
   const hat = o.hat, shoe = o.shoe || '#17171c', top = o.jacket || o.shirt || '#444', pants = o.pants || '#23252e';
 
   // ----- legs -----
   const parts = [];
   for (const L of legs) {
-    const h = P(L.R, 0, hip), k = P(L.R, L.kf, hip + L.ku), a = P(L.R, L.af, hip + L.au);
+    const h = P(L.R, L.hf, hip), k = P(L.R, L.kf, hip + L.ku), a = P(L.R, L.af, hip + L.au);
     parts.push([k[2] + a[2] * .5, () => {
       const g = B.leg.map(v => v * (fat ? 1.24 : thin ? .84 : 1)), bare = o.shorts;
-      const heel = P(L.R, L.af - 1.4, hip + L.au - .5 + L.toe), tip = P(L.R + L.d * .5, L.af + B.foot, hip + L.au - 1 - L.toe * 1.6);
+      const cq = Math.cos(L.q), sq = Math.sin(L.q), heel = P(L.R, L.af - 1.4 * cq - .5 * sq, hip + L.au + 1.4 * sq - .5 * cq), tip = P(L.R + L.d * .5, L.af + B.foot * cq - sq, hip + L.au - B.foot * sq - cq);
       if (o.skates) { const m = P(L.R, L.af + 1.4, hip + L.au - 2.4); for (const q of [-1.8, 1.8]) { circ(c, m[0] + q * fx * .9, m[1] + .6, 1.1); fs(c, '#b7bcc8', INK, .6); } }
       limb(heel, 1.8, tip, 1.35, shoe); limbs([k, g[1], a, bare ? g[2] * .92 : g[2], bare ? o.skin : pants], [h, g[0], k, g[1], pants]);
       if (!bare && !o.kid) { c.strokeStyle = shd(pants, -.4); c.lineWidth = .5; c.beginPath(); c.moveTo(k[0] - 1.6, k[1] + .4); c.quadraticCurveTo(k[0], k[1] + 1.3, k[0] + 1.4, k[1] + .3); c.stroke(); } // crease at the knee
@@ -1519,20 +1546,20 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
 
   // ----- arms: worked out now, painted before or after the body depending on which side they are on -----
   const hands = {}, armOf = d => {
-    const p = ph + (d > 0 ? 0 : Math.PI), S = P(d * (B.sw * big - 1.7), LA(sh), sh - 2.7); let el, ha, spread = fat ? 3.4 : 1.3;
+    const w = moving ? beat(d) : 0, tw = -w * (run ? 1.7 : .9) * K, S = P(d * (B.sw * big - 1.7), LA(sh) + tw, sh - 2.7); /* the shoulders turn against the hips */ let el, ha, spread = fat ? 3.4 : 1.3;
     if (o.cheer) { const w = Math.sin(t * 9 + d) * (o.gasp ? .5 : 1.6); el = P(d * (B.sw * big + 3.6), 1.4, sh + B.ua * .42); ha = P(d * (B.sw * big + 2.4) + w, 1.8, sh + B.ua * .42 + B.fa); }
     else if (o.call && d === 1) { el = P(B.sw * big + 2.6, 2.6, sh - B.ua * .8); ha = P(B.hw + 1.2, 1.4, HU - .8); }
     else if (o.cuffed) { el = P(d * (B.sw * big + 1), -3.2, sh - B.ua * .9); ha = P(d * 1.7, -B.wd * big - 2, sh - B.ua * .9 - B.fa * .55); }
     else {
-      let a = moving ? -Math.sin(p) * (o.fast ? .85 : .6) : .05, e = moving ? (o.fast ? 1.25 : .7) : .22;
-      if (o.torch && d === 1) { a = .42 + (moving ? -Math.sin(p) * .08 : Math.sin(t * 1.3) * .03); e = 1.02; }
+      let a = moving ? run ? -.14 - w * .8 : .03 - w * .37 : .05, e = moving ? run ? 1.38 - w * .16 : .34 - w * .2 : .22, inn = moving ? Math.max(0, -w) * (run ? 2.4 : .8) * K : 0; // runners bend their elbows and bring the front hand towards the middle
+      if (o.torch && d === 1) { a = .42 + (moving ? -w * (run ? .2 : .07) : Math.sin(t * 1.3) * .03); e = 1.02; inn = 0; }
       else if (o.pull) { a = o.kid ? 1.4 : .78; e = .3; spread = -.6; }
       else if (o.point && d === 1) { a = 1.42; e = .06; }
       else if (o.call) { a = .5 + Math.sin(t * 4) * .3; e = 1.1 + Math.sin(t * 4 + 1) * .4; } // the free hand talks along
       else if (o.holding && d === holdD) { a = .2; e = 1.15; }
       else if (o.sack && d === -1 && o.carry) { a = -.12; e = .1; }
       if (sneak && !(o.torch && d === 1)) { a += .3; e += .75; }
-      const ef = LA(sh) + Math.sin(a) * B.ua, eu = sh - 2.7 - Math.cos(a) * B.ua; el = P(d * (B.sw * big + spread - 1), ef, eu); ha = P(d * (B.sw * big + spread * .5 - 1.4), ef + Math.sin(a + e) * B.fa, eu - Math.cos(a + e) * B.fa);
+      const ef = LA(sh) + tw + Math.sin(a) * B.ua, eu = sh - 2.7 - Math.cos(a) * B.ua; el = P(d * (B.sw * big + spread - 1), ef, eu); ha = P(d * (B.sw * big + spread * .5 - 1.4 - inn), ef + Math.sin(a + e) * B.fa, eu - Math.cos(a + e) * B.fa);
     }
     return { d, S, el, ha, z: (el[2] + ha[2]) / 2 };
   };
@@ -1963,7 +1990,7 @@ function castPerson(c, x, y, v, s, step, wide, sack, alpha) {
 }
 function drawCastShadows() {
   const c = ctx, on = (e, m = 60) => onScreen(e.x, e.y, m), p = G.p;
-  const one = (e, s, wide, sack, a = 1) => { if (!on(e) || e.swim) return; castPerson(c, e.x, e.y, BODY_SUN, s, e.moving ? Math.sin((G.t + (e.ph || 0)) * 12) : 0, wide, sack, .17 * a * (e !== p && inShade(e.x, e.y) ? .2 : 1)); };
+  const one = (e, s, wide, sack, a = 1) => { if (!on(e) || e.swim) return; castPerson(c, e.x, e.y, BODY_SUN, s, e.moving ? e.gait ? Math.cos(e.gait.u * 6.283) : Math.sin((G.t + (e.ph || 0)) * 12) : 0, wide, sack, .17 * a * (e !== p && inShade(e.x, e.y) ? .2 : 1)); };
   const tiny = G.mode && G.mode.mut.tiny ? .62 : 1;
   for (const k of G.kids) one(k, .68, 1.05, false);
   for (const o of G.cops) if (!(o.enterDelay > 0)) one(o, 1.18 * tiny, o.trait === 'fat' || o.trait === 'fatty' ? 1.7 : o.trait === 'skinny' ? .7 : 1.05, false);
@@ -2639,7 +2666,7 @@ function update(dt) {
     const ox = p.x, oy = p.y; moveEnt(p, mx * dt, my * dt, 9, solidP);
     if (Math.abs(p.x - ox) < Math.abs(mx * dt) * .3) p.svx *= .5; if (Math.abs(p.y - oy) < Math.abs(my * dt) * .3) p.svy *= .5;
     p.face = lerpA(p.face, Math.atan2(my, mx), dt * 12); p.moving = true;
-    if (!p.hidden && Math.random() < dt * (p.dashT > 0 || p.turboT > 0 ? 30 : 6)) G.parts.push({ x: p.x + rnd(-4, 4), y: p.y, vx: rnd(-10, 10), vy: rnd(-20, -5), life: .4, max: .4, col: '#ffffff88', s: rnd(2, 4), k: 'dot' });
+    if (!p.hidden && Math.random() < dt * (p.dashT > 0 || p.turboT > 0 ? 30 : 6)) G.parts.push({ x: p.x + rnd(-4, 4), y: p.y, vx: rnd(-10, 10), vy: rnd(-20, -5), life: .4, max: .4, col: '#a9b0bc55', s: rnd(1, 2.4), k: 'dot' });
   } else p.moving = false;
   // pool: hop in, swim, hop out dripping wet
   { const inW = waterAt(p.x, p.y);
@@ -2682,7 +2709,7 @@ function update(dt) {
     if (k.tattle) { // run to the nearest adult and point you out
       const T = k.tattle; T.t += dt; const cs = G.cops.filter(c => c.stun <= 0 && !(c.enterDelay > 0)); let c = null, cd = 1e9; for (const o of cs) { const d = dist(o.x, o.y, k.x, k.y); if (d < cd) { cd = d; c = o; } }
       if (!c || T.t > 14) { k.tattle = null; }
-      else if (cd < 36) { G.stat.tattled++; goChase(c, p.x, p.y); shout(c, '!', 1.4); k.tattle = null; k.say = { txt: pick(['The one in the mask. There.', 'I saw who did it.', 'Over there. That one.']), t: 2.4 }; popTxt({ x: c.x, y: c.y - 88, txt: 'REPORTED', col: TAG_RED, life: 1.3, big: 1 }); SFX.alert(); radio(c, p.x, p.y); k.wT = 0; }
+      else if (cd < 36) { G.stat.tattled++; goChase(c, p.x, p.y); shout(c, '!', 1.4); k.tattle = null; k.say = { txt: pick(['The one in the mask. There.', 'I saw who did it.', 'Over there. That one.']), t: 2.4 }; if (!hunted()) popTxt({ x: c.x, y: c.y - 88, txt: 'REPORTED', col: TAG_RED, life: 1.3, big: 1 }); SFX.alert(); radio(c, p.x, p.y); k.wT = 0; }
       else { G.waterOK = false; const path = (T.rp = (T.rp || 0) - dt) <= 0 ? (T.path = astar(k.x, k.y, c.x, c.y) || [], T.rp = .5, T.path) : T.path || []; let tx = c.x, ty = c.y; if (path.length) { [tx, ty] = path[0]; if (dist(tx, ty, k.x, k.y) < 8) path.shift(); } const d = dist(tx, ty, k.x, k.y) || 1; moveEnt(k, (tx - k.x) / d * 105 * dt, (ty - k.y) / d * 105 * dt, 7); k.face = Math.atan2(ty - k.y, tx - k.x); k.moving = true; }
       continue;
     }
@@ -2873,7 +2900,7 @@ function updateCopBrain(c, dt) {
 function burst(x, y, col, n) { for (let i = 0; i < n; i++) G.parts.push({ x, y, vx: rnd(-80, 80), vy: rnd(-80, 80), life: rnd(.3, .7), max: .7, col, s: rnd(2, 4), k: 'dot' }); }
 // Floating words: only one at a time. Small talk (tracks, checking...) stays quiet while anything else is going on.
 const TAG_RED = '#e0383f', TAG_AMBER = '#e0a13a', TAG_OK = '#6fae7c'; // the only accents words in the level use
-function popTxt(o) { if (!o.big && (G.alertT > 0 || G.hot || G.floats.length)) return; o.l0 = o.life; G.floats = [o]; }
+function popTxt(o) { if (!o.big && (G.alertT > 0 || G.hot || hunted() || G.floats.length)) return; o.l0 = o.life; G.floats = [o]; }
 function updateFx(dt) {
   for (const q of G.parts) { q.life -= dt; if (q.k === 'candy') continue; q.x += q.vx * dt; q.y += q.vy * dt; if (q.g) q.vy += q.g * dt; if (q.k === 'smoke') { q.vx *= .95; q.vy *= .95; } }
   G.parts = G.parts.filter(q => q.life > 0);
@@ -2962,7 +2989,7 @@ function render() {
   if (onScreen(G.door.x, G.door.y, 300)) for (const car of G.cars) { const d = G.door, k = Math.max(0, 1 - car.t / 1.2); drawCopCarTop(ctx, d.x + d.dx * (56 + 200 * k * k) , d.y + d.dy * (50 + 200 * k * k), d.dx ? 0 : Math.PI / 2, t); }
   // wet footprints
   for (const f of G.prints) { const age = G.t - f.t; if (age > 16) continue; ctx.save(); ctx.globalAlpha = Math.min(.55, (1 - age / 16) * .7) * (.4 + .6 * f.w); ctx.translate(f.x, f.y); ctx.rotate(f.a + Math.PI / 2); ctx.fillStyle = '#3f7fbf'; ell(ctx, 0, 0, 2.6, 4.2); ctx.fill(); ell(ctx, 0, -5.5, 2, 1.8); ctx.fill(); ctx.restore(); }
-  prankDraw(t); drawScent();
+  prankDraw(t); if (!hunted()) drawScent();
   // vision cones
   drawCams(t); drawDrops();
   for (const c of G.cops) if (c.enterDelay <= 0 || c.enterDelay === undefined) drawCone(c);
@@ -2973,27 +3000,27 @@ function render() {
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) ents.push({ y: c.y, f: () => swimDraw(c, () => drawCopEnt(c)) });
   for (const f of G.folk) if (onScreen(f.x, f.y, 60)) ents.push({ y: f.y, f: () => drawFolk(f) });
   if (G.dog && !(G.dog.wait > 0)) ents.push({ y: G.dog.y, f: () => drawDogEnt(G.dog) });
-  for (const d of G.decoys) ents.push({ y: d.y, f: () => { ctx.save(); ctx.globalAlpha = .85; drawPerson(ctx, d.look, d.x, d.y, t, d.face, 1.12, true); ctx.restore(); } });
-  if (p.hidden && G.over !== 'win') ents.push({ y: p.hidden.h.y + 20, f: () => { const h = p.hidden.h; ctx.save(); ctx.globalAlpha = .5; drawPerson(ctx, G.ch.look, p.x, p.y, t, p.face, 1.12, p.moving); ctx.restore(); ctx.save(); const w = p.moving || p.hidden.rustled ? Math.sin(t * 40) * 1.5 : 0; ctx.translate(w, 0); ctx.globalAlpha = .8; if (h.kind === 'bush') drawPlant(ctx, { kind: 'bush', x: h.tx * TILE, y: h.ty * TILE, s: hsh(h.tx, h.ty) }, t, Math.min(3, G.pr.scale), p.moving || p.hidden.rustled ? 1 : .15); else drawHide(ctx, h.kind, h.tx * TILE, h.ty * TILE, h.tx, h.ty); ctx.restore(); } });
+  for (const d of G.decoys) ents.push({ y: d.y, f: () => { ctx.save(); ctx.globalAlpha = .85; d.moving = true; const [gt, gm] = strideOf(d, d.look, 1.12); drawPerson(ctx, d.look, d.x, d.y, gt, d.face, 1.12, gm); ctx.restore(); } });
+  if (p.hidden && G.over !== 'win') ents.push({ y: p.hidden.h.y + 20, f: () => { const h = p.hidden.h; ctx.save(); ctx.globalAlpha = .5; const [gt, gm] = strideOf(p, G.ch.look, 1.12); drawPerson(ctx, posed(G.ch.look, 'sneak'), p.x, p.y, p.moving ? gt : t, p.face, 1.12, gm); ctx.restore(); ctx.save(); const w = p.moving || p.hidden.rustled ? Math.sin(t * 40) * 1.5 : 0; ctx.translate(w, 0); ctx.globalAlpha = .8; if (h.kind === 'bush') drawPlant(ctx, { kind: 'bush', x: h.tx * TILE, y: h.ty * TILE, s: hsh(h.tx, h.ty) }, t, Math.min(3, G.pr.scale), p.moving || p.hidden.rustled ? 1 : .15); else drawHide(ctx, h.kind, h.tx * TILE, h.ty * TILE, h.tx, h.ty); ctx.restore(); } });
   if (p.crawl && p.crawl.phase === 'in' && G.over !== 'win') ents.push({ y: p.y, f: () => drawClimb(p, t) });
   const EI = G.intro && G.intro.mode === 'enter' ? G.intro : null;
   if (EI && EI.kind !== 'van') ents.push({ y: EI.at[1], f: () => drawEmerge(EI, t) });
   if (G.swap) { ents.push({ y: p.y, f: () => drawTugThief(p, t) }, { y: Math.max(p.y, G.swap.k.y) + .5, f: () => drawTugCloth(p, t) }); }
-  else if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look, big = G.ms && G.ms.carry && !up; swimDraw(p, () => { if (big) modeLoad(true); drawPerson(ctx, up ? posed(lk, 'cheer') : big ? posed(lk, 'holding') : lk, p.x, p.y - hop(p), up ? 0 : t, up ? Math.PI / 2 : p.face, p.disg ? 1.08 : 1.12, p.moving && !up); if (big) modeLoad(false); }); ctx.restore(); } });
+  else if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look, big = G.ms && G.ms.carry && !up, sz = p.disg ? 1.08 : 1.12, [gt, gm] = strideOf(p, lk, sz); swimDraw(p, () => { if (big) modeLoad(true); drawPerson(ctx, up ? posed(lk, 'cheer') : big ? posed(lk, 'holding') : lk, p.x, p.y - hop(p), up ? 0 : p.moving ? gt : t, up ? Math.PI / 2 : p.face, sz, !up && gm); if (big) modeLoad(false); }); ctx.restore(); } });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   FX.frame(); // night falls over the world, under speech bubbles / UI text
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) copSign(c); dogSign();
-  drawFloaters(t); vaultOver(t); lootOver(t);
+  if (!hunted()) drawFloaters(t); vaultOver(t); lootOver(t);
   if (G.mode) modeDark();
-  { const placed = []; for (const c of (G.alertT > 0 ? [] : G.cops).filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; const w = tagW(ctx, c.say.txt, 12); for (let k = 0; k < 6; k++) { const y = c.y - 104 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 104 - dy, w }); drawSay(c, dy); } }
+  { const placed = []; for (const c of (G.alertT > 0 || hunted() ? [] : G.cops).filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; const w = tagW(ctx, c.say.txt, 12); for (let k = 0; k < 6; k++) { const y = c.y - 104 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 104 - dy, w }); drawSay(c, dy); } }
   // hidden meter
   if (p.hidden) drawRustle(p.hidden);
   drawShadeEye(); drawClimbTag(p);
   if (G.swap && !G.floats.length) { const k = Math.min(1, G.swap.t / 5); ctx.save(); ctx.fillStyle = '#000c'; circ(ctx, p.x, p.y - 84, 15); ctx.fill(); ctx.strokeStyle = TAG_AMBER; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 84, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); drawTag(ctx, p.x, p.y - 112, G.swap.t < TUG_T ? 'TAKING IT' : 'CHANGING', TAG_AMBER, 12); }
   witOver(t);
   for (const c of G.cops) if (c.gum) drawGumTag(c);
-  const talk = G.kids.filter(k => k.say || k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); const quiet = (G.folk || []).some(f => f.say && onScreen(f.x, f.y, 60)); for (const k of talk.slice(quiet ? 0 : 1)) if (k.tattle) drawMark(ctx, k.x, k.y - 60, '!', TAG_AMBER);
-  for (const k of talk.slice(0, quiet ? 0 : 1)) drawTag(ctx, k.x + (G.swap && G.swap.k === k ? (G.swap.ux || 0) * 30 : 0), k.y - 64, k.say ? k.say.txt : 'Hey, officer.', k.tattle ? TAG_RED : '#8b93a3', 12, 7);
+  const talk = G.kids.filter(k => k.say || k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); const quiet = (G.folk || []).some(f => f.say && onScreen(f.x, f.y, 60)); for (const k of hunted() ? talk.filter(k => k.tattle).slice(0, 1) : talk.slice(quiet ? 0 : 1)) if (k.tattle) drawMark(ctx, k.x, k.y - 60, '!', TAG_AMBER);
+  for (const k of talk.slice(0, quiet || hunted() ? 0 : 1)) drawTag(ctx, k.x + (G.swap && G.swap.k === k ? (G.swap.ux || 0) * 30 : 0), k.y - 64, k.say ? k.say.txt : 'Hey, officer.', k.tattle ? TAG_RED : '#8b93a3', 12, 7);
   // particles
   for (const q of G.parts) {
     const a = clamp(q.life / q.max, 0, 1);
@@ -3030,8 +3057,8 @@ function drawCaught(cx, cy) { // the shot closes on you while police light turns
 }
 function drawCone(c) { // the edge of a torch beam. The light itself is cut out of the dark in fx.js
   if (c.stun > 0 || c.blind > 0 || !onScreen(c.x, c.y, G.cop.viewR)) return;
-  const b = torchBeam(c, 26), col = CONE_COL[c.decoy ? 'chase' : c.state] || CONE_COL.patrol, al = c.state === 'chase' ? .3 : (G.policeIn || G.exposed) ? .2 : .13;
-  ctx.save(); tracePts(ctx, b.pts); ctx.fillStyle = `rgba(${col},${al})`; ctx.fill(); ctx.strokeStyle = `rgba(${col},.6)`; ctx.lineWidth = 1.1; ctx.stroke(); if (c.sus > 0 && c.state !== 'chase') { ctx.fillStyle = `rgba(255,80,40,${c.sus * .35})`; ctx.fill(); } ctx.restore();
+  const b = torchBeam(c, 26), col = CONE_COL[c.decoy ? 'chase' : c.state] || CONE_COL.patrol, al = c.state === 'chase' ? .07 : (G.policeIn || G.exposed) ? .2 : .13;
+  ctx.save(); tracePts(ctx, b.pts); ctx.fillStyle = `rgba(${col},${al})`; ctx.fill(); if (c.state !== 'chase') { ctx.strokeStyle = `rgba(${col},${hunted() ? .3 : .6})`; ctx.lineWidth = 1.1; ctx.stroke(); } if (c.sus > 0 && c.state !== 'chase') { ctx.fillStyle = `rgba(255,80,40,${c.sus * .35})`; ctx.fill(); } ctx.restore();
 }
 function drawCopEnt(c) {
   const t = G.t;
@@ -3051,7 +3078,7 @@ function copSign(c) { // the sign over an officer's head. Painted on top of the 
   if (c.stun > 0) { // out of it for a moment, with the time that is left
     if (!(c.stunM >= c.stun)) c.stunM = c.stun; const w = 26, k = c.stun / c.stunM; if (c.stunK !== 'eat') drawTag(ctx, c.x, hy - 1, c.stunK === 'gum' ? 'STUCK' : 'SLIPPED', '#7fa9c9', 11); ctx.fillStyle = 'rgba(8,9,14,.9)'; ctx.fillRect(c.x - w / 2, hy + 9, w, 3); ctx.fillStyle = '#7fa9c9'; ctx.fillRect(c.x - w / 2, hy + 9, w * k, 3);
   } else {
-    c.stunM = 0; if (c.mark > 0 || c.state === 'chase' || c.state === 'sus' || c.state === 'bsearch') { const k = c.state === 'chase' ? '!' : c.state === 'bsearch' ? '?' : c.mark > 0 ? c.markK : '?'; drawMark(ctx, c.x, hy - 1, k, k === '!' ? TAG_RED : TAG_AMBER, c.state === 'sus' ? c.sus : c.state === 'bsearch' ? Math.max(0, c.bT) : 0); }
+    c.stunM = 0; if (c.mark > 0 || (c.state === 'chase' && !hunted()) || c.state === 'sus' || c.state === 'bsearch') { const k = c.state === 'chase' ? '!' : c.state === 'bsearch' ? '?' : c.mark > 0 ? c.markK : '?'; drawMark(ctx, c.x, hy - 1, k, k === '!' ? TAG_RED : TAG_AMBER, c.state === 'sus' ? c.sus : c.state === 'bsearch' ? Math.max(0, c.bT) : 0); }
   }
 }
 // Every word in the level sits on the same thin dark slab: hard edges, one small strip of colour, Oswald. y is the middle of the slab.
@@ -3111,22 +3138,24 @@ function drawCryFX(c, k, look, x, y, ct, fx, s) {
   else if (fx === 'rainbow') { tears(1.1, 5, 1.6); for (let i = 0; i < 4; i++) { const q = (tt * .9 + i / 4) % 1, a = Math.sin(q * Math.PI), X = x + (i % 2 ? 1 : -1) * (3 + q * 7) * s, Y = y + (-34 + q * 28) * s; c.strokeStyle = `rgba(240,248,255,${a})`; c.lineWidth = .5 * s; c.beginPath(); c.moveTo(X - 3 * a * s, Y); c.lineTo(X + 3 * a * s, Y); c.moveTo(X, Y - 3 * a * s); c.lineTo(X, Y + 3 * a * s); c.stroke(); } }
   else tears(fx === 'flood' ? 1.2 : 1, fx === 'flood' ? 6 : 4);
 }
+// While the police are on you the screen keeps only what helps you get away: you, them, cover, the way out, your buttons.
+const hunted = () => !!G && G.heat > 0 && !G.tut && !G.over;
 function drawMini() {
   if (!HUD.paused && (miniNo = (miniNo + 1) % 4) !== 0) return; // 15 times a second is plenty for dots
   const m = document.getElementById('mini'), c = m.getContext('2d'), W = m.width, H = m.height, sx = W / (MW * TILE), sy = H / (MH * TILE);
   const D = Math.min(devicePixelRatio || 1, 2), u = m.classList.contains('big') ? D * 1.7 : W / 260; // dot size: scales with the map, but stays readable when big
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); const pr = G.mini; c.drawImage(pr.cv, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale, MW * TILE * pr.scale, MH * TILE * pr.scale, 0, 0, W, H);
-  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 0, W, H); const all = !hunted() || m.classList.contains('big');
   for (const v of G.vents) for (const e of [v.a, v.b]) { c.fillStyle = v.sealed ? '#ff5050' : v.sealer ? '#ff9800' : '#9fd0ff'; c.fillRect(e[0] * sx - 3 * u, e[1] * sy - 3 * u, 6 * u, 6 * u); }
   if (G.exit2) { c.fillStyle = G.vanT >= 0 ? '#7dff8a' : '#5a6'; c.fillRect(G.exit2.x * sx - 6 * u, G.exit2.y * sy - 6 * u, 12 * u, 12 * u); }
-  for (const k of G.kids) { if (k.stolen) continue; c.fillStyle = k.tattle ? '#ff7a2a' : '#e8b85a'; circ(c, k.x * sx, k.y * sy, 4.4 * u); c.fill(); c.strokeStyle = '#07090f'; c.lineWidth = 1.5 * u; c.stroke(); }
+  for (const k of G.kids) { if (k.stolen || !(all || k.tattle)) continue; c.fillStyle = k.tattle ? '#ff7a2a' : '#e8b85a'; circ(c, k.x * sx, k.y * sy, 4.4 * u); c.fill(); c.strokeStyle = '#07090f'; c.lineWidth = 1.5 * u; c.stroke(); }
   for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
   for (const f of G.folk || []) if (f.wit && f.wit.act) { c.fillStyle = Math.sin(G.t * 9) > 0 ? '#ff7a2a' : '#7a3410'; circ(c, f.x * sx, f.y * sy, 4.4 * u); c.fill(); } // a witness on the phone or on the way to the police
   if (G.dog && !(G.dog.wait > 0)) { c.fillStyle = '#c98a4b'; circ(c, G.dog.x * sx, G.dog.y * sy, 3.6 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.4 * u; c.stroke(); }
-  if (G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
-  if (G.prank && G.prank.st === 'ready') { c.fillStyle = '#000'; c.fillRect(G.prank.wx * sx - 5 * u, G.prank.wy * sy - 5 * u, 10 * u, 10 * u); c.fillStyle = '#ffa02e'; c.fillRect(G.prank.wx * sx - 3.6 * u, G.prank.wy * sy - 3.6 * u, 7.2 * u, 7.2 * u); }
-  lootMini(c, sx, sy, u);
-  for (const m of G.cams || []) { c.fillStyle = '#000'; c.fillRect(m.x * sx - 5 * u, m.y * sy - 9 * u, 10 * u, 8 * u); c.fillStyle = m.cd > 0 ? '#ff4b4b' : '#50e6ff'; c.fillRect(m.x * sx - 3.6 * u, m.y * sy - 7.6 * u, 7.2 * u, 5.2 * u); }
+  if (all && G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
+  if (all && G.prank && G.prank.st === 'ready') { c.fillStyle = '#000'; c.fillRect(G.prank.wx * sx - 5 * u, G.prank.wy * sy - 5 * u, 10 * u, 10 * u); c.fillStyle = '#ffa02e'; c.fillRect(G.prank.wx * sx - 3.6 * u, G.prank.wy * sy - 3.6 * u, 7.2 * u, 7.2 * u); }
+  if (all) lootMini(c, sx, sy, u);
+  for (const m of all && G.cams || []) { c.fillStyle = '#000'; c.fillRect(m.x * sx - 5 * u, m.y * sy - 9 * u, 10 * u, 8 * u); c.fillStyle = m.cd > 0 ? '#ff4b4b' : '#50e6ff'; c.fillRect(m.x * sx - 3.6 * u, m.y * sy - 7.6 * u, 7.2 * u, 5.2 * u); }
   if (G.vanT >= 0) { c.fillStyle = '#b388ff'; c.fillRect(G.van.x * sx - 7 * u, G.van.y * sy - 7 * u, 14 * u, 14 * u); }
   c.fillStyle = '#fff'; circ(c, G.p.x * sx, G.p.y * sy, 5.5 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2 * u; c.stroke();
 }
@@ -3919,7 +3948,7 @@ const inShade = (x, y) => { const g = G.shade; return !!g && x >= 0 && y >= 0 &&
 function shadeUpdate(dt) {
   const p = G.p; p.shade = !p.hidden && !p.crawl && !p.swim && inShade(p.x, p.y);
   p.shadeK = clamp((p.shadeK || 0) + (p.shade ? dt : -dt) * 5, 0, 1);
-  if (p.shade && !SAVE.shadeTip && !G.tut) { SAVE.shadeTip = true; persist(); popTxt({ x: p.x, y: p.y - 92, txt: 'HARD TO SEE HERE', col: '#8b93a3', life: 1.5, big: 1 }); }
+  if (p.shade && !SAVE.shadeTip && !G.tut && !hunted()) { SAVE.shadeTip = true; persist(); popTxt({ x: p.x, y: p.y - 92, txt: 'HARD TO SEE HERE', col: '#8b93a3', life: 1.5, big: 1 }); }
 }
 function tutShadeSpot() { // the middle of the nearest tree shadow you can walk to
   const p = G.p; let b = null, bs = 1e9;
@@ -4329,7 +4358,7 @@ function callUpdate(dt) {
   }
 }
 function callHud() { // the call itself: who says what, then only the countdown
-  const C = G.call, e = $('call'); if (!C || G.over || G.intro) return setCls(e, ''); setCls(e, C.done ? 'on mini' : 'on'); const left = Math.max(0, Math.ceil(CALL_T - C.t)); setTxt($('callT'), `POLICE IN ${left}`); setSty($('callB'), 'transform', `scaleX(${Math.round((1 - C.t / CALL_T) * 60) / 60})`); if (C.done) return setTxt($('callS'), '911 CALLED');
+  const C = G.call, e = $('call'); if (!C || G.over || G.intro) return setCls(e, ''); setCls(e, C.done || hunted() ? 'on mini' : 'on'); const left = Math.max(0, Math.ceil(CALL_T - C.t)); setTxt($('callT'), `POLICE IN ${left}`); setSty($('callB'), 'transform', `scaleX(${Math.round((1 - C.t / CALL_T) * 60) / 60})`); if (C.done) return setTxt($('callS'), '911 CALLED');
   setTxt($('callS'), C.n < 0 ? 'DIALLING 911' : '911 ON THE LINE'); const L = C.L[C.n]; if (!L) { setTxt($('callW'), C.f.n.toUpperCase()); return setTxt($('callL'), '...'); }
   const w = L[1].split(' '), k = Math.ceil((C.t - .85 - C.n * LINE_T) / .7 * w.length); setTxt($('callW'), L[0] === '911' ? 'DISPATCH' : L[0].toUpperCase()); setCls($('callW'), L[0] === '911' ? 'op' : ''); setTxt($('callL'), w.slice(0, Math.max(1, k)).join(' ')); // word by word
 }
@@ -4341,8 +4370,8 @@ function witOver(t) { // above the darkness: what people say, and the signal of 
   if (!G.folk || G.over) return; const c = ctx;
   for (const f of G.folk) {
     if (!onScreen(f.x, f.y, 90)) continue; const W = f.wit;
-    if (W && W.st === 'call') { const x = f.x + 9, y = f.y - 58; c.save(); c.lineWidth = 1.5; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { const q = (t * .9 + i / 3) % 1; c.strokeStyle = `rgba(127,196,234,${(1 - q) * .9})`; c.beginPath(); c.arc(x, y, 4 + q * 15, -.95, .5); c.stroke(); } c.restore(); drawTag(c, f.x, f.y - 86, 'CALLING 911', TAG_RED, 12, 8); }
-    else if (f.say) { c.save(); c.globalAlpha = clamp(Math.min(f.say.t * 4, (f.say.t0 - f.say.t) * 9), 0, 1); drawTag(c, f.x, f.y - 86, f.say.txt, W && W.act ? TAG_RED : TAG_AMBER, 12, 8); c.restore(); }
+    if (W && W.st === 'call') { const x = f.x + 9, y = f.y - 58; c.save(); c.lineWidth = 1.5; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { const q = (t * .9 + i / 3) % 1; c.strokeStyle = `rgba(127,196,234,${(1 - q) * .9})`; c.beginPath(); c.arc(x, y, 4 + q * 15, -.95, .5); c.stroke(); } c.restore(); if (!hunted()) drawTag(c, f.x, f.y - 86, 'CALLING 911', TAG_RED, 12, 8); }
+    else if (f.say && (!hunted() || (W && W.act))) { c.save(); c.globalAlpha = clamp(Math.min(f.say.t * 4, (f.say.t0 - f.say.t) * 9), 0, 1); drawTag(c, f.x, f.y - 86, f.say.txt, W && W.act ? TAG_RED : TAG_AMBER, 12, 8); c.restore(); }
     else if (W && W.act) drawMark(c, f.x, f.y - 82, '!', TAG_AMBER);
   }
 }
@@ -4414,7 +4443,7 @@ function vaultUpdate(dt) {
     HUD.banner(V.got.length < 3 ? `NOTE ${V.got.length} OF 3|number ${n.i + 1} is ${V.code[n.i]}` : 'CODE COMPLETE|find the wall safe', 2.2, true);
   }
   const near = dist(p.x, p.y, V.safe.x, V.safe.y) < 28;
-  if (near && V.got.length < 3) { if (!V.nag) { V.nag = true; SFX.clunk(); popTxt({ x: p.x, y: p.y - 86, txt: `${3 - V.got.length} NOTE${V.got.length < 2 ? 'S' : ''} MISSING`, col: TAG_AMBER, life: 1.5, big: 1 }); } } else if (!near) V.nag = false;
+  if (near && V.got.length < 3) { if (!V.nag) { V.nag = true; SFX.clunk(); if (!hunted()) popTxt({ x: p.x, y: p.y - 86, txt: `${3 - V.got.length} NOTE${V.got.length < 2 ? 'S' : ''} MISSING`, col: TAG_AMBER, life: 1.5, big: 1 }); } } else if (!near) V.nag = false;
   const was = V.t; V.t = near && V.got.length === 3 && !p.moving ? V.t + dt : Math.max(0, V.t - dt * 3);
   if (V.t > was && Math.floor(V.t * 6) !== Math.floor(was * 6)) SFX.dial(); // dial clicks
   if (V.t >= CRACK_T) { V.gold = true; V.t = 0; SFX.vent(); burst(V.safe.wx, V.safe.wy + 6, '#ffd21f', 26); HUD.banner('SAFE IS OPEN|get out to keep it', 2.6, true); }
@@ -4453,7 +4482,7 @@ function vaultDraw(t) { // notes on the floor, safe in the wall
 }
 function vaultOver(t) { // above the lighting: twinkles, so notes can be found in the dark, and the code while you crack the safe
   const V = G.vault; if (!V || V.done) return; const c = ctx, p = G.p;
-  for (const n of V.notes) { if (n.got) continue; const k = Math.sin(t * 2.2 + n.i * 2); if (k > .55) { c.save(); c.globalAlpha = (k - .55) * 2; drawStar(c, n.x + 5, n.y - 8, 5, '#fff'); c.restore(); } }
+  if (!hunted()) for (const n of V.notes) { if (n.got) continue; const k = Math.sin(t * 2.2 + n.i * 2); if (k > .55) { c.save(); c.globalAlpha = (k - .55) * 2; drawStar(c, n.x + 5, n.y - 8, 5, '#fff'); c.restore(); } }
   if (V.t > 0) {
     const k = V.t / CRACK_T, x = p.x, y = p.y - 98; c.save(); rr(c, x - 37, y - 16, 74, 30, 5); fs(c, '#0b0b14', '#ffd21f', 2.4); c.font = '20px Anton'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (let i = 0; i < 3; i++) { const ok = k > (i + 1) / 3.2; c.fillStyle = ok ? '#7dff8a' : '#ffffff90'; c.fillText(ok ? V.code[i] : Math.floor(t * 18 + i * 3) % 10, x - 22 + i * 22, y - 2); } c.fillStyle = '#ffd21f'; c.fillRect(x - 34, y + 10, 68 * k, 2.6); c.restore();
@@ -4650,7 +4679,7 @@ function lootOver(t) { // above the darkness: small glints, progress rings and t
   const ring = (q, k, col) => { const x = p.x + (q.x < p.x ? 21 : -21), y = p.y - 56; c.save(); /* beside your head, so it never hides the loot */ circ(c, x, y, 9); c.fillStyle = 'rgba(6,7,12,.78)'; c.fill(); c.strokeStyle = '#ffffff30'; c.lineWidth = 2.4; circ(c, x, y, 6.6); c.stroke(); c.strokeStyle = col; c.beginPath(); c.arc(x, y, 6.6, -1.571, -1.571 + 6.283 * Math.min(1, k)); c.stroke(); c.restore(); };
   for (const q of L.cash) {
     if (q.got || !onScreen(q.x, q.y, 30)) continue; if (q.t > 0) { ring(q, q.t / BAG_T, '#a9cf9f'); continue; }
-    const k = (Math.sin(t * 1.6 + q.ph) - .86) * 7; if (k > 0) { const x = q.x - 3, y = q.y - (q.k === 'bag' ? 18 : 7), r = 6 * k; c.save(); c.globalAlpha = k * .8; c.translate(x, y); c.rotate(.5); c.fillStyle = '#eef3e2'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * .7854, d = i % 2 ? .55 : i % 4 ? r * .5 : r; c.lineTo(Math.cos(a) * d, Math.sin(a) * d); } c.fill(); c.restore(); }
+    const k = hunted() ? 0 : (Math.sin(t * 1.6 + q.ph) - .86) * 7; if (k > 0) { const x = q.x - 3, y = q.y - (q.k === 'bag' ? 18 : 7), r = 6 * k; c.save(); c.globalAlpha = k * .8; c.translate(x, y); c.rotate(.5); c.fillStyle = '#eef3e2'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * .7854, d = i % 2 ? .55 : i % 4 ? r * .5 : r; c.lineTo(Math.cos(a) * d, Math.sin(a) * d); } c.fill(); c.restore(); }
   }
   if (!S || S.st === 'empty' || !onScreen(S.x, S.y, 50)) return;
   if (S.w > 0) ring(S, S.w / (S.st === 'open' ? EMPTY_T : RIG_T), S.st === 'jam' ? '#ff6a5e' : S.st === 'open' ? '#a9cf9f' : '#e6e9ee');
@@ -4841,10 +4870,10 @@ const HEAT = {
   update(dt) {
     if (this.g !== G) { this.g = G; this.was = false; this.hit = this.k = this.rest = 0; } const p = G.p, on = !G.over && (G.alertT > 0 || G.hot); this.hit = Math.max(0, this.hit - dt); this.rest = Math.max(0, this.rest - dt);
     if (on && !this.was && !this.rest) { let c = null, bd = 1e9; for (const o of G.cops) { const d = dist(o.x, o.y, p.x, p.y); if (d < bd) { bd = d; c = o; } } const a = c ? Math.atan2(p.y - c.y, p.x - c.x) : 0; this.x = Math.cos(a); this.y = Math.sin(a); this.hit = .6; this.rest = 3; G.punch = Math.max(G.punch || 0, 1.5); SFX.alert(); }
-    this.was = on; const to = !on ? 0 : G.hot ? 1 : .55; this.k += (to - this.k) * Math.min(1, dt * (to > this.k ? 6 : 1.6));
+    G.heat = on ? 1.5 : Math.max(0, (G.heat || 0) - dt); /* the calm chase screen (hunted() in game.js) stays a moment longer, so it never flickers */ this.was = on; const to = !on ? 0 : G.hot ? 1 : .55; this.k += (to - this.k) * Math.min(1, dt * (to > this.k ? 6 : 1.6));
   },
   kick() { if (!(this.hit > 0) || this.g !== G) return 0; const t = .6 - this.hit; return 15 * Math.exp(-t * 8) * Math.cos(t * 17); }, // the camera is knocked away from whoever saw you, and swings back once
-  weight() { return this.g !== G || G.over || this.k < .02 ? 0 : this.k * (.5 + .08 * Math.sin(G.t * 2.7)); }, // how dark the edges are now. FX.paint puts them in the night layer, so a chase costs no extra full-screen picture
+  weight() { return this.g !== G || G.over || this.k < .02 ? 0 : this.k * (.36 + .05 * Math.sin(G.t * 2.7)); }, // how dark the edges are now. FX.paint puts them in the night layer, so a chase costs no extra full-screen picture
   pic() { if (!this.edge) { const v = this.edge = document.createElement('canvas'); v.width = v.height = 96; const c = v.getContext('2d'), g = c.createRadialGradient(48, 48, 25, 48, 48, 66); g.addColorStop(0, 'rgba(5,2,5,0)'); g.addColorStop(.45, 'rgba(6,2,5,.42)'); g.addColorStop(1, 'rgba(8,1,4,.96)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); } return this.edge; },
   draw() { // only the hit itself, over everything
     if (this.g !== G || G.over || !(this.hit > 0)) return; const q = this.hit / .6, h = Math.pow(q, 1.3); ctx.save(); ctx.globalAlpha = h; ctx.drawImage(this.pic(), 0, 0, VW, VH);
@@ -4951,21 +4980,22 @@ function trophyShelf() {
 // chase has everybody running at once, so finished pictures are kept, one per step and direction, and shared by everyone with the same
 // `look` object (officers in the same uniform). Once somebody's steps are there, a frame only copies pictures. All pictures are the same
 // size and are made while the level loads: making or resizing a canvas in the middle of a chase is a hitch of its own.
-const POSE = { walk: 8, idle: 4, rate: 2.6, dirs: 16, hw: 37, up: 78, down: 11, big: 1.25, k: 3, max: 1, left: 0, cap: 200, all: [], n: 0, tick: 0, W: 0, H: 0, by: new WeakMap() }; // steps per stride, idle pictures and how many a second, directions, picture box, biggest size, sharpness, repaints per frame (`left`: still allowed in this one), pictures kept
+const POSE = { walk: 8, run: 10, idle: 4, rate: 2.6, dirs: 16, hw: 37, up: 78, down: 11, big: 1.25, k: 3, max: 1, left: 0, cap: 200, all: [], n: 0, tick: 0, W: 0, H: 0, by: new WeakMap() }; // steps per stride walking and running, idle pictures and how many a second, directions, picture box, biggest size, sharpness, repaints per frame (`left`: still allowed in this one), pictures kept
 function warmPeople() { // while the level loads: every picture canvas, once, at a size that fits anyone
   const k = Math.min(POSE.k, ZOOM * DPR), W = Math.ceil(POSE.hw * 2 * POSE.big * k), H = Math.ceil((POSE.up + POSE.down) * POSE.big * k); if (W === POSE.W && H === POSE.H && POSE.all.length) return; POSE.W = W; POSE.H = H; POSE.by = new WeakMap();
   while (POSE.all.length < POSE.cap) { const cv = document.createElement('canvas'); POSE.all.push({ cv, c: cv.getContext('2d'), at: 0 }); } for (const F of POSE.all) { F.cv.width = W; F.cv.height = H; F.own = null; F.at = 0; F.c.clearRect(0, 0, 1, 1); }
 }
 function drawActor(e, look, x, y, t, face, s, moving, extra, ek = '') { // same as drawPerson; e remembers the direction, ek names whatever `extra` draws
   if (!onScreen(x, y, 95)) return; if (!POSE.W) warmPeople();
-  const cyc = 6.283 / (look.fast ? 16 : 12), n = Math.floor(moving ? t / cyc * POSE.walk : t * POSE.rate), blink = !moving && n % 23 === 5, fr = moving ? (n % POSE.walk + POSE.walk) % POSE.walk : blink ? POSE.idle : (n % POSE.idle + POSE.idle) % POSE.idle;
+  if (moving === !!e.moving) { const q = strideOf(e, look, s); if (moving) [t, moving] = q; } // a kid stamping on the spot covers no ground and keeps the clock
+  const cyc = 6.28319 / (look.fast ? 16 : 12), N = moving === 'run' ? POSE.run : POSE.walk, n = Math.floor(moving ? t / cyc * N : t * POSE.rate), blink = !moving && n % 23 === 5, fr = moving ? (n % N + N) % N : blink ? POSE.idle : (n % POSE.idle + POSE.idle) % POSE.idle;
   const S = e.spr || (e.spr = { dir: 99, cur: null, late: 0 }), f = face / 6.283 * POSE.dirs, turn = f - S.dir - Math.round((f - S.dir) / POSE.dirs) * POSE.dirs; if (S.dir === 99 || Math.abs(turn) > .8) S.dir = ((Math.round(f) % POSE.dirs) + POSE.dirs) % POSE.dirs; // turns only when it is clear, so nobody flickers between two directions
-  let own = POSE.by.get(look); if (!own) POSE.by.set(look, own = {}); const set = ek + '|' + s, key = set + (moving ? 'w' : 'i') + fr + '.' + S.dir, k = Math.min(POSE.k, POSE.W / (POSE.hw * 2 * s)), w = Math.min(POSE.W, Math.ceil(POSE.hw * 2 * s * k)), h = Math.min(POSE.H, Math.ceil((POSE.up + POSE.down) * s * k));
+  let own = POSE.by.get(look); if (!own) POSE.by.set(look, own = {}); const set = ek + '|' + s, key = set + (moving ? moving === 'run' ? 'r' : 'w' : 'i') + fr + '.' + S.dir, k = Math.min(POSE.k, POSE.W / (POSE.hw * 2 * s)), w = Math.min(POSE.W, Math.ceil(POSE.hw * 2 * s * k)), h = Math.min(POSE.H, Math.ceil((POSE.up + POSE.down) * s * k));
   const good = F => F && F.own === own, was = S.cur && good(S.cur) && S.cur.set === set ? S.cur : null; let F = own[key]; if (F && (F.own !== own || F.key !== key)) F = null; // somebody else has that picture by now
   if (!F && (POSE.left > 0 || !was || ++S.late > 2)) { // a new pose may wait two frames, so that a crowd is never painted all at once
     POSE.left--; S.late = 0; for (const q of POSE.all) if (!F || q.at < F.at) F = q; own[key] = F; F.own = own; F.key = key; F.set = set; F.w = w; F.h = h; POSE.n++; // the one that has been unused the longest
     F.c.setTransform(1, 0, 0, 1, 0, 0); F.c.clearRect(0, 0, POSE.W, POSE.H); F.c.setTransform(k, 0, 0, k, POSE.hw * s * k, POSE.up * s * k); F.c.globalAlpha = 1;
-    drawPerson(F.c, look, 0, 0, moving ? (fr + .5) / POSE.walk * cyc : blink ? 2.24 : 4 + (fr + .5) / POSE.rate, S.dir / POSE.dirs * 6.283, s, moving, extra);
+    drawPerson(F.c, look, 0, 0, moving ? (fr + .5) / N * cyc : blink ? 2.24 : 4 + (fr + .5) / POSE.rate, S.dir / POSE.dirs * 6.283, s, moving, extra);
   }
   F = S.cur = F || was; F.at = ++POSE.tick; ctx.drawImage(F.cv, 0, 0, F.w, F.h, x - POSE.hw * s, y - POSE.up * s, F.w / k, F.h / k);
 }
@@ -5066,7 +5096,7 @@ const FX = {
     // police lights: red and blue flashing from the door they came through, and washing over the edges of the screen in a chase
     if (G.policeIn && !G.tut) {
       const f = s => Math.pow(Math.max(0, Math.sin(t * 6.6 + s)), 2) * (.9 + .1 * Math.sin(t * 9)), rd = f(0), bl = f(Math.PI), d = G.door, dg = DANGER(), near = clamp(1.15 - dist(p.x, p.y, d.x, d.y) / 900, .25, 1);
-      for (const [a, col, s] of [[rd, [255, 26, 40], -1], [bl, [40, 84, 255], 1]]) { glow(c, d.x + s * 16 - d.dx * 20, d.y - d.dy * 20, 330, col, a * .62); glow(c, this.x + this.w * (.5 + s * .56), cy - vh * .1, vw * .5, col, a * (.1 + .32 * dg) * near); }
+      for (const [a, col, s] of [[rd, [255, 26, 40], -1], [bl, [40, 84, 255], 1]]) { glow(c, d.x + s * 16 - d.dx * 20, d.y - d.dy * 20, 330, col, a * (hunted() ? .3 : .62)); glow(c, this.x + this.w * (.5 + s * .56), cy - vh * .1, vw * .5, col, a * (.08 + .12 * dg) * near); }
     }
     const dg = DANGER(); if (dg > 0 && !G.over) { c.globalAlpha = dg * (.05 + .03 * Math.sin(t * 9)); c.fillStyle = '#ff1424'; c.fillRect(this.x, this.y, this.w, this.h); }
     // dark edges, like looking through the eye holes of a mask
@@ -5759,24 +5789,24 @@ const HUD = {
   // SPOTTED has its own sign that nothing can cover or replace. While it is up, every other message becomes its small line.
   spot() {
     const e = $('spot'), on = !!G && G.alertT > 0 && !G.over; if (this.spOn !== on) { this.spOn = on; e.className = on ? 'on' : ''; if (on) $('banner').className = ''; }
-    if (!on) return; const n = Math.ceil(G.alertT), sub = this.bT > 0 && this.msg ? this.msg : G.vanT > 0 ? `lose them · van waits ${Math.ceil(G.vanT)}` : G.backupT >= 0 ? `backup in ${Math.ceil(G.backupT)}` : 'stay out of sight', key = n + sub;
+    if (!on) return; const n = Math.ceil(G.alertT), sub = this.bT > 0 && this.msg ? this.msg : G.vanT > 0 ? `lose them · van waits ${Math.ceil(G.vanT)}` : '', key = n + sub;
     if (this.spK !== key) { this.spK = key; $('spN').textContent = n; $('spS').textContent = sub; } setSty($('spB'), 'transform', `scaleX(${Math.min(1, Math.round(G.alertT * 10) / 50)})`);
   },
   tick(dt) {
-    const H = $('hud'); setSty(H, 'opacity', G.intro ? '0' : '1'); setSty(H, 'pointerEvents', G.intro ? 'none' : '');
+    const H = $('hud'); setCls(H, 'on' + (hunted() ? ' hot' : '')); setSty(H, 'opacity', G.intro ? '0' : '1'); setSty(H, 'pointerEvents', G.intro ? 'none' : '');
     setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud(); prankHud(); lootHud(dt); callHud();
     if (this.abWas > 0 && G.abCd <= 0 && !G.over) this.abReadyNote(); this.abWas = G.abCd;
     const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); setSty($('abCd'), '--p', Math.round(cd * 100) + '%'); setTxt($('abT'), G.abCd > 0 ? Math.ceil(G.abCd) : '');
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
     if (G.p.hidden) { setTxt(hb, 'EXIT'); setCls(hb, 'on'); } else if (nh) { setTxt(hb, 'HIDE'); setCls(hb, 'on'); } else setCls(hb, '');
-    const sb = $('bSwap'); if (G.swap) { setHtm(sb, 'STOP<small>changing</small>'); setCls(sb, 'on busy'); } else if ((!G.tut || G.tut.step >= TUT_SWAP) && swapKid()) { setHtm(sb, 'DISGUISE<small>5 seconds</small>'); setCls(sb, 'on'); } else setCls(sb, '');
+    const sb = $('bSwap'); if (G.swap) { setHtm(sb, 'STOP<small>changing</small>'); setCls(sb, 'on busy'); } else if ((!G.tut || G.tut.step >= TUT_SWAP) && !hunted() && swapKid()) { setHtm(sb, 'DISGUISE<small>5 seconds</small>'); setCls(sb, 'on'); } else setCls(sb, '');
     const b = $('banner'), setB = h => { if (b._h !== h) { b._h = h; b.innerHTML = h; } };
     if (G.alertT > 0 && !G.over) { this.bT = Math.max(0, this.bT - dt); setCls(b, ''); this.wasSp = true; }
     else if (this.wasSp && !G.over) { this.wasSp = false; this.bT = 0; setCls(b, ''); }
     else if (this.bT > 0) { this.bT -= dt; if (this.bT <= 0) setCls(b, ''); }
     else if (G.vanT > 0 && G.hot) { setCls(b, 'on'); setSty(b, 'animation', 'none'); setB(G.tut ? '<b>LOSE THE OFFICER</b><small>van locked</small>' : `<b>LOSE THE POLICE</b><small>van locked · ${Math.ceil(G.vanT)} seconds left</small>`); }
     else if (G.vanT > 0) { setCls(b, 'on yel'); setSty(b, 'animation', 'none'); setB(G.tut ? '<b>THE VAN IS OPEN</b>' : `<b>VAN LEAVES IN ${Math.ceil(G.vanT)}</b>`); }
-    else if (G.backupT >= 0) { setCls(b, 'on'); setSty(b, 'animation', 'none'); setB(`<b>BACKUP INBOUND</b><small>arrives in ${Math.ceil(G.backupT)}</small>`); }
+    else if (G.backupT >= 0 && !hunted()) { setCls(b, 'on'); setSty(b, 'animation', 'none'); setB(`<b>BACKUP INBOUND</b><small>arrives in ${Math.ceil(G.backupT)}</small>`); }
     else setCls(b, '');
     if (this.bT > 0) setSty(b, 'animation', '');
     storyTick();

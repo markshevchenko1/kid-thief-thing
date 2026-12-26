@@ -124,24 +124,24 @@ const HUD = {
   // SPOTTED has its own sign that nothing can cover or replace. While it is up, every other message becomes its small line.
   spot() {
     const e = $('spot'), on = !!G && G.alertT > 0 && !G.over; if (this.spOn !== on) { this.spOn = on; e.className = on ? 'on' : ''; if (on) $('banner').className = ''; }
-    if (!on) return; const n = Math.ceil(G.alertT), sub = this.bT > 0 && this.msg ? this.msg : G.vanT > 0 ? `lose them · van waits ${Math.ceil(G.vanT)}` : G.backupT >= 0 ? `backup in ${Math.ceil(G.backupT)}` : 'stay out of sight', key = n + sub;
+    if (!on) return; const n = Math.ceil(G.alertT), sub = this.bT > 0 && this.msg ? this.msg : G.vanT > 0 ? `lose them · van waits ${Math.ceil(G.vanT)}` : '', key = n + sub;
     if (this.spK !== key) { this.spK = key; $('spN').textContent = n; $('spS').textContent = sub; } setSty($('spB'), 'transform', `scaleX(${Math.min(1, Math.round(G.alertT * 10) / 50)})`);
   },
   tick(dt) {
-    const H = $('hud'); setSty(H, 'opacity', G.intro ? '0' : '1'); setSty(H, 'pointerEvents', G.intro ? 'none' : '');
+    const H = $('hud'); setCls(H, 'on' + (hunted() ? ' hot' : '')); setSty(H, 'opacity', G.intro ? '0' : '1'); setSty(H, 'pointerEvents', G.intro ? 'none' : '');
     setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud(); prankHud(); lootHud(dt); callHud();
     if (this.abWas > 0 && G.abCd <= 0 && !G.over) this.abReadyNote(); this.abWas = G.abCd;
     const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); setSty($('abCd'), '--p', Math.round(cd * 100) + '%'); setTxt($('abT'), G.abCd > 0 ? Math.ceil(G.abCd) : '');
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
     if (G.p.hidden) { setTxt(hb, 'EXIT'); setCls(hb, 'on'); } else if (nh) { setTxt(hb, 'HIDE'); setCls(hb, 'on'); } else setCls(hb, '');
-    const sb = $('bSwap'); if (G.swap) { setHtm(sb, 'STOP<small>changing</small>'); setCls(sb, 'on busy'); } else if ((!G.tut || G.tut.step >= TUT_SWAP) && swapKid()) { setHtm(sb, 'DISGUISE<small>5 seconds</small>'); setCls(sb, 'on'); } else setCls(sb, '');
+    const sb = $('bSwap'); if (G.swap) { setHtm(sb, 'STOP<small>changing</small>'); setCls(sb, 'on busy'); } else if ((!G.tut || G.tut.step >= TUT_SWAP) && !hunted() && swapKid()) { setHtm(sb, 'DISGUISE<small>5 seconds</small>'); setCls(sb, 'on'); } else setCls(sb, '');
     const b = $('banner'), setB = h => { if (b._h !== h) { b._h = h; b.innerHTML = h; } };
     if (G.alertT > 0 && !G.over) { this.bT = Math.max(0, this.bT - dt); setCls(b, ''); this.wasSp = true; }
     else if (this.wasSp && !G.over) { this.wasSp = false; this.bT = 0; setCls(b, ''); }
     else if (this.bT > 0) { this.bT -= dt; if (this.bT <= 0) setCls(b, ''); }
     else if (G.vanT > 0 && G.hot) { setCls(b, 'on'); setSty(b, 'animation', 'none'); setB(G.tut ? '<b>LOSE THE OFFICER</b><small>van locked</small>' : `<b>LOSE THE POLICE</b><small>van locked · ${Math.ceil(G.vanT)} seconds left</small>`); }
     else if (G.vanT > 0) { setCls(b, 'on yel'); setSty(b, 'animation', 'none'); setB(G.tut ? '<b>THE VAN IS OPEN</b>' : `<b>VAN LEAVES IN ${Math.ceil(G.vanT)}</b>`); }
-    else if (G.backupT >= 0) { setCls(b, 'on'); setSty(b, 'animation', 'none'); setB(`<b>BACKUP INBOUND</b><small>arrives in ${Math.ceil(G.backupT)}</small>`); }
+    else if (G.backupT >= 0 && !hunted()) { setCls(b, 'on'); setSty(b, 'animation', 'none'); setB(`<b>BACKUP INBOUND</b><small>arrives in ${Math.ceil(G.backupT)}</small>`); }
     else setCls(b, '');
     if (this.bT > 0) setSty(b, 'animation', '');
     storyTick();

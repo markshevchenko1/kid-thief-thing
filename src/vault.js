@@ -28,7 +28,7 @@ function vaultUpdate(dt) {
     HUD.banner(V.got.length < 3 ? `NOTE ${V.got.length} OF 3|number ${n.i + 1} is ${V.code[n.i]}` : 'CODE COMPLETE|find the wall safe', 2.2, true);
   }
   const near = dist(p.x, p.y, V.safe.x, V.safe.y) < 28;
-  if (near && V.got.length < 3) { if (!V.nag) { V.nag = true; SFX.clunk(); popTxt({ x: p.x, y: p.y - 86, txt: `${3 - V.got.length} NOTE${V.got.length < 2 ? 'S' : ''} MISSING`, col: TAG_AMBER, life: 1.5, big: 1 }); } } else if (!near) V.nag = false;
+  if (near && V.got.length < 3) { if (!V.nag) { V.nag = true; SFX.clunk(); if (!hunted()) popTxt({ x: p.x, y: p.y - 86, txt: `${3 - V.got.length} NOTE${V.got.length < 2 ? 'S' : ''} MISSING`, col: TAG_AMBER, life: 1.5, big: 1 }); } } else if (!near) V.nag = false;
   const was = V.t; V.t = near && V.got.length === 3 && !p.moving ? V.t + dt : Math.max(0, V.t - dt * 3);
   if (V.t > was && Math.floor(V.t * 6) !== Math.floor(was * 6)) SFX.dial(); // dial clicks
   if (V.t >= CRACK_T) { V.gold = true; V.t = 0; SFX.vent(); burst(V.safe.wx, V.safe.wy + 6, '#ffd21f', 26); HUD.banner('SAFE IS OPEN|get out to keep it', 2.6, true); }
@@ -67,7 +67,7 @@ function vaultDraw(t) { // notes on the floor, safe in the wall
 }
 function vaultOver(t) { // above the lighting: twinkles, so notes can be found in the dark, and the code while you crack the safe
   const V = G.vault; if (!V || V.done) return; const c = ctx, p = G.p;
-  for (const n of V.notes) { if (n.got) continue; const k = Math.sin(t * 2.2 + n.i * 2); if (k > .55) { c.save(); c.globalAlpha = (k - .55) * 2; drawStar(c, n.x + 5, n.y - 8, 5, '#fff'); c.restore(); } }
+  if (!hunted()) for (const n of V.notes) { if (n.got) continue; const k = Math.sin(t * 2.2 + n.i * 2); if (k > .55) { c.save(); c.globalAlpha = (k - .55) * 2; drawStar(c, n.x + 5, n.y - 8, 5, '#fff'); c.restore(); } }
   if (V.t > 0) {
     const k = V.t / CRACK_T, x = p.x, y = p.y - 98; c.save(); rr(c, x - 37, y - 16, 74, 30, 5); fs(c, '#0b0b14', '#ffd21f', 2.4); c.font = '20px Anton'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (let i = 0; i < 3; i++) { const ok = k > (i + 1) / 3.2; c.fillStyle = ok ? '#7dff8a' : '#ffffff90'; c.fillText(ok ? V.code[i] : Math.floor(t * 18 + i * 3) % 10, x - 22 + i * 22, y - 2); } c.fillStyle = '#ffd21f'; c.fillRect(x - 34, y + 10, 68 * k, 2.6); c.restore();

@@ -11,12 +11,32 @@ const BODY = {
   adult: { hip: 28.5, sh: 45.6, neck: 47, head: 51.2, hw: 4.25, hd: 4.6, hh: 5.5, sw: 7.9, sd: 4.3, ww: 6, wd: 3.8, pw: 6.2, pd: 4.2, th: 14.4, shin: 13.2, ua: 9.4, fa: 8.8, leg: [3.5, 2.6, 2], arm: [2.7, 2.1, 1.7], hand: 1.75, foot: 4.2 },
   kid: { hip: 18.2, sh: 29.6, neck: 30.6, head: 35.6, hw: 4.7, hd: 4.9, hh: 5.6, sw: 5.5, sd: 3.4, ww: 4.7, wd: 3.3, pw: 4.8, pd: 3.4, th: 9, shin: 8.4, ua: 6.2, fa: 5.8, leg: [2.7, 2.1, 1.7], arm: [2, 1.7, 1.4], hand: 1.2, foot: 3.3 },
 };
-function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
+// ----- how people walk and run -----
+// One stride is a left and a right step. Each line: [moment in the stride, foot ahead of the hip, ankle above the floor, foot pitch (+ heel up)].
+// On the ground the foot goes back in a straight line, so it stays put on the floor while the body passes over it; hip, knee and arms follow from it.
+const GAIT = {
+  walk: { len: 35, keys: [[0, 10.5, .5, -.35], [.1, 7, 0, 0], [.4, -3.5, 0, .02], [.5, -7, .9, .26], [.6, -10.5, 3, .8], [.7, -6, 5.2, .9], [.8, 2, 3.8, .35], [.9, 8.8, 2, -.2]] },
+  run: { len: 65, keys: [[0, 8, .4, -.1], [.08, 2.8, 0, 0], [.2, -5, .4, .16], [.34, -14, 4, .9], [.45, -17, 11, 1.35], [.58, -9, 17, 1.2], [.72, 5, 14.5, .5], [.85, 14.5, 8, 0], [.94, 13, 2.6, -.2]] },
+};
+function footAt(K, u) { // smooth curve through the lines above, round and round
+  u -= Math.floor(u); const n = K.length; let i = n - 1; while (K[i][0] > u) i--; const at = j => { const q = K[(j + n) % n], w = Math.floor(j / n); return [q[0] + w, q[1], q[2], q[3]]; }, a = at(i - 1), b = at(i), d = at(i + 1), e = at(i + 2), h = d[0] - b[0], k = (u - b[0]) / h, k2 = k * k, k3 = k2 * k;
+  return [1, 2, 3].map(v => (2 * k3 - 3 * k2 + 1) * b[v] + (k3 - 2 * k2 + k) * h * (d[v] - a[v]) / (d[0] - a[0]) + (3 * k2 - 2 * k3) * d[v] + (k3 - k2) * h * (e[v] - b[v]) / (e[0] - b[0]));
+}
+function strideOf(e, look, s) { // how far through a stride somebody is, from the ground they covered. Gives the time and the kind of step for drawPerson
+  const g = e.gait || (e.gait = { x: e.x, y: e.y, t: G.t, u: .2, v: 0, run: false }), dt = G.t - g.t;
+  if (dt > 0) {
+    const d = Math.min(dist(e.x, e.y, g.x, g.y), 420 * dt); g.v += (d / dt - g.v) * Math.min(1, dt * 9); g.x = e.x; g.y = e.y; g.t = G.t;
+    if (!e.moving) { g.u = .2; g.run = false; } else { const k = s * (look.kid ? .7 : 1); g.run = !e.hidden && g.v > (e.state === 'chase' ? 40 : g.run ? 84 : 98) * k; const L = (g.run ? GAIT.run.len * clamp(g.v / (140 * k), .75, 1) : GAIT.walk.len) * s * (look.kid ? .63 : 1) * (look.skates ? 1.7 : 1); g.u += Math.max(d, L * .7 * dt) / L; }
+  } else if (dt < 0) g.t = G.t;
+  return [g.u * 6.28319 / (look.fast ? 16 : 12), e.moving && (g.run ? 'run' : true)];
+}
+function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // moving: true walks, 'run' runs
   const B = o.kid ? BODY.kid : BODY.adult, fat = o.body === 'fat' || o.body === 'fatty', thin = o.body === 'skinny', big = fat ? 1.17 : thin ? .88 : 1, bel = fat ? (o.body === 'fatty' ? 1.62 : 1.5) : thin ? .84 : 1; // bel = belly
   const fx = Math.cos(face), fy = Math.sin(face), rx = -fy, ry = fx, a0 = Math.atan2(ry, fy); // a0 = the angle on their body that points at you
   const fl = fx < 0 ? -1 : 1, back = fy < -.6, side = Math.abs(fx) > .45;
   const ph = t * (o.fast ? 16 : 12), st = moving ? Math.sin(ph) : 0, br = moving ? 0 : Math.sin(t * 2.4) * .3, lw = o.kid ? .55 : .6;
-  const P = (r, f, u) => [r * rx + f * fx, -u + (r * ry + f * fy) * TILT, r * ry + f * fy];
+  const run = moving === 'run' || (moving && !!o.fast), U = ph / 6.28319, beat = d => Math.cos((U + (d > 0 ? 0 : .5)) * 6.28319), sway = moving ? (run ? .5 : .95) * Math.cos((U - .3) * 6.28319) : 0; // beat: 1 = the leg on that side is in front. sway: the weight goes over the foot that is down
+  const P = (r, f, u) => { r += sway * Math.min(1.2, Math.max(0, u) / 28); return [r * rx + f * fx, -u + (r * ry + f * fy) * TILT, r * ry + f * fy]; };
   const cl = (a, m = 0) => { // m = the middle of the thing being painted (0 front, PI back). An angle you can't see slides to the edge of what you can
     if (Math.cos(a - a0) > -.001) return a; let q = a0 - m; q -= Math.round(q / 6.28319) * 6.28319;
     return m + (Math.abs(q) <= 1.5708 ? (a - m < 0 ? q - 1.5708 : q + 1.5708) : q > 0 ? q - 1.5708 : q + 1.5708);
@@ -38,22 +58,24 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
   if (!o.noShadow) { ell(c, 0, 0, 9 * big, 3.4); c.fillStyle = 'rgba(0,0,0,.34)'; c.fill(); }
 
   // ----- skeleton -----
-  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], lean = (moving ? (o.fast ? 3 : 1.7) : 0) + sneak * 2.2 - (o.pull ? 3.4 : 0); let low = 0;
+  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], K = (B.th + B.shin) / 27.6, lean = ((moving ? (run ? 5 : 1.5) : 0) + sneak * 2.4) * K - (o.pull ? 3.4 : 0), GT = GAIT[run ? 'run' : 'walk'].keys;
+  const hip = (B.th + B.shin + 1.7) * (moving ? run ? .93 - .05 * Math.cos((U - .15) * 12.566) : .957 + .028 * Math.cos((U - .3) * 12.566) : .985) - sneak * 4.6 * K; // down on the landing leg, up between two steps
   for (const d of [-1, 1]) {
-    const p = ph + (d > 0 ? 0 : Math.PI), a = moving ? Math.sin(p) * (o.kid ? .55 : .6) + sneak * .28 : sneak * (.34 + d * .08), k = moving ? .16 + Math.max(0, Math.cos(p)) * .95 + sneak * .4 : .05 + sneak * .62;
-    const R = d * B.pw * .56 * (fat ? 1.3 : 1), kf = Math.sin(a) * B.th, ku = -Math.cos(a) * B.th, af = kf + Math.sin(a - k) * B.shin, au = ku - Math.cos(a - k) * B.shin;
-    legs.push({ d, R, kf, ku, af, au, toe: moving ? Math.max(0, -Math.sin(p)) * .7 : 0 }); low = Math.min(low, au);
+    const [f0, lift, pitch] = moving ? footAt(GT, U + (d > 0 ? 0 : .5)) : [d * (.5 + sneak * 4), 0, 0], R = d * B.pw * .56 * (fat ? 1.3 : 1), hf = moving ? beat(d) * (run ? 1.5 : 1) * K : 0; // hf: the hips turn with the legs
+    let f = f0 * K * (sneak && moving ? .8 : 1) - hf, u = 1.7 + lift * K - hip, l = Math.hypot(f, u); const max = B.th + B.shin - .06; if (l > max) { f *= max / l; u *= max / l; l = max; }
+    const a = Math.atan2(f, -u) + Math.acos(clamp((B.th * B.th + l * l - B.shin * B.shin) / (2 * B.th * l), -1, 1)); // hip and foot are known, so the knee can only be in one place
+    legs.push({ d, R, hf, kf: hf + Math.sin(a) * B.th, ku: -Math.cos(a) * B.th, af: hf + f, au: u, q: pitch });
   }
-  const hip = -low + 1.7, dy = hip - B.hip, sh = B.sh + dy + br - sneak * .8, HU = B.head + dy + br - sneak * 1.6, LA = u => lean * clamp((u - hip) / (sh - hip), 0, 1.25); // LA: how far forward the body leans at a height
+  const dy = hip - B.hip, sh = B.sh + dy + br - sneak * .8, HU = B.head + dy + br - sneak * 1.6, LA = u => lean * clamp((u - hip) / (sh - hip), 0, 1.25); // LA: how far forward the body leans at a height
   const hat = o.hat, shoe = o.shoe || '#17171c', top = o.jacket || o.shirt || '#444', pants = o.pants || '#23252e';
 
   // ----- legs -----
   const parts = [];
   for (const L of legs) {
-    const h = P(L.R, 0, hip), k = P(L.R, L.kf, hip + L.ku), a = P(L.R, L.af, hip + L.au);
+    const h = P(L.R, L.hf, hip), k = P(L.R, L.kf, hip + L.ku), a = P(L.R, L.af, hip + L.au);
     parts.push([k[2] + a[2] * .5, () => {
       const g = B.leg.map(v => v * (fat ? 1.24 : thin ? .84 : 1)), bare = o.shorts;
-      const heel = P(L.R, L.af - 1.4, hip + L.au - .5 + L.toe), tip = P(L.R + L.d * .5, L.af + B.foot, hip + L.au - 1 - L.toe * 1.6);
+      const cq = Math.cos(L.q), sq = Math.sin(L.q), heel = P(L.R, L.af - 1.4 * cq - .5 * sq, hip + L.au + 1.4 * sq - .5 * cq), tip = P(L.R + L.d * .5, L.af + B.foot * cq - sq, hip + L.au - B.foot * sq - cq);
       if (o.skates) { const m = P(L.R, L.af + 1.4, hip + L.au - 2.4); for (const q of [-1.8, 1.8]) { circ(c, m[0] + q * fx * .9, m[1] + .6, 1.1); fs(c, '#b7bcc8', INK, .6); } }
       limb(heel, 1.8, tip, 1.35, shoe); limbs([k, g[1], a, bare ? g[2] * .92 : g[2], bare ? o.skin : pants], [h, g[0], k, g[1], pants]);
       if (!bare && !o.kid) { c.strokeStyle = shd(pants, -.4); c.lineWidth = .5; c.beginPath(); c.moveTo(k[0] - 1.6, k[1] + .4); c.quadraticCurveTo(k[0], k[1] + 1.3, k[0] + 1.4, k[1] + .3); c.stroke(); } // crease at the knee
@@ -64,20 +86,20 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) {
 
   // ----- arms: worked out now, painted before or after the body depending on which side they are on -----
   const hands = {}, armOf = d => {
-    const p = ph + (d > 0 ? 0 : Math.PI), S = P(d * (B.sw * big - 1.7), LA(sh), sh - 2.7); let el, ha, spread = fat ? 3.4 : 1.3;
+    const w = moving ? beat(d) : 0, tw = -w * (run ? 1.7 : .9) * K, S = P(d * (B.sw * big - 1.7), LA(sh) + tw, sh - 2.7); /* the shoulders turn against the hips */ let el, ha, spread = fat ? 3.4 : 1.3;
     if (o.cheer) { const w = Math.sin(t * 9 + d) * (o.gasp ? .5 : 1.6); el = P(d * (B.sw * big + 3.6), 1.4, sh + B.ua * .42); ha = P(d * (B.sw * big + 2.4) + w, 1.8, sh + B.ua * .42 + B.fa); }
     else if (o.call && d === 1) { el = P(B.sw * big + 2.6, 2.6, sh - B.ua * .8); ha = P(B.hw + 1.2, 1.4, HU - .8); }
     else if (o.cuffed) { el = P(d * (B.sw * big + 1), -3.2, sh - B.ua * .9); ha = P(d * 1.7, -B.wd * big - 2, sh - B.ua * .9 - B.fa * .55); }
     else {
-      let a = moving ? -Math.sin(p) * (o.fast ? .85 : .6) : .05, e = moving ? (o.fast ? 1.25 : .7) : .22;
-      if (o.torch && d === 1) { a = .42 + (moving ? -Math.sin(p) * .08 : Math.sin(t * 1.3) * .03); e = 1.02; }
+      let a = moving ? run ? -.14 - w * .8 : .03 - w * .37 : .05, e = moving ? run ? 1.38 - w * .16 : .34 - w * .2 : .22, inn = moving ? Math.max(0, -w) * (run ? 2.4 : .8) * K : 0; // runners bend their elbows and bring the front hand towards the middle
+      if (o.torch && d === 1) { a = .42 + (moving ? -w * (run ? .2 : .07) : Math.sin(t * 1.3) * .03); e = 1.02; inn = 0; }
       else if (o.pull) { a = o.kid ? 1.4 : .78; e = .3; spread = -.6; }
       else if (o.point && d === 1) { a = 1.42; e = .06; }
       else if (o.call) { a = .5 + Math.sin(t * 4) * .3; e = 1.1 + Math.sin(t * 4 + 1) * .4; } // the free hand talks along
       else if (o.holding && d === holdD) { a = .2; e = 1.15; }
       else if (o.sack && d === -1 && o.carry) { a = -.12; e = .1; }
       if (sneak && !(o.torch && d === 1)) { a += .3; e += .75; }
-      const ef = LA(sh) + Math.sin(a) * B.ua, eu = sh - 2.7 - Math.cos(a) * B.ua; el = P(d * (B.sw * big + spread - 1), ef, eu); ha = P(d * (B.sw * big + spread * .5 - 1.4), ef + Math.sin(a + e) * B.fa, eu - Math.cos(a + e) * B.fa);
+      const ef = LA(sh) + tw + Math.sin(a) * B.ua, eu = sh - 2.7 - Math.cos(a) * B.ua; el = P(d * (B.sw * big + spread - 1), ef, eu); ha = P(d * (B.sw * big + spread * .5 - 1.4 - inn), ef + Math.sin(a + e) * B.fa, eu - Math.cos(a + e) * B.fa);
     }
     return { d, S, el, ha, z: (el[2] + ha[2]) / 2 };
   };

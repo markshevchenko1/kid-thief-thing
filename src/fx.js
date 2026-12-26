@@ -73,7 +73,7 @@ const FX = {
     // police lights: red and blue flashing from the door they came through, and washing over the edges of the screen in a chase
     if (G.policeIn && !G.tut) {
       const f = s => Math.pow(Math.max(0, Math.sin(t * 6.6 + s)), 2) * (.9 + .1 * Math.sin(t * 9)), rd = f(0), bl = f(Math.PI), d = G.door, dg = DANGER(), near = clamp(1.15 - dist(p.x, p.y, d.x, d.y) / 900, .25, 1);
-      for (const [a, col, s] of [[rd, [255, 26, 40], -1], [bl, [40, 84, 255], 1]]) { glow(c, d.x + s * 16 - d.dx * 20, d.y - d.dy * 20, 330, col, a * .62); glow(c, this.x + this.w * (.5 + s * .56), cy - vh * .1, vw * .5, col, a * (.1 + .32 * dg) * near); }
+      for (const [a, col, s] of [[rd, [255, 26, 40], -1], [bl, [40, 84, 255], 1]]) { glow(c, d.x + s * 16 - d.dx * 20, d.y - d.dy * 20, 330, col, a * (hunted() ? .3 : .62)); glow(c, this.x + this.w * (.5 + s * .56), cy - vh * .1, vw * .5, col, a * (.08 + .12 * dg) * near); }
     }
     const dg = DANGER(); if (dg > 0 && !G.over) { c.globalAlpha = dg * (.05 + .03 * Math.sin(t * 9)); c.fillStyle = '#ff1424'; c.fillRect(this.x, this.y, this.w, this.h); }
     // dark edges, like looking through the eye holes of a mask

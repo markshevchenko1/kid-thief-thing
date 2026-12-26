@@ -540,7 +540,7 @@ function update(dt) {
     const ox = p.x, oy = p.y; moveEnt(p, mx * dt, my * dt, 9, solidP);
     if (Math.abs(p.x - ox) < Math.abs(mx * dt) * .3) p.svx *= .5; if (Math.abs(p.y - oy) < Math.abs(my * dt) * .3) p.svy *= .5;
     p.face = lerpA(p.face, Math.atan2(my, mx), dt * 12); p.moving = true;
-    if (!p.hidden && Math.random() < dt * (p.dashT > 0 || p.turboT > 0 ? 30 : 6)) G.parts.push({ x: p.x + rnd(-4, 4), y: p.y, vx: rnd(-10, 10), vy: rnd(-20, -5), life: .4, max: .4, col: '#ffffff88', s: rnd(2, 4), k: 'dot' });
+    if (!p.hidden && Math.random() < dt * (p.dashT > 0 || p.turboT > 0 ? 30 : 6)) G.parts.push({ x: p.x + rnd(-4, 4), y: p.y, vx: rnd(-10, 10), vy: rnd(-20, -5), life: .4, max: .4, col: '#a9b0bc55', s: rnd(1, 2.4), k: 'dot' });
   } else p.moving = false;
   // pool: hop in, swim, hop out dripping wet
   { const inW = waterAt(p.x, p.y);
@@ -583,7 +583,7 @@ function update(dt) {
     if (k.tattle) { // run to the nearest adult and point you out
       const T = k.tattle; T.t += dt; const cs = G.cops.filter(c => c.stun <= 0 && !(c.enterDelay > 0)); let c = null, cd = 1e9; for (const o of cs) { const d = dist(o.x, o.y, k.x, k.y); if (d < cd) { cd = d; c = o; } }
       if (!c || T.t > 14) { k.tattle = null; }
-      else if (cd < 36) { G.stat.tattled++; goChase(c, p.x, p.y); shout(c, '!', 1.4); k.tattle = null; k.say = { txt: pick(['The one in the mask. There.', 'I saw who did it.', 'Over there. That one.']), t: 2.4 }; popTxt({ x: c.x, y: c.y - 88, txt: 'REPORTED', col: TAG_RED, life: 1.3, big: 1 }); SFX.alert(); radio(c, p.x, p.y); k.wT = 0; }
+      else if (cd < 36) { G.stat.tattled++; goChase(c, p.x, p.y); shout(c, '!', 1.4); k.tattle = null; k.say = { txt: pick(['The one in the mask. There.', 'I saw who did it.', 'Over there. That one.']), t: 2.4 }; if (!hunted()) popTxt({ x: c.x, y: c.y - 88, txt: 'REPORTED', col: TAG_RED, life: 1.3, big: 1 }); SFX.alert(); radio(c, p.x, p.y); k.wT = 0; }
       else { G.waterOK = false; const path = (T.rp = (T.rp || 0) - dt) <= 0 ? (T.path = astar(k.x, k.y, c.x, c.y) || [], T.rp = .5, T.path) : T.path || []; let tx = c.x, ty = c.y; if (path.length) { [tx, ty] = path[0]; if (dist(tx, ty, k.x, k.y) < 8) path.shift(); } const d = dist(tx, ty, k.x, k.y) || 1; moveEnt(k, (tx - k.x) / d * 105 * dt, (ty - k.y) / d * 105 * dt, 7); k.face = Math.atan2(ty - k.y, tx - k.x); k.moving = true; }
       continue;
     }
@@ -774,7 +774,7 @@ function updateCopBrain(c, dt) {
 function burst(x, y, col, n) { for (let i = 0; i < n; i++) G.parts.push({ x, y, vx: rnd(-80, 80), vy: rnd(-80, 80), life: rnd(.3, .7), max: .7, col, s: rnd(2, 4), k: 'dot' }); }
 // Floating words: only one at a time. Small talk (tracks, checking...) stays quiet while anything else is going on.
 const TAG_RED = '#e0383f', TAG_AMBER = '#e0a13a', TAG_OK = '#6fae7c'; // the only accents words in the level use
-function popTxt(o) { if (!o.big && (G.alertT > 0 || G.hot || G.floats.length)) return; o.l0 = o.life; G.floats = [o]; }
+function popTxt(o) { if (!o.big && (G.alertT > 0 || G.hot || hunted() || G.floats.length)) return; o.l0 = o.life; G.floats = [o]; }
 function updateFx(dt) {
   for (const q of G.parts) { q.life -= dt; if (q.k === 'candy') continue; q.x += q.vx * dt; q.y += q.vy * dt; if (q.g) q.vy += q.g * dt; if (q.k === 'smoke') { q.vx *= .95; q.vy *= .95; } }
   G.parts = G.parts.filter(q => q.life > 0);
@@ -863,7 +863,7 @@ function render() {
   if (onScreen(G.door.x, G.door.y, 300)) for (const car of G.cars) { const d = G.door, k = Math.max(0, 1 - car.t / 1.2); drawCopCarTop(ctx, d.x + d.dx * (56 + 200 * k * k) , d.y + d.dy * (50 + 200 * k * k), d.dx ? 0 : Math.PI / 2, t); }
   // wet footprints
   for (const f of G.prints) { const age = G.t - f.t; if (age > 16) continue; ctx.save(); ctx.globalAlpha = Math.min(.55, (1 - age / 16) * .7) * (.4 + .6 * f.w); ctx.translate(f.x, f.y); ctx.rotate(f.a + Math.PI / 2); ctx.fillStyle = '#3f7fbf'; ell(ctx, 0, 0, 2.6, 4.2); ctx.fill(); ell(ctx, 0, -5.5, 2, 1.8); ctx.fill(); ctx.restore(); }
-  prankDraw(t); drawScent();
+  prankDraw(t); if (!hunted()) drawScent();
   // vision cones
   drawCams(t); drawDrops();
   for (const c of G.cops) if (c.enterDelay <= 0 || c.enterDelay === undefined) drawCone(c);
@@ -874,27 +874,27 @@ function render() {
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) ents.push({ y: c.y, f: () => swimDraw(c, () => drawCopEnt(c)) });
   for (const f of G.folk) if (onScreen(f.x, f.y, 60)) ents.push({ y: f.y, f: () => drawFolk(f) });
   if (G.dog && !(G.dog.wait > 0)) ents.push({ y: G.dog.y, f: () => drawDogEnt(G.dog) });
-  for (const d of G.decoys) ents.push({ y: d.y, f: () => { ctx.save(); ctx.globalAlpha = .85; drawPerson(ctx, d.look, d.x, d.y, t, d.face, 1.12, true); ctx.restore(); } });
-  if (p.hidden && G.over !== 'win') ents.push({ y: p.hidden.h.y + 20, f: () => { const h = p.hidden.h; ctx.save(); ctx.globalAlpha = .5; drawPerson(ctx, G.ch.look, p.x, p.y, t, p.face, 1.12, p.moving); ctx.restore(); ctx.save(); const w = p.moving || p.hidden.rustled ? Math.sin(t * 40) * 1.5 : 0; ctx.translate(w, 0); ctx.globalAlpha = .8; if (h.kind === 'bush') drawPlant(ctx, { kind: 'bush', x: h.tx * TILE, y: h.ty * TILE, s: hsh(h.tx, h.ty) }, t, Math.min(3, G.pr.scale), p.moving || p.hidden.rustled ? 1 : .15); else drawHide(ctx, h.kind, h.tx * TILE, h.ty * TILE, h.tx, h.ty); ctx.restore(); } });
+  for (const d of G.decoys) ents.push({ y: d.y, f: () => { ctx.save(); ctx.globalAlpha = .85; d.moving = true; const [gt, gm] = strideOf(d, d.look, 1.12); drawPerson(ctx, d.look, d.x, d.y, gt, d.face, 1.12, gm); ctx.restore(); } });
+  if (p.hidden && G.over !== 'win') ents.push({ y: p.hidden.h.y + 20, f: () => { const h = p.hidden.h; ctx.save(); ctx.globalAlpha = .5; const [gt, gm] = strideOf(p, G.ch.look, 1.12); drawPerson(ctx, posed(G.ch.look, 'sneak'), p.x, p.y, p.moving ? gt : t, p.face, 1.12, gm); ctx.restore(); ctx.save(); const w = p.moving || p.hidden.rustled ? Math.sin(t * 40) * 1.5 : 0; ctx.translate(w, 0); ctx.globalAlpha = .8; if (h.kind === 'bush') drawPlant(ctx, { kind: 'bush', x: h.tx * TILE, y: h.ty * TILE, s: hsh(h.tx, h.ty) }, t, Math.min(3, G.pr.scale), p.moving || p.hidden.rustled ? 1 : .15); else drawHide(ctx, h.kind, h.tx * TILE, h.ty * TILE, h.tx, h.ty); ctx.restore(); } });
   if (p.crawl && p.crawl.phase === 'in' && G.over !== 'win') ents.push({ y: p.y, f: () => drawClimb(p, t) });
   const EI = G.intro && G.intro.mode === 'enter' ? G.intro : null;
   if (EI && EI.kind !== 'van') ents.push({ y: EI.at[1], f: () => drawEmerge(EI, t) });
   if (G.swap) { ents.push({ y: p.y, f: () => drawTugThief(p, t) }, { y: Math.max(p.y, G.swap.k.y) + .5, f: () => drawTugCloth(p, t) }); }
-  else if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look, big = G.ms && G.ms.carry && !up; swimDraw(p, () => { if (big) modeLoad(true); drawPerson(ctx, up ? posed(lk, 'cheer') : big ? posed(lk, 'holding') : lk, p.x, p.y - hop(p), up ? 0 : t, up ? Math.PI / 2 : p.face, p.disg ? 1.08 : 1.12, p.moving && !up); if (big) modeLoad(false); }); ctx.restore(); } });
+  else if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look, big = G.ms && G.ms.carry && !up, sz = p.disg ? 1.08 : 1.12, [gt, gm] = strideOf(p, lk, sz); swimDraw(p, () => { if (big) modeLoad(true); drawPerson(ctx, up ? posed(lk, 'cheer') : big ? posed(lk, 'holding') : lk, p.x, p.y - hop(p), up ? 0 : p.moving ? gt : t, up ? Math.PI / 2 : p.face, sz, !up && gm); if (big) modeLoad(false); }); ctx.restore(); } });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   FX.frame(); // night falls over the world, under speech bubbles / UI text
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) copSign(c); dogSign();
-  drawFloaters(t); vaultOver(t); lootOver(t);
+  if (!hunted()) drawFloaters(t); vaultOver(t); lootOver(t);
   if (G.mode) modeDark();
-  { const placed = []; for (const c of (G.alertT > 0 ? [] : G.cops).filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; const w = tagW(ctx, c.say.txt, 12); for (let k = 0; k < 6; k++) { const y = c.y - 104 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 104 - dy, w }); drawSay(c, dy); } }
+  { const placed = []; for (const c of (G.alertT > 0 || hunted() ? [] : G.cops).filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; const w = tagW(ctx, c.say.txt, 12); for (let k = 0; k < 6; k++) { const y = c.y - 104 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 104 - dy, w }); drawSay(c, dy); } }
   // hidden meter
   if (p.hidden) drawRustle(p.hidden);
   drawShadeEye(); drawClimbTag(p);
   if (G.swap && !G.floats.length) { const k = Math.min(1, G.swap.t / 5); ctx.save(); ctx.fillStyle = '#000c'; circ(ctx, p.x, p.y - 84, 15); ctx.fill(); ctx.strokeStyle = TAG_AMBER; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 84, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); drawTag(ctx, p.x, p.y - 112, G.swap.t < TUG_T ? 'TAKING IT' : 'CHANGING', TAG_AMBER, 12); }
   witOver(t);
   for (const c of G.cops) if (c.gum) drawGumTag(c);
-  const talk = G.kids.filter(k => k.say || k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); const quiet = (G.folk || []).some(f => f.say && onScreen(f.x, f.y, 60)); for (const k of talk.slice(quiet ? 0 : 1)) if (k.tattle) drawMark(ctx, k.x, k.y - 60, '!', TAG_AMBER);
-  for (const k of talk.slice(0, quiet ? 0 : 1)) drawTag(ctx, k.x + (G.swap && G.swap.k === k ? (G.swap.ux || 0) * 30 : 0), k.y - 64, k.say ? k.say.txt : 'Hey, officer.', k.tattle ? TAG_RED : '#8b93a3', 12, 7);
+  const talk = G.kids.filter(k => k.say || k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); const quiet = (G.folk || []).some(f => f.say && onScreen(f.x, f.y, 60)); for (const k of hunted() ? talk.filter(k => k.tattle).slice(0, 1) : talk.slice(quiet ? 0 : 1)) if (k.tattle) drawMark(ctx, k.x, k.y - 60, '!', TAG_AMBER);
+  for (const k of talk.slice(0, quiet || hunted() ? 0 : 1)) drawTag(ctx, k.x + (G.swap && G.swap.k === k ? (G.swap.ux || 0) * 30 : 0), k.y - 64, k.say ? k.say.txt : 'Hey, officer.', k.tattle ? TAG_RED : '#8b93a3', 12, 7);
   // particles
   for (const q of G.parts) {
     const a = clamp(q.life / q.max, 0, 1);
@@ -931,8 +931,8 @@ function drawCaught(cx, cy) { // the shot closes on you while police light turns
 }
 function drawCone(c) { // the edge of a torch beam. The light itself is cut out of the dark in fx.js
   if (c.stun > 0 || c.blind > 0 || !onScreen(c.x, c.y, G.cop.viewR)) return;
-  const b = torchBeam(c, 26), col = CONE_COL[c.decoy ? 'chase' : c.state] || CONE_COL.patrol, al = c.state === 'chase' ? .3 : (G.policeIn || G.exposed) ? .2 : .13;
-  ctx.save(); tracePts(ctx, b.pts); ctx.fillStyle = `rgba(${col},${al})`; ctx.fill(); ctx.strokeStyle = `rgba(${col},.6)`; ctx.lineWidth = 1.1; ctx.stroke(); if (c.sus > 0 && c.state !== 'chase') { ctx.fillStyle = `rgba(255,80,40,${c.sus * .35})`; ctx.fill(); } ctx.restore();
+  const b = torchBeam(c, 26), col = CONE_COL[c.decoy ? 'chase' : c.state] || CONE_COL.patrol, al = c.state === 'chase' ? .07 : (G.policeIn || G.exposed) ? .2 : .13;
+  ctx.save(); tracePts(ctx, b.pts); ctx.fillStyle = `rgba(${col},${al})`; ctx.fill(); if (c.state !== 'chase') { ctx.strokeStyle = `rgba(${col},${hunted() ? .3 : .6})`; ctx.lineWidth = 1.1; ctx.stroke(); } if (c.sus > 0 && c.state !== 'chase') { ctx.fillStyle = `rgba(255,80,40,${c.sus * .35})`; ctx.fill(); } ctx.restore();
 }
 function drawCopEnt(c) {
   const t = G.t;
@@ -952,7 +952,7 @@ function copSign(c) { // the sign over an officer's head. Painted on top of the 
   if (c.stun > 0) { // out of it for a moment, with the time that is left
     if (!(c.stunM >= c.stun)) c.stunM = c.stun; const w = 26, k = c.stun / c.stunM; if (c.stunK !== 'eat') drawTag(ctx, c.x, hy - 1, c.stunK === 'gum' ? 'STUCK' : 'SLIPPED', '#7fa9c9', 11); ctx.fillStyle = 'rgba(8,9,14,.9)'; ctx.fillRect(c.x - w / 2, hy + 9, w, 3); ctx.fillStyle = '#7fa9c9'; ctx.fillRect(c.x - w / 2, hy + 9, w * k, 3);
   } else {
-    c.stunM = 0; if (c.mark > 0 || c.state === 'chase' || c.state === 'sus' || c.state === 'bsearch') { const k = c.state === 'chase' ? '!' : c.state === 'bsearch' ? '?' : c.mark > 0 ? c.markK : '?'; drawMark(ctx, c.x, hy - 1, k, k === '!' ? TAG_RED : TAG_AMBER, c.state === 'sus' ? c.sus : c.state === 'bsearch' ? Math.max(0, c.bT) : 0); }
+    c.stunM = 0; if (c.mark > 0 || (c.state === 'chase' && !hunted()) || c.state === 'sus' || c.state === 'bsearch') { const k = c.state === 'chase' ? '!' : c.state === 'bsearch' ? '?' : c.mark > 0 ? c.markK : '?'; drawMark(ctx, c.x, hy - 1, k, k === '!' ? TAG_RED : TAG_AMBER, c.state === 'sus' ? c.sus : c.state === 'bsearch' ? Math.max(0, c.bT) : 0); }
   }
 }
 // Every word in the level sits on the same thin dark slab: hard edges, one small strip of colour, Oswald. y is the middle of the slab.
@@ -1012,22 +1012,24 @@ function drawCryFX(c, k, look, x, y, ct, fx, s) {
   else if (fx === 'rainbow') { tears(1.1, 5, 1.6); for (let i = 0; i < 4; i++) { const q = (tt * .9 + i / 4) % 1, a = Math.sin(q * Math.PI), X = x + (i % 2 ? 1 : -1) * (3 + q * 7) * s, Y = y + (-34 + q * 28) * s; c.strokeStyle = `rgba(240,248,255,${a})`; c.lineWidth = .5 * s; c.beginPath(); c.moveTo(X - 3 * a * s, Y); c.lineTo(X + 3 * a * s, Y); c.moveTo(X, Y - 3 * a * s); c.lineTo(X, Y + 3 * a * s); c.stroke(); } }
   else tears(fx === 'flood' ? 1.2 : 1, fx === 'flood' ? 6 : 4);
 }
+// While the police are on you the screen keeps only what helps you get away: you, them, cover, the way out, your buttons.
+const hunted = () => !!G && G.heat > 0 && !G.tut && !G.over;
 function drawMini() {
   if (!HUD.paused && (miniNo = (miniNo + 1) % 4) !== 0) return; // 15 times a second is plenty for dots
   const m = document.getElementById('mini'), c = m.getContext('2d'), W = m.width, H = m.height, sx = W / (MW * TILE), sy = H / (MH * TILE);
   const D = Math.min(devicePixelRatio || 1, 2), u = m.classList.contains('big') ? D * 1.7 : W / 260; // dot size: scales with the map, but stays readable when big
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); const pr = G.mini; c.drawImage(pr.cv, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale, MW * TILE * pr.scale, MH * TILE * pr.scale, 0, 0, W, H);
-  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 0, W, H); const all = !hunted() || m.classList.contains('big');
   for (const v of G.vents) for (const e of [v.a, v.b]) { c.fillStyle = v.sealed ? '#ff5050' : v.sealer ? '#ff9800' : '#9fd0ff'; c.fillRect(e[0] * sx - 3 * u, e[1] * sy - 3 * u, 6 * u, 6 * u); }
   if (G.exit2) { c.fillStyle = G.vanT >= 0 ? '#7dff8a' : '#5a6'; c.fillRect(G.exit2.x * sx - 6 * u, G.exit2.y * sy - 6 * u, 12 * u, 12 * u); }
-  for (const k of G.kids) { if (k.stolen) continue; c.fillStyle = k.tattle ? '#ff7a2a' : '#e8b85a'; circ(c, k.x * sx, k.y * sy, 4.4 * u); c.fill(); c.strokeStyle = '#07090f'; c.lineWidth = 1.5 * u; c.stroke(); }
+  for (const k of G.kids) { if (k.stolen || !(all || k.tattle)) continue; c.fillStyle = k.tattle ? '#ff7a2a' : '#e8b85a'; circ(c, k.x * sx, k.y * sy, 4.4 * u); c.fill(); c.strokeStyle = '#07090f'; c.lineWidth = 1.5 * u; c.stroke(); }
   for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
   for (const f of G.folk || []) if (f.wit && f.wit.act) { c.fillStyle = Math.sin(G.t * 9) > 0 ? '#ff7a2a' : '#7a3410'; circ(c, f.x * sx, f.y * sy, 4.4 * u); c.fill(); } // a witness on the phone or on the way to the police
   if (G.dog && !(G.dog.wait > 0)) { c.fillStyle = '#c98a4b'; circ(c, G.dog.x * sx, G.dog.y * sy, 3.6 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.4 * u; c.stroke(); }
-  if (G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
-  if (G.prank && G.prank.st === 'ready') { c.fillStyle = '#000'; c.fillRect(G.prank.wx * sx - 5 * u, G.prank.wy * sy - 5 * u, 10 * u, 10 * u); c.fillStyle = '#ffa02e'; c.fillRect(G.prank.wx * sx - 3.6 * u, G.prank.wy * sy - 3.6 * u, 7.2 * u, 7.2 * u); }
-  lootMini(c, sx, sy, u);
-  for (const m of G.cams || []) { c.fillStyle = '#000'; c.fillRect(m.x * sx - 5 * u, m.y * sy - 9 * u, 10 * u, 8 * u); c.fillStyle = m.cd > 0 ? '#ff4b4b' : '#50e6ff'; c.fillRect(m.x * sx - 3.6 * u, m.y * sy - 7.6 * u, 7.2 * u, 5.2 * u); }
+  if (all && G.vault && !G.vault.done && !G.vault.gold) { const S = G.vault.safe; c.fillStyle = '#000'; c.fillRect(S.wx * sx - 6 * u, S.wy * sy - 6 * u, 12 * u, 12 * u); c.fillStyle = '#ffd21f'; c.fillRect(S.wx * sx - 4.2 * u, S.wy * sy - 4.2 * u, 8.4 * u, 8.4 * u); }
+  if (all && G.prank && G.prank.st === 'ready') { c.fillStyle = '#000'; c.fillRect(G.prank.wx * sx - 5 * u, G.prank.wy * sy - 5 * u, 10 * u, 10 * u); c.fillStyle = '#ffa02e'; c.fillRect(G.prank.wx * sx - 3.6 * u, G.prank.wy * sy - 3.6 * u, 7.2 * u, 7.2 * u); }
+  if (all) lootMini(c, sx, sy, u);
+  for (const m of all && G.cams || []) { c.fillStyle = '#000'; c.fillRect(m.x * sx - 5 * u, m.y * sy - 9 * u, 10 * u, 8 * u); c.fillStyle = m.cd > 0 ? '#ff4b4b' : '#50e6ff'; c.fillRect(m.x * sx - 3.6 * u, m.y * sy - 7.6 * u, 7.2 * u, 5.2 * u); }
   if (G.vanT >= 0) { c.fillStyle = '#b388ff'; c.fillRect(G.van.x * sx - 7 * u, G.van.y * sy - 7 * u, 14 * u, 14 * u); }
   c.fillStyle = '#fff'; circ(c, G.p.x * sx, G.p.y * sy, 5.5 * u); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2 * u; c.stroke();
 }
