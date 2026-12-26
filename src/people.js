@@ -18,25 +18,26 @@ const BODY = {
 const GAIT = {
   walk: { len: 35, keys: [[0, 10.5, .5, -.35], [.1, 7, 0, 0], [.4, -3.5, 0, .02], [.5, -7, .9, .26], [.6, -10.5, 3, .8], [.7, -6, 5.2, .9], [.8, 2, 3.8, .35], [.9, 8.8, 2, -.2]] },
   run: { len: 65, keys: [[0, 8, .4, -.1], [.08, 2.8, 0, 0], [.2, -5, .4, .16], [.34, -14, 4, .9], [.45, -17, 11, 1.35], [.58, -9, 17, 1.2], [.72, 5, 14.5, .5], [.85, 14.5, 8, 0], [.94, 13, 2.6, -.2]] },
+  sprint: { len: 84, keys: [[0, 9, .5, -.12], [.07, 3.1, 0, 0], [.16, -4.4, .3, .14], [.27, -14.5, 3.2, .85], [.4, -19, 11.5, 1.4], [.53, -12, 18, 1.35], [.66, 3, 16.5, .65], [.8, 15, 10, .05], [.92, 14.5, 3.2, -.22]] }, // the thief: long, low steps with both feet off the floor in between
 };
 function footAt(K, u) { // smooth curve through the lines above, round and round
   u -= Math.floor(u); const n = K.length; let i = n - 1; while (K[i][0] > u) i--; const at = j => { const q = K[(j + n) % n], w = Math.floor(j / n); return [q[0] + w, q[1], q[2], q[3]]; }, a = at(i - 1), b = at(i), d = at(i + 1), e = at(i + 2), h = d[0] - b[0], k = (u - b[0]) / h, k2 = k * k, k3 = k2 * k;
   return [1, 2, 3].map(v => (2 * k3 - 3 * k2 + 1) * b[v] + (k3 - 2 * k2 + k) * h * (d[v] - a[v]) / (d[0] - a[0]) + (3 * k2 - 2 * k3) * d[v] + (k3 - k2) * h * (e[v] - b[v]) / (e[0] - b[0]));
 }
 function strideOf(e, look, s) { // how far through a stride somebody is, from the ground they covered. Gives the time and the kind of step for drawPerson
-  const g = e.gait || (e.gait = { x: e.x, y: e.y, t: G.t, u: .2, v: 0, run: false }), dt = G.t - g.t;
+  const g = e.gait || (e.gait = { x: e.x, y: e.y, t: G.t, u: .2, v: 0, run: false }), dt = G.t - g.t, sp = e === G.p || !!look.sack; // sp: the thief sprints, and never faster than about three strides a second, also in a dash
   if (dt > 0) {
     const d = Math.min(dist(e.x, e.y, g.x, g.y), 420 * dt); g.v += (d / dt - g.v) * Math.min(1, dt * 9); g.x = e.x; g.y = e.y; g.t = G.t;
-    if (!e.moving) { g.u = .2; g.run = false; } else { const k = s * (look.kid ? .7 : 1); g.run = !e.hidden && g.v > (e.state === 'chase' ? 40 : g.run ? 84 : 98) * k; const L = (g.run ? GAIT.run.len * clamp(g.v / (140 * k), .75, 1) : GAIT.walk.len) * s * (look.kid ? .63 : 1) * (look.skates ? 1.7 : 1); g.u += Math.max(d, L * .7 * dt) / L; }
+    if (!e.moving) { g.u = .2; g.run = false; } else { const k = s * (look.kid ? .7 : 1); g.run = !e.hidden && g.v > (e.state === 'chase' ? 40 : g.run ? 84 : 98) * k; const L = (g.run ? sp ? Math.max(GAIT.sprint.len * clamp(g.v / (160 * k), .75, 1.1), g.v / (3.1 * k)) : GAIT.run.len * clamp(g.v / (140 * k), .75, 1) : GAIT.walk.len) * s * (look.kid ? .63 : 1) * (look.skates ? 1.7 : 1); g.u += Math.max(d, L * .7 * dt) / L; }
   } else if (dt < 0) g.t = G.t;
-  return [g.u * 6.28319 / (look.fast ? 16 : 12), e.moving && (g.run ? 'run' : true)];
+  return [g.u * 6.28319 / (look.fast ? 16 : 12), e.moving && (g.run ? sp ? 'sprint' : 'run' : true)];
 }
-function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // moving: true walks, 'run' runs
+function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // moving: true walks, 'run' runs, 'sprint' is the thief's run (also for anyone with the duffel)
   const B = o.kid ? BODY.kid : BODY.adult, fat = o.body === 'fat' || o.body === 'fatty', thin = o.body === 'skinny', big = fat ? 1.17 : thin ? .88 : 1, bel = fat ? (o.body === 'fatty' ? 1.62 : 1.5) : thin ? .84 : 1; // bel = belly
   const fx = Math.cos(face), fy = Math.sin(face), rx = -fy, ry = fx, a0 = Math.atan2(ry, fy); // a0 = the angle on their body that points at you
   const fl = fx < 0 ? -1 : 1, back = fy < -.6, side = Math.abs(fx) > .45;
   const ph = t * (o.fast ? 16 : 12), st = moving ? Math.sin(ph) : 0, br = moving ? 0 : Math.sin(t * 2.4) * .3, lw = o.kid ? .55 : .6;
-  const run = moving === 'run' || (moving && !!o.fast), U = ph / 6.28319, beat = d => Math.cos((U + (d > 0 ? 0 : .5)) * 6.28319), sway = moving ? (run ? .5 : .95) * Math.cos((U - .3) * 6.28319) : 0; // beat: 1 = the leg on that side is in front. sway: the weight goes over the foot that is down
+  const run = moving === 'run' || moving === 'sprint' || (moving && !!o.fast), spr = run && (moving === 'sprint' || !!o.sack), U = ph / 6.28319, beat = d => Math.cos((U + (d > 0 ? 0 : .5)) * 6.28319), sway = moving ? (run ? .5 : .95) * Math.cos((U - .3) * 6.28319) : 0; // beat: 1 = the leg on that side is in front. sway: the weight goes over the foot that is down
   const P = (r, f, u) => { r += sway * Math.min(1.2, Math.max(0, u) / 28); return [r * rx + f * fx, -u + (r * ry + f * fy) * TILT, r * ry + f * fy]; };
   const cl = (a, m = 0) => { // m = the middle of the thing being painted (0 front, PI back). An angle you can't see slides to the edge of what you can
     if (Math.cos(a - a0) > -.001) return a; let q = a0 - m; q -= Math.round(q / 6.28319) * 6.28319;
@@ -59,8 +60,8 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
   if (!o.noShadow) { ell(c, 0, 0, 9 * big, 3.4); c.fillStyle = 'rgba(0,0,0,.34)'; c.fill(); }
 
   // ----- skeleton -----
-  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], K = (B.th + B.shin) / 27.6, crouch = o.crouch || 0, lean = ((moving ? (run ? 5 : 1.5) : 0) + sneak * 2.4 + crouch * 4 + (o.leanF || 0)) * K - (o.pull ? 3.4 : 0), GT = GAIT[run ? 'run' : 'walk'].keys;
-  const hip = (B.th + B.shin + 1.7) * (moving ? run ? .93 - .05 * Math.cos((U - .15) * 12.566) : .957 + .028 * Math.cos((U - .3) * 12.566) : .985) - (sneak * 4.6 + crouch * 12.5) * K; // down on the landing leg, up between two steps
+  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], K = (B.th + B.shin) / 27.6, crouch = o.crouch || 0, lean = ((moving ? (spr ? 6.4 : run ? 5 : 1.5) : 0) + sneak * 2.4 + crouch * 4 + (o.leanF || 0)) * K - (o.pull ? 3.4 : 0), GT = GAIT[spr ? 'sprint' : run ? 'run' : 'walk'].keys;
+  const hip = (B.th + B.shin + 1.7) * (moving ? spr ? .945 - .04 * Math.cos((U - .11) * 12.566) : run ? .93 - .05 * Math.cos((U - .15) * 12.566) : .957 + .028 * Math.cos((U - .3) * 12.566) : .985) - (sneak * 4.6 + crouch * 12.5) * K; // down on the landing leg, up between two steps
   for (const d of [-1, 1]) {
     const [f0, lift, pitch] = moving ? footAt(GT, U + (d > 0 ? 0 : .5)) : [d * (.5 + sneak * 4 + crouch * 5.4), 0, 0], R = d * B.pw * .56 * (fat ? 1.3 : 1), hf = moving ? beat(d) * (run ? 1.5 : 1) * K : 0; // hf: the hips turn with the legs
     let f = f0 * K * (sneak && moving ? .8 : 1) - hf, u = 1.7 + lift * K - hip, l = Math.hypot(f, u); const max = B.th + B.shin - .06; if (l > max) { f *= max / l; u *= max / l; l = max; }
@@ -92,7 +93,7 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
     else if (o.call && d === 1) { el = P(B.sw * big + 2.6, 2.6, sh - B.ua * .8); ha = P(B.hw + 1.2, 1.4, HU - .8); }
     else if (o.cuffed) { el = P(d * (B.sw * big + 1), -3.2, sh - B.ua * .9); ha = P(d * 1.7, -B.wd * big - 2, sh - B.ua * .9 - B.fa * .55); }
     else {
-      let a = moving ? run ? -.14 - w * .8 : .03 - w * .37 : .05, e = moving ? run ? 1.38 - w * .16 : .34 - w * .2 : .22, inn = moving ? Math.max(0, -w) * (run ? 2.4 : .8) * K : 0; // runners bend their elbows and bring the front hand towards the middle
+      let a = moving ? spr ? -.42 - w * .72 : run ? -.14 - w * .8 : .03 - w * .37 : .05, e = moving ? spr ? 1.76 - w * .3 : run ? 1.38 - w * .16 : .34 - w * .2 : .22, inn = moving ? Math.max(0, -w) * (spr ? 1.5 : run ? 2.4 : .8) * K : 0; // runners bend their elbows and bring the front hand towards the middle
       if (o.torch && d === 1) { a = .42 + (moving ? -w * (run ? .2 : .07) : Math.sin(t * 1.3) * .03); e = 1.02; inn = 0; }
       else if (o.pull) { a = o.kid ? 1.4 : .78; e = .3; spread = -.6; }
       else if (o.point && d === 1) { a = 1.42; e = .06; }
@@ -118,7 +119,7 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
     if (o.patch) { circ(c, A.S[0] * .6 + A.el[0] * .4, A.S[1] * .6 + A.el[1] * .4, 1.3); fs(c, o.patch, INK, .4); }
     const hx = A.ha[0] + ux / l * 1.1, hy = A.ha[1] + uy / l * 1.1, gc = o.glove || o.skin;
     if (o.torch && A.d === 1 && !o.cheer && !o.cuffed) { const q = P(A.d * (B.sw * big - .6), 0, 0), dx = fx, dY = fy * TILT + .1; void q; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(hx - dx * 2, hy - dY * 2); c.lineTo(hx + dx * 5, hy + dY * 5); c.stroke(); c.strokeStyle = '#3b3f49'; c.lineWidth = 1.7; c.stroke(); circ(c, hx + dx * 5.4, hy + dY * 5.4, 1.7); fs(c, fy > -.5 ? '#fff6d2' : '#22242b', INK, .6); }
-    { const k = o.holding || o.torch ? .5 : 1, vx = ux / l, vy = uy / l, tx = hx - vx * .5, ty = hy - vy * .5; limbs([[tx, ty], B.hand * .92, [tx + vx * B.hand * 1.5 * k, ty + vy * B.hand * 1.5 * k], B.hand * .66, gc]); limb([tx + fx * .7, ty + .2], .55, [tx + fx * 1.5 + vx * 1.1, ty + vy * 1.2 + .3], .5, gc); }
+    { const k = o.holding || o.torch || (spr && !(o.hands && o.hands[A.d])) ? .5 : 1, vx = ux / l, vy = uy / l, tx = hx - vx * .5, ty = hy - vy * .5; limbs([[tx, ty], B.hand * .92, [tx + vx * B.hand * 1.5 * k, ty + vy * B.hand * 1.5 * k], B.hand * .66, gc]); limb([tx + fx * .7, ty + .2], .55, [tx + fx * 1.5 + vx * 1.1, ty + vy * 1.2 + .3], .5, gc); }
     if (o.cuffed) { c.strokeStyle = INK; c.lineWidth = 2; circ(c, wx, wy, 1.9); c.stroke(); c.strokeStyle = '#c9d2dc'; c.lineWidth = 1; c.stroke(); }
   };
   for (const A of arms) if (A.z < 0) drawArm(A);
@@ -126,8 +127,8 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
   // ----- things on the back -----
   const pf = (o.packF || 0) * (1 + Math.sin((o.sackB || 0) * 9) * (o.sackB || 0) * .15), pack = (col, w, h, d, u) => { const m = P(0, -B.sd * big - d * .5, u), hw = Math.hypot(w * rx, d * .62 * fx); rr(c, m[0] - hw, m[1] - h / 2, hw * 2, h, Math.min(2.6, hw)); fs(c, lg(c, m[0] - hw, 0, m[0] + hw, 0, shd(col, .16), col, shd(col, -.34)), INK, lw); return [m, hw]; };
   const duffel = () => { // the loot bag, slung across the back; it gets rounder as it fills up
-    const f = o.sack === true ? .35 : o.sack, b = o.sackB || 0, jig = Math.sin(b * 9) * b, m = P(-1.5, -B.sd * big - 2.4 - f * 3, sh - 9 - f * 1.4 - jig * .8), a = (6.6 + f * 7.2) * (1 + jig * .1), hw = Math.hypot(a * rx, (3.3 + f * 3.7) * fx) + .6, hh = (3.4 + f * 5.2) * (1 - jig * .1), col = o.sackC || '#23262b';
-    c.save(); c.translate(m[0], m[1]); c.rotate(-.16 * (rx || 1) + st * (.03 + f * .035)); rr(c, -hw, -hh, hw * 2, hh * 2, hh * .8); fs(c, lg(c, 0, -hh, 0, hh, shd(col, .26), col, shd(col, -.45)), INK, lw);
+    const f = o.sack === true ? .35 : o.sack, b = o.sackB || 0, jig = Math.sin(b * 9) * b, bob = spr ? Math.cos((U - .2) * 12.566) * (.5 + f * .5) : 0, bu = sh - (spr ? 7.6 : 9) - f * 1.4 - jig * .8 + bob, m = P(-1.5, LA(bu) - B.sd * big - (spr ? 1.5 : 2.4) - f * 3, bu), a = (6.6 + f * 7.2) * (1 + jig * .1), hw = Math.hypot(a * rx, (3.3 + f * 3.7) * fx) + .6, hh = (3.4 + f * 5.2) * (1 - jig * .1), col = o.sackC || '#23262b';
+    c.save(); c.translate(m[0], m[1]); c.rotate(-.16 * (rx || 1) + st * (spr ? .02 : .03 + f * .035) + (spr ? .2 * fx : 0)); rr(c, -hw, -hh, hw * 2, hh * 2, hh * .8); fs(c, lg(c, 0, -hh, 0, hh, shd(col, .26), col, shd(col, -.45)), INK, lw);
     c.strokeStyle = shd(col, -.5); c.lineWidth = .7; for (const q of [-.55, .55]) { c.beginPath(); c.moveTo(hw * q, -hh); c.quadraticCurveTo(hw * q * 1.12, 0, hw * q, hh); c.stroke(); } c.strokeStyle = '#8b8f98'; c.lineWidth = .5; c.beginPath(); c.moveTo(-hw * .8, -hh * .5); c.lineTo(hw * .8, -hh * .5); c.stroke();
     if (f > .45) { c.strokeStyle = shd(col, .2); c.lineWidth = .8; for (const [q, v] of [[-.3, .35], [.24, .5]]) { c.beginPath(); c.arc(hw * q, hh * v, hh * .42, 3.5, 5.6); c.stroke(); } } // lumps
     if (o.loot && hw > 4) for (const [q, l] of [[-.62, '#b0485e'], [.6, '#4f86a8']]) { c.save(); c.translate(hw * q, -hh + .5); c.rotate(q); ell(c, 0, -.6, 1.5, 1.1); fs(c, l, INK, .4); c.beginPath(); c.moveTo(1.3, -.6); c.lineTo(3, -1.8); c.lineTo(3, .4); c.closePath(); fs(c, l, INK, .4); c.restore(); } // a wrapper or two

@@ -86,7 +86,7 @@ button:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
 #bHide::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9dcc6' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M2.5 9.5c5.4 6.4 13.6 6.4 19 0M5 12.4l-2 2.6M9.3 14.3l-.9 3.200M14.7 14.3l.9 3.200M19 12.4l2 2.6'/%3E%3C/svg%3E")}
 #bSwap::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b4cdec' stroke-width='1.800' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M8 4.500c-3.500 1-5.500 3-6 9.500l3.600.8V20.500h12.800v-5.700l3.600-.8c-.5-6.500-2.500-8.500-6-9.500'/%3E%3Cpath d='M8 4.500c0-2 8-2 8 0 0 3.200-2.500 5-4 5.800-1.500-.800-4-2.600-4-5.800M12 10.300v10'/%3E%3C/svg%3E")}
 #bPrank::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23edbd7c' stroke-width='1.900' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M13 2.500 5 13.500h6l-1 8 8.500-11.500h-6.200z'/%3E%3C/svg%3E")}
-#bSwap small,#bPrank small{display:block;font:500 10px Rubik;letter-spacing:0;color:#aeb7c6;margin-top:3px}#bSwap.busy{--k:#7d8696}
+#bSwap small,#bPrank small,#bAnswer small{display:block;font:500 10px Rubik;letter-spacing:0;color:#aeb7c6;margin-top:3px}#bSwap.busy{--k:#7d8696}
 #bHide:active,#bSwap:active,#bPrank:active,#bAbil:active{background:var(--k);color:#07090f}
 #bHide.on::after,#bPrank.on::after{content:'';position:absolute;inset:-5px;border-radius:50%;box-shadow:0 0 0 2px var(--k);animation:ringA 1.2s ease-in-out infinite}@keyframes ringA{0%,100%{opacity:0}50%{opacity:.75}}
 #bAbil.free{position:fixed;margin:0;z-index:5}
@@ -151,6 +151,7 @@ button:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
   </div>
   <div id="abNote"><canvas id="abNoteI" width="64" height="64"></canvas><span>ABILITY READY</span></div>
   <div id="hBtns">
+    <button id="bAnswer" aria-label="Answer the police radio">ANSWER<small>2 left</small></button>
     <button id="bPrank" aria-label="Set it off">RING<small>once</small></button>
     <button id="bSwap" aria-label="Put on a disguise">DISGUISE<small>5 seconds</small></button>
     <button id="bHide">HIDE</button>
@@ -417,15 +418,17 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
     <div><b>Shadows</b>Dark patches on the floor hide you. Police need to be much closer, and take about three times longer, to notice you there. A closed eye over your head means it works. It does nothing once they are chasing.</div>
     <div><b>Vents</b>Step on a grate and climb in. It takes 2 seconds and you can be caught doing it. You come out at the other grate. If police see you go in, they seal it for good.</div>
     <div><b>Disguise</b>Stand next to a kid and tap DISGUISE. The kid will fight for it. Stay with it for 5 seconds and you wear the hoodie and cap. Police barely notice you after that. If anyone sees you change, they chase.</div>
-    <div><b>Witnesses</b>A kid who sees a snatch goes for the nearest officer. Reach them first. Grown-ups standing close react too: they call 911, and police arrive 20 seconds later at the place they reported, or they run to an officer. Young people may even help the search. Check who is near before you take it.</div>
+    <div><b>Witnesses</b>A kid who sees a snatch goes for the nearest officer. Reach them first. Grown-ups standing close react too: they call 911, and police arrive 20 seconds later at the place they reported, or they run to an officer. Young people may even help the search. Check who is near before you take it. When a 911 call goes through, their radio asks for an answer: tap ANSWER in time and the car turns round. It works twice per job.</div>
     <div><b>Cash and safes</b>Stand next to loose cash to bag it. The floor safe needs a drill: start it, get out of sight, and come back when it jams or opens. Somebody will hear it. The money only counts if you get away.</div>
     <div><b>Police dog</b>From location 8 there is a dog. It follows your trail and finds you in cover and in the dark. A vent or a disguise breaks the trail.</div>
-    <div><b>Getting out</b>When every pocket is empty, the van waits 20 seconds. It will not open while police are on you, and its clock stops until you lose them. The manhole works too.</div>
+    <div><b>Getting out</b>When every pocket is empty, the van waits 20 seconds. It will not open while police are on you, and its clock stops until you lose them. The manhole works too. Sometimes the van can not stop at the usual gate: then a shutter opens somewhere else, and the map shows where.</div>
     <div><b>Moving up</b>Clear a location on Easy, Medium and Hard to open the next. From location 3 the police predict where you run, flank you and check your cover.</div>
   </div></div>
 </section>
 
 <style>
+#bAnswer{--p:1;display:none;width:92px;height:92px;border-radius:50%;place-items:center;align-content:center;gap:2px;color:var(--bone);position:relative;font:500 16px/1 Oswald;letter-spacing:.8px;background:radial-gradient(circle at 50% 28%,#1c2f3af2,#080b12f2 72%);box-shadow:0 0 0 3px #070a1199,0 6px 14px #000a}#bAnswer.on{display:grid}#bAnswer:active{background:#7fc4ea;color:#07090f}
+#bAnswer::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#7fc4ea calc(var(--p)*360deg),#ffffff22 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px))}
 /* ===== pause: the picture freezes like a security camera ===== */
 #pause{background:repeating-linear-gradient(#0000 0 2px,#0000004d 2px 4px),#04060bc4;display:none;place-items:center;padding:16px}
 #pause.on{display:grid}
@@ -482,6 +485,9 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 #ccBoss b{display:block;font:500 12px Oswald;letter-spacing:2px;color:#ff7a80}#ccBoss span{font:500 13px/1.42 Rubik}
 .cc #ccG{margin:13px 0 0;font:500 13px/1.42 Rubik;color:#4b4436}
 .cc h4{margin:14px 0 6px;font:500 12px Oswald;letter-spacing:2px;color:#5e5646}
+#ccHelp{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px}.cc h4 i{font:500 11px Rubik;letter-spacing:0;text-transform:none;color:#5e5646;margin-left:6px}
+#ccHelp button{min-height:52px;padding:7px 6px;font:500 15px/1.15 Oswald;letter-spacing:.6px;color:var(--type);box-shadow:inset 0 0 0 1px #1d1a1577}#ccHelp button b{font-weight:500;margin-left:6px;color:#6b4a10}#ccHelp button small{display:block;font:500 11px/1.25 Rubik;letter-spacing:0;color:#5e5646;margin-top:2px}#ccHelp button[aria-disabled]{opacity:.55}
+#ccHelp button.on{background:#1d1a15;color:#efe8d8;box-shadow:inset 0 -3px 0 var(--red)}#ccHelp button.on b{color:#e0b25c}#ccHelp button.on small{color:#b9b09c}
 #ccEntry{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 #ccEntry button{min-height:52px;padding:7px 6px;font:500 16px/1.15 Oswald;letter-spacing:.9px;color:var(--type);box-shadow:inset 0 0 0 1px #1d1a1577}
 #ccEntry button small{display:block;font:500 11px/1.25 Rubik;letter-spacing:0;color:#5e5646;margin-top:2px}
@@ -489,9 +495,9 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 .cc .foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}
 .cc .seal{width:56px;height:56px;flex:none;border-radius:50%;box-shadow:0 0 0 2px #1d1a15;opacity:.94}
 .cc .tap{flex:1;max-width:330px;font:400 clamp(18px,4.4vw,23px)/1 Anton;letter-spacing:1.4px;text-align:center;color:#fff;background:linear-gradient(100deg,#e01c28,#a90f19);padding:16px 18px 15px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
-@media (max-width:520px){.cc{padding:22px 16px 16px}.cc .top{grid-template-columns:1fr 38%;gap:3px 14px}.cc p{line-height:1.3}#ccBoss{margin-top:12px}#ccBoss span{font-size:12.5px;line-height:1.36;display:block}#ccEntry button{font-size:14px;letter-spacing:.3px}#ccEntry button small{font-size:10px}.cc .foot{margin-top:13px}}
+@media (max-width:520px){.cc{padding:22px 16px 16px}.cc .top{grid-template-columns:1fr 38%;gap:3px 14px}.cc p{line-height:1.3}#ccBoss{margin-top:12px}#ccBoss span{font-size:12.5px;line-height:1.36;display:block}#ccEntry button{font-size:14px;letter-spacing:.3px}#ccEntry button small,#ccHelp button small{font-size:10px}#ccHelp button{font-size:14px;letter-spacing:.2px}#ccHelp button b{display:block;margin:1px 0 0}.cc .foot{margin-top:13px}}
 @media (max-height:700px){.cc #ccG{display:none}.cc h4{margin-top:10px}.cc .foot{margin-top:10px}.cc .tap{padding:12px 18px 11px}}
-@media (max-height:480px){.cc{padding:16px 18px 12px;width:min(720px,100%)}#ccBoss canvas,.cc h4,.cc .seal{display:none}.cc h2{font-size:28px}.cc .top{grid-template-columns:1fr 150px}.cc p{font-size:13px}#ccBoss{margin-top:8px}#ccEntry{margin-top:8px}}
+@media (max-height:480px){.cc{padding:16px 18px 12px;width:min(720px,100%)}#ccBoss canvas,.cc h4,.cc .seal{display:none}.cc h2{font-size:28px}.cc .top{grid-template-columns:1fr 150px}.cc p{font-size:13px}#ccP{display:none}#ccBoss{margin-top:8px}#ccEntry,#ccHelp{margin-top:7px}#ccHelpT{display:none!important}.cc .foot{margin-top:9px}}
 /* ===== story: a stack of case files ===== */
 #story,#modes{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .stHead{position:sticky}
@@ -591,7 +597,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 <section id="card" class="screen"><div class="cc">
   <div class="top"><span class="d" id="ccD"></span><h2 id="ccT">WE COLLECT TONIGHT</h2><p id="ccP"></p><div class="pol"><img id="ccImg" alt=""><b id="ccPl"></b></div></div>
   <div id="ccBoss"><canvas id="ccBossC" width="174" height="174"></canvas><div><b>BRIEFING</b><span id="ccBossT"></span></div></div>
-  <p id="ccG"></p><h4>WAY IN</h4><div id="ccEntry"></div>
+  <p id="ccG"></p><h4>WAY IN</h4><div id="ccEntry"></div><h4 id="ccHelpT">PAY FOR HELP <i>one per job, or none</i></h4><div id="ccHelp"></div>
   <div class="foot"><canvas class="seal" id="ccSeal" width="168" height="168"></canvas><div class="tap">TAP TO START</div></div></div></section>
 <div id="film"><b id="filmW"></b><span id="filmL"></span></div>
 <div id="abEdit"><div class="aeGhost"><i></i><i></i></div><div class="aeTop"><b>ABILITY BUTTON</b><span>Drag it where your thumb rests. Set the size below.</span><label>SIZE <input type="range" id="aeSize" min="60" max="160" step="5"></label><div class="aeB"><button class="btn" id="aeReset">RESET</button><button class="btn yel" id="aeDone">DONE</button></div></div><button id="aeBtn" aria-label="Ability button preview"><canvas width="104" height="104"></canvas></button></div>
@@ -1493,25 +1499,26 @@ const BODY = {
 const GAIT = {
   walk: { len: 35, keys: [[0, 10.5, .5, -.35], [.1, 7, 0, 0], [.4, -3.5, 0, .02], [.5, -7, .9, .26], [.6, -10.5, 3, .8], [.7, -6, 5.2, .9], [.8, 2, 3.8, .35], [.9, 8.8, 2, -.2]] },
   run: { len: 65, keys: [[0, 8, .4, -.1], [.08, 2.8, 0, 0], [.2, -5, .4, .16], [.34, -14, 4, .9], [.45, -17, 11, 1.35], [.58, -9, 17, 1.2], [.72, 5, 14.5, .5], [.85, 14.5, 8, 0], [.94, 13, 2.6, -.2]] },
+  sprint: { len: 84, keys: [[0, 9, .5, -.12], [.07, 3.1, 0, 0], [.16, -4.4, .3, .14], [.27, -14.5, 3.2, .85], [.4, -19, 11.5, 1.4], [.53, -12, 18, 1.35], [.66, 3, 16.5, .65], [.8, 15, 10, .05], [.92, 14.5, 3.2, -.22]] }, // the thief: long, low steps with both feet off the floor in between
 };
 function footAt(K, u) { // smooth curve through the lines above, round and round
   u -= Math.floor(u); const n = K.length; let i = n - 1; while (K[i][0] > u) i--; const at = j => { const q = K[(j + n) % n], w = Math.floor(j / n); return [q[0] + w, q[1], q[2], q[3]]; }, a = at(i - 1), b = at(i), d = at(i + 1), e = at(i + 2), h = d[0] - b[0], k = (u - b[0]) / h, k2 = k * k, k3 = k2 * k;
   return [1, 2, 3].map(v => (2 * k3 - 3 * k2 + 1) * b[v] + (k3 - 2 * k2 + k) * h * (d[v] - a[v]) / (d[0] - a[0]) + (3 * k2 - 2 * k3) * d[v] + (k3 - k2) * h * (e[v] - b[v]) / (e[0] - b[0]));
 }
 function strideOf(e, look, s) { // how far through a stride somebody is, from the ground they covered. Gives the time and the kind of step for drawPerson
-  const g = e.gait || (e.gait = { x: e.x, y: e.y, t: G.t, u: .2, v: 0, run: false }), dt = G.t - g.t;
+  const g = e.gait || (e.gait = { x: e.x, y: e.y, t: G.t, u: .2, v: 0, run: false }), dt = G.t - g.t, sp = e === G.p || !!look.sack; // sp: the thief sprints, and never faster than about three strides a second, also in a dash
   if (dt > 0) {
     const d = Math.min(dist(e.x, e.y, g.x, g.y), 420 * dt); g.v += (d / dt - g.v) * Math.min(1, dt * 9); g.x = e.x; g.y = e.y; g.t = G.t;
-    if (!e.moving) { g.u = .2; g.run = false; } else { const k = s * (look.kid ? .7 : 1); g.run = !e.hidden && g.v > (e.state === 'chase' ? 40 : g.run ? 84 : 98) * k; const L = (g.run ? GAIT.run.len * clamp(g.v / (140 * k), .75, 1) : GAIT.walk.len) * s * (look.kid ? .63 : 1) * (look.skates ? 1.7 : 1); g.u += Math.max(d, L * .7 * dt) / L; }
+    if (!e.moving) { g.u = .2; g.run = false; } else { const k = s * (look.kid ? .7 : 1); g.run = !e.hidden && g.v > (e.state === 'chase' ? 40 : g.run ? 84 : 98) * k; const L = (g.run ? sp ? Math.max(GAIT.sprint.len * clamp(g.v / (160 * k), .75, 1.1), g.v / (3.1 * k)) : GAIT.run.len * clamp(g.v / (140 * k), .75, 1) : GAIT.walk.len) * s * (look.kid ? .63 : 1) * (look.skates ? 1.7 : 1); g.u += Math.max(d, L * .7 * dt) / L; }
   } else if (dt < 0) g.t = G.t;
-  return [g.u * 6.28319 / (look.fast ? 16 : 12), e.moving && (g.run ? 'run' : true)];
+  return [g.u * 6.28319 / (look.fast ? 16 : 12), e.moving && (g.run ? sp ? 'sprint' : 'run' : true)];
 }
-function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // moving: true walks, 'run' runs
+function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // moving: true walks, 'run' runs, 'sprint' is the thief's run (also for anyone with the duffel)
   const B = o.kid ? BODY.kid : BODY.adult, fat = o.body === 'fat' || o.body === 'fatty', thin = o.body === 'skinny', big = fat ? 1.17 : thin ? .88 : 1, bel = fat ? (o.body === 'fatty' ? 1.62 : 1.5) : thin ? .84 : 1; // bel = belly
   const fx = Math.cos(face), fy = Math.sin(face), rx = -fy, ry = fx, a0 = Math.atan2(ry, fy); // a0 = the angle on their body that points at you
   const fl = fx < 0 ? -1 : 1, back = fy < -.6, side = Math.abs(fx) > .45;
   const ph = t * (o.fast ? 16 : 12), st = moving ? Math.sin(ph) : 0, br = moving ? 0 : Math.sin(t * 2.4) * .3, lw = o.kid ? .55 : .6;
-  const run = moving === 'run' || (moving && !!o.fast), U = ph / 6.28319, beat = d => Math.cos((U + (d > 0 ? 0 : .5)) * 6.28319), sway = moving ? (run ? .5 : .95) * Math.cos((U - .3) * 6.28319) : 0; // beat: 1 = the leg on that side is in front. sway: the weight goes over the foot that is down
+  const run = moving === 'run' || moving === 'sprint' || (moving && !!o.fast), spr = run && (moving === 'sprint' || !!o.sack), U = ph / 6.28319, beat = d => Math.cos((U + (d > 0 ? 0 : .5)) * 6.28319), sway = moving ? (run ? .5 : .95) * Math.cos((U - .3) * 6.28319) : 0; // beat: 1 = the leg on that side is in front. sway: the weight goes over the foot that is down
   const P = (r, f, u) => { r += sway * Math.min(1.2, Math.max(0, u) / 28); return [r * rx + f * fx, -u + (r * ry + f * fy) * TILT, r * ry + f * fy]; };
   const cl = (a, m = 0) => { // m = the middle of the thing being painted (0 front, PI back). An angle you can't see slides to the edge of what you can
     if (Math.cos(a - a0) > -.001) return a; let q = a0 - m; q -= Math.round(q / 6.28319) * 6.28319;
@@ -1534,8 +1541,8 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
   if (!o.noShadow) { ell(c, 0, 0, 9 * big, 3.4); c.fillStyle = 'rgba(0,0,0,.34)'; c.fill(); }
 
   // ----- skeleton -----
-  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], K = (B.th + B.shin) / 27.6, crouch = o.crouch || 0, lean = ((moving ? (run ? 5 : 1.5) : 0) + sneak * 2.4 + crouch * 4 + (o.leanF || 0)) * K - (o.pull ? 3.4 : 0), GT = GAIT[run ? 'run' : 'walk'].keys;
-  const hip = (B.th + B.shin + 1.7) * (moving ? run ? .93 - .05 * Math.cos((U - .15) * 12.566) : .957 + .028 * Math.cos((U - .3) * 12.566) : .985) - (sneak * 4.6 + crouch * 12.5) * K; // down on the landing leg, up between two steps
+  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], K = (B.th + B.shin) / 27.6, crouch = o.crouch || 0, lean = ((moving ? (spr ? 6.4 : run ? 5 : 1.5) : 0) + sneak * 2.4 + crouch * 4 + (o.leanF || 0)) * K - (o.pull ? 3.4 : 0), GT = GAIT[spr ? 'sprint' : run ? 'run' : 'walk'].keys;
+  const hip = (B.th + B.shin + 1.7) * (moving ? spr ? .945 - .04 * Math.cos((U - .11) * 12.566) : run ? .93 - .05 * Math.cos((U - .15) * 12.566) : .957 + .028 * Math.cos((U - .3) * 12.566) : .985) - (sneak * 4.6 + crouch * 12.5) * K; // down on the landing leg, up between two steps
   for (const d of [-1, 1]) {
     const [f0, lift, pitch] = moving ? footAt(GT, U + (d > 0 ? 0 : .5)) : [d * (.5 + sneak * 4 + crouch * 5.4), 0, 0], R = d * B.pw * .56 * (fat ? 1.3 : 1), hf = moving ? beat(d) * (run ? 1.5 : 1) * K : 0; // hf: the hips turn with the legs
     let f = f0 * K * (sneak && moving ? .8 : 1) - hf, u = 1.7 + lift * K - hip, l = Math.hypot(f, u); const max = B.th + B.shin - .06; if (l > max) { f *= max / l; u *= max / l; l = max; }
@@ -1567,7 +1574,7 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
     else if (o.call && d === 1) { el = P(B.sw * big + 2.6, 2.6, sh - B.ua * .8); ha = P(B.hw + 1.2, 1.4, HU - .8); }
     else if (o.cuffed) { el = P(d * (B.sw * big + 1), -3.2, sh - B.ua * .9); ha = P(d * 1.7, -B.wd * big - 2, sh - B.ua * .9 - B.fa * .55); }
     else {
-      let a = moving ? run ? -.14 - w * .8 : .03 - w * .37 : .05, e = moving ? run ? 1.38 - w * .16 : .34 - w * .2 : .22, inn = moving ? Math.max(0, -w) * (run ? 2.4 : .8) * K : 0; // runners bend their elbows and bring the front hand towards the middle
+      let a = moving ? spr ? -.42 - w * .72 : run ? -.14 - w * .8 : .03 - w * .37 : .05, e = moving ? spr ? 1.76 - w * .3 : run ? 1.38 - w * .16 : .34 - w * .2 : .22, inn = moving ? Math.max(0, -w) * (spr ? 1.5 : run ? 2.4 : .8) * K : 0; // runners bend their elbows and bring the front hand towards the middle
       if (o.torch && d === 1) { a = .42 + (moving ? -w * (run ? .2 : .07) : Math.sin(t * 1.3) * .03); e = 1.02; inn = 0; }
       else if (o.pull) { a = o.kid ? 1.4 : .78; e = .3; spread = -.6; }
       else if (o.point && d === 1) { a = 1.42; e = .06; }
@@ -1593,7 +1600,7 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
     if (o.patch) { circ(c, A.S[0] * .6 + A.el[0] * .4, A.S[1] * .6 + A.el[1] * .4, 1.3); fs(c, o.patch, INK, .4); }
     const hx = A.ha[0] + ux / l * 1.1, hy = A.ha[1] + uy / l * 1.1, gc = o.glove || o.skin;
     if (o.torch && A.d === 1 && !o.cheer && !o.cuffed) { const q = P(A.d * (B.sw * big - .6), 0, 0), dx = fx, dY = fy * TILT + .1; void q; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(hx - dx * 2, hy - dY * 2); c.lineTo(hx + dx * 5, hy + dY * 5); c.stroke(); c.strokeStyle = '#3b3f49'; c.lineWidth = 1.7; c.stroke(); circ(c, hx + dx * 5.4, hy + dY * 5.4, 1.7); fs(c, fy > -.5 ? '#fff6d2' : '#22242b', INK, .6); }
-    { const k = o.holding || o.torch ? .5 : 1, vx = ux / l, vy = uy / l, tx = hx - vx * .5, ty = hy - vy * .5; limbs([[tx, ty], B.hand * .92, [tx + vx * B.hand * 1.5 * k, ty + vy * B.hand * 1.5 * k], B.hand * .66, gc]); limb([tx + fx * .7, ty + .2], .55, [tx + fx * 1.5 + vx * 1.1, ty + vy * 1.2 + .3], .5, gc); }
+    { const k = o.holding || o.torch || (spr && !(o.hands && o.hands[A.d])) ? .5 : 1, vx = ux / l, vy = uy / l, tx = hx - vx * .5, ty = hy - vy * .5; limbs([[tx, ty], B.hand * .92, [tx + vx * B.hand * 1.5 * k, ty + vy * B.hand * 1.5 * k], B.hand * .66, gc]); limb([tx + fx * .7, ty + .2], .55, [tx + fx * 1.5 + vx * 1.1, ty + vy * 1.2 + .3], .5, gc); }
     if (o.cuffed) { c.strokeStyle = INK; c.lineWidth = 2; circ(c, wx, wy, 1.9); c.stroke(); c.strokeStyle = '#c9d2dc'; c.lineWidth = 1; c.stroke(); }
   };
   for (const A of arms) if (A.z < 0) drawArm(A);
@@ -1601,8 +1608,8 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
   // ----- things on the back -----
   const pf = (o.packF || 0) * (1 + Math.sin((o.sackB || 0) * 9) * (o.sackB || 0) * .15), pack = (col, w, h, d, u) => { const m = P(0, -B.sd * big - d * .5, u), hw = Math.hypot(w * rx, d * .62 * fx); rr(c, m[0] - hw, m[1] - h / 2, hw * 2, h, Math.min(2.6, hw)); fs(c, lg(c, m[0] - hw, 0, m[0] + hw, 0, shd(col, .16), col, shd(col, -.34)), INK, lw); return [m, hw]; };
   const duffel = () => { // the loot bag, slung across the back; it gets rounder as it fills up
-    const f = o.sack === true ? .35 : o.sack, b = o.sackB || 0, jig = Math.sin(b * 9) * b, m = P(-1.5, -B.sd * big - 2.4 - f * 3, sh - 9 - f * 1.4 - jig * .8), a = (6.6 + f * 7.2) * (1 + jig * .1), hw = Math.hypot(a * rx, (3.3 + f * 3.7) * fx) + .6, hh = (3.4 + f * 5.2) * (1 - jig * .1), col = o.sackC || '#23262b';
-    c.save(); c.translate(m[0], m[1]); c.rotate(-.16 * (rx || 1) + st * (.03 + f * .035)); rr(c, -hw, -hh, hw * 2, hh * 2, hh * .8); fs(c, lg(c, 0, -hh, 0, hh, shd(col, .26), col, shd(col, -.45)), INK, lw);
+    const f = o.sack === true ? .35 : o.sack, b = o.sackB || 0, jig = Math.sin(b * 9) * b, bob = spr ? Math.cos((U - .2) * 12.566) * (.5 + f * .5) : 0, bu = sh - (spr ? 7.6 : 9) - f * 1.4 - jig * .8 + bob, m = P(-1.5, LA(bu) - B.sd * big - (spr ? 1.5 : 2.4) - f * 3, bu), a = (6.6 + f * 7.2) * (1 + jig * .1), hw = Math.hypot(a * rx, (3.3 + f * 3.7) * fx) + .6, hh = (3.4 + f * 5.2) * (1 - jig * .1), col = o.sackC || '#23262b';
+    c.save(); c.translate(m[0], m[1]); c.rotate(-.16 * (rx || 1) + st * (spr ? .02 : .03 + f * .035) + (spr ? .2 * fx : 0)); rr(c, -hw, -hh, hw * 2, hh * 2, hh * .8); fs(c, lg(c, 0, -hh, 0, hh, shd(col, .26), col, shd(col, -.45)), INK, lw);
     c.strokeStyle = shd(col, -.5); c.lineWidth = .7; for (const q of [-.55, .55]) { c.beginPath(); c.moveTo(hw * q, -hh); c.quadraticCurveTo(hw * q * 1.12, 0, hw * q, hh); c.stroke(); } c.strokeStyle = '#8b8f98'; c.lineWidth = .5; c.beginPath(); c.moveTo(-hw * .8, -hh * .5); c.lineTo(hw * .8, -hh * .5); c.stroke();
     if (f > .45) { c.strokeStyle = shd(col, .2); c.lineWidth = .8; for (const [q, v] of [[-.3, .35], [.24, .5]]) { c.beginPath(); c.arc(hw * q, hh * v, hh * .42, 3.5, 5.6); c.stroke(); } } // lumps
     if (o.loot && hw > 4) for (const [q, l] of [[-.62, '#b0485e'], [.6, '#4f86a8']]) { c.save(); c.translate(hw * q, -hh + .5); c.rotate(q); ell(c, 0, -.6, 1.5, 1.1); fs(c, l, INK, .4); c.beginPath(); c.moveTo(1.3, -.6); c.lineTo(3, -1.8); c.lineTo(3, .4); c.closePath(); fs(c, l, INK, .4); c.restore(); } // a wrapper or two
@@ -2420,10 +2427,10 @@ function startLevel(mi, diff, entry = 'front') {
     else if (ist === 'vs') G.intro = { mode: 'vs', t: 0, beeps: 0 };
     else { const [sx, sy] = pts.shift(); G.intro = { mode: 'walk', t: 0, pts, end: [G.p.x, G.p.y] }; G.p.x = sx; G.p.y = sy; }
   }
-  folkSetup();
+  altSetup(); folkSetup();
   if (G.mode) modeSetup();
   vaultSetup(); securitySetup(); prankSetup(); warmPlants(); warmPeople();
-  HUD.start(); FX.level(); lootSetup(); FX.show(true);
+  HUD.start(); FX.level(); lootSetup(); heistSetup(); FX.show(true);
 }
 const plainClothes = (me, k) => ({ skin: me.skin, hair: me.hair, hs: me.hs === 'bald' ? 'short' : me.hs, shirt: k.shirt, pants: '#2b303c', hat: 'cap', hatC: k.hatC || '#3a3f4a', backpack: '#3a3f4a', calm: true }); // your disguise: mask off, borrowed hoodie and cap
 function mkKid(x, y) {
@@ -2558,7 +2565,7 @@ function steal(k) {
   SFX.steal(); VOX.stolen(k); HUD.hideHint(); G.shake = .18; G.hitStop = .07; G.punch = 1; k.jT = .4; HUD.bump();
   G.combo = G.t - (G.lastSteal ?? -9) < 5 ? (G.combo || 1) + 1 : 1; G.lastSteal = G.t;
   for (let i = 0; i < 7; i++) G.parts.push({ x: k.x, y: k.y - 18, vx: rnd(-60, 60), vy: rnd(-90, -20), g: 320, life: rnd(.3, .6), max: .6, col: pick(['#c9c3b4', '#8b8577', '#6f7685']), s: rnd(1, 2.2), k: 'dot' }); // a bit of dust and lint, no confetti
-  snatchStart(k);
+  snatchStart(k); maskStart();
   popTxt({ x: k.x, y: k.y - 58, txt: (G.combo > 1 ? `x${G.combo} CHAIN` : pick(['LIFTED', 'GOT IT', 'TAKEN', 'CLEAN'])) + (G.loot ? '  +' + money(candyCash() - candyCash(G.stolen - 1)) : ''), col: TAG_AMBER, life: .9, big: 1 });
   const seen = G.cops.filter(c => canSee(c, p.x, p.y, true));
   if (!G.policeIn) {
@@ -2574,7 +2581,7 @@ function steal(k) {
   if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && !(G.noiseT > 0) && ((G.mode && G.mode.mut.tattle) || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(LINES.kidSaw), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} WITNESSES GOING FOR THE POLICE` : 'A WITNESS IS GOING FOR THE POLICE', 2.2); }
   if (G.loot) G.loot.bump = .35; witnessSteal();
   if (G.mode) modeSteal(k);
-  if (G.stolen >= G.total) { G.vanT = 20; G.vanArr = 0; HUD.banner(G.exit2 ? 'GET OUT: VAN OR MANHOLE' : 'GET TO THE VAN', 2.5, true); SFX.horn(); }
+  if (G.stolen >= G.total) { vanCall(); HUD.banner(G.exit2 ? 'GET OUT: VAN OR MANHOLE' : 'GET TO THE VAN', 2.5, true); SFX.horn(); }
 }
 function spawnPolice(n, at) { // at: only a place to check, somebody phoned it in
   const d = G.door, p = G.p; SFX.siren();
@@ -2600,9 +2607,9 @@ function busted(why) {
     for (const c of G.cops) { c.x = G.door.x; c.y = G.door.y + 40; c.state = 'patrol'; c.sus = 0; c.stun = 1.5; c.stunK = 'eat'; c.eat = null; newRoute(c); }
     popTxt({ x: p.x, y: p.y - 88, txt: 'CAUGHT. TRY AGAIN', col: TAG_RED, life: 2, big: 1 }); SFX.alert(); return; }
   if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why;
-  G.cause = /van left/i.test(why) ? 'van' : /Pulled out|Found inside/.test(why) ? 'hide' : G.vanT > 0 ? 'vanrun' : G.alertT > 0 ? 'alert' : (G.cop.corner && G.cops.some(c => c.block)) ? 'corner' : G.stolen === 0 ? 'early' : 'chase';
+  maskBack(); G.cause = /van left/i.test(why) ? 'van' : /Pulled out|Found inside/.test(why) ? 'hide' : G.vanT > 0 ? 'vanrun' : G.alertT > 0 ? 'alert' : (G.cop.corner && G.cops.some(c => c.block)) ? 'corner' : G.stolen === 0 ? 'early' : 'chase';
   G.abReady = G.abCd <= 0; SFX.busted(); G.shake = .5; HUD.banner('BUSTED', 3); }
-function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win(); }
+function escaped() { if (G.over) return; maskBack(); G.over = 'win'; G.overT = 0; SFX.win(); }
 
 // ---------- update ----------
 function update(dt) {
@@ -2619,7 +2626,7 @@ function update(dt) {
   if (G.backupT >= 0) { G.backupT -= dt; if (G.backupT < 0) { spawnPolice(G.cop.backupN); HUD.banner('BACKUP ARRIVED|more cops on the scene', 1.8); G.backupT = -1; } }
   G.hot = (G.alertT > 0 && !p.hidden && p.invis <= 0) || G.cops.some(c => c.state === 'chase' && !c.decoy && c.stun <= 0 && !(c.enterDelay > 0) && c.lost < .6);
   folkUpdate(G.intro ? 0 : dt); callUpdate(dt);
-  if (G.vanT >= 0) { G.vanArr = Math.min(1, G.vanArr + dt / VAN_IN); if (!G.hot) G.vanT -= dt; if (G.tut) G.vanT = Math.max(G.vanT, 9); if (G.vanT <= 0) { G.vanT = 0; busted('The van left without you.'); } }
+  if (G.vanT >= 0 && !vanHeld()) { G.vanArr = Math.min(1, G.vanArr + dt / VAN_IN); if (!G.hot) G.vanT -= dt; if (G.tut) G.vanT = Math.max(G.vanT, 9); if (G.vanT <= 0) { G.vanT = 0; busted('The van left without you.'); } }
   vanUpdate(dt);
   if (G.intro && G.intro.mode === 'plan') { // blueprint fly-over
     const I = G.intro; I.t += dt; if (I.t >= 3.3) { G.intro = null; HUD.banner('GO', .8, true); SFX.go(); }
@@ -2744,7 +2751,7 @@ function update(dt) {
   G.items = G.items.filter(i => i.life > 0);
   for (const d of G.decoys) { d.life -= dt; if (d.path && d.path.length) { const [tx, ty] = d.path[0], dd = dist(tx, ty, d.x, d.y); if (dd < 6) d.path.shift(); else { d.x += (tx - d.x) / dd * 165 * dt; d.y += (ty - d.y) / dd * 165 * dt; d.face = Math.atan2(ty - d.y, tx - d.x); } } if (d.life <= 0) { burst(d.x, d.y, '#fff', 16); for (const c of G.cops) if (c.decoy === d) { c.decoy = null; investigate(c, d.x, d.y); copSay(c, 'decoy'); } } }
   G.decoys = G.decoys.filter(d => d.life > 0);
-  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt); prankUpdate(dt); lootUpdate(dt); workUpdate(dt);
+  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt); prankUpdate(dt); lootUpdate(dt); workUpdate(dt); heistUpdate(dt);
   // ----- cops -----
   let chased = false;
   for (const c of G.cops) { updateCop(c, dt); if (c.state === 'chase' && !c.decoy) chased = true; }
@@ -2977,7 +2984,7 @@ function render() {
   // animated water shimmer
   if (G.th.W === 'pool' || G.th.W === 'pond' || G.th.W === 'fountain') { ctx.save(); ctx.globalAlpha = .2; ctx.strokeStyle = '#cfe4f2'; ctx.lineWidth = .8; ctx.beginPath(); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W' && (x + y) % 2 === 0 && onScreen(x * TILE + 16, y * TILE + 16, 30)) { const ox = Math.sin(t * 1.5 + x + y) * 4; ctx.moveTo(x * TILE + 6 + ox, y * TILE + 14); ctx.quadraticCurveTo(x * TILE + 12 + ox, y * TILE + 10, x * TILE + 18 + ox, y * TILE + 14); } ctx.stroke(); ctx.restore(); }
   drawPlants(t);
-  drawSkid(); vaultDraw(t); lootDraw(t); drawVentLight(t);
+  drawAlt(); drawSkid(); vaultDraw(t); lootDraw(t); drawVentLight(t);
   // vents: pulse when you're near
   for (const c of G.cops) if (c.state === 'seal' && c.sealJob && c.sealJob.t >= 0) { const J = c.sealJob, k = Math.min(1, J.t / J.dur); drawTape(J.x, J.y, k); ctx.save(); ctx.fillStyle = '#000b'; circ(ctx, J.x, J.y - 52, 13); ctx.fill(); ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(J.x, J.y - 52, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); }
   for (const v of G.vents) for (const e of [v.a, v.b]) { if (v.sealed) { drawTape(e[0], e[1], 1); continue; } const d = dist(p.x, p.y, e[0], e[1]); if (d < 130 && !p.crawl) { ctx.save(); ctx.globalAlpha = (1 - d / 130) * (.5 + .3 * Math.sin(t * 5)); ctx.strokeStyle = p.ventCd > 0 ? '#888' : '#9fd0ff'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]); ctx.strokeRect(e[0] - 15, e[1] - 13, 30, 26); ctx.restore(); } }
@@ -3035,7 +3042,7 @@ function render() {
   if (G.mode) modeDark();
   // hidden meter
   if (p.hidden) drawRustle(p.hidden);
-  drawShadeEye(); drawClimbTag(p);
+  drawShadeEye(); drawClimbTag(p); drawDuct(p, t);
   if (G.swap && !G.floats.length) { const k = Math.min(1, G.swap.t / 5); ctx.save(); ctx.fillStyle = '#000c'; circ(ctx, p.x, p.y - 84, 15); ctx.fill(); ctx.strokeStyle = TAG_AMBER; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 84, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); drawTag(ctx, p.x, p.y - 112, G.swap.t < TUG_T ? 'TAKING IT' : 'CHANGING', TAG_AMBER, 12); }
   witOver(t);
   for (const c of G.cops) if (c.gum) drawGumTag(c);
@@ -3300,7 +3307,7 @@ function drawStandoff(t, a) { // you against whoever is on shift
   };
   const n = G.cops.filter(o => !(o.enterDelay > 0)).length, m = f * 1.4, base = H - Math.max(20, H * .065) - T * .72 - f * 1.7;
   half(1, 'vslaw', law, wide ? W * .76 : W * .67, H * (wide ? .085 : .075) + 68 * K, Math.PI / 2 + .55, { side: 1, dark: .62, rim: [120 + 90 * b2 | 0, 150, 255], w: .6, edge: .75, box: DLG_BOX }, gum ? 'DET. GUMDROP' : 'THE POLICE', gum ? 'He asked for this shift.' : n ? `${n} on shift. More on call.` : 'On call. Two minutes away.', wide ? W - m : m, wide ? base : H * .395, wide ? 1 : 0);
-  half(-1, 'vsme', G.ch.look, wide ? W * .24 : W * .44, wide ? H * .085 + 66 * K : H * .5 + 64 * K, Math.PI / 2 - .55, { side: -1, dark: .6, rim: [255, 196, 122], w: .6, edge: .75, box: DLG_BOX }, G.ch.name.toUpperCase(), `${G.total} to take. No second try.`, m, base, 0);
+  half(-1, 'vsme', G.unmasked ? Object.assign({}, G.ch.look, G.unmasked) : G.ch.look, wide ? W * .24 : W * .44, wide ? H * .085 + 66 * K : H * .5 + 64 * K, Math.PI / 2 - .55, { side: -1, dark: .6, rim: [255, 196, 122], w: .6, edge: .75, box: DLG_BOX }, G.ch.name.toUpperCase(), `${G.total} to take. No second try.`, m, base, 0);
   c.strokeStyle = '#030408'; c.lineWidth = Math.max(8, W * .012); c.beginPath(); if (wide) { c.moveTo(W * .56, -4); c.lineTo(W * .44, H + 4); } else { c.moveTo(-4, H * .53); c.lineTo(W + 4, H * .43); } c.stroke(); c.strokeStyle = '#b3141f'; c.lineWidth = 2; c.stroke();
   letterbox(c, W, H, 1); c.textBaseline = 'middle'; c.fillStyle = '#c9ccd3'; c.font = `700 ${Math.round(f * .74)}px Oswald`; const cap = `${G.map.name.toUpperCase()}  /  ${G.tut ? 'TRAINING' : DIFFS[G.diff]}`, lb = Math.max(20, H * .065); spaced(c, cap, W / 2, lb * .54, 3, .5); c.restore();
 }
@@ -4337,15 +4344,16 @@ function callStart(f) {
 function callUpdate(dt) {
   const C = G.call; if (!C) return; C.t += dt; if (C.n < 0 && C.t > .8 && C.lag < 6 && !RADIO.free()) C.lag += dt; /* the dispatcher finishes on the radio first */ const n = Math.floor((C.t - .85 - C.lag) / LINE_T);
   if (!C.done && n !== C.n && n >= 0) { C.n = n; if (n < C.L.length) VOX.call(C, n); else { C.done = true; RADIO.say('nine', { a: mapPart(...C.at), m: G.map.name }, .4); } }
+  askStart(C);
   if (!C.done && G.p && !G.p.hidden && G.p.invis <= 0 && C.n < 3 && dist(C.f.x, C.f.y, G.p.x, G.p.y) < WIT_R && los(C.f.x, C.f.y - 10, G.p.x, G.p.y - 10)) { C.at = [G.p.x, G.p.y]; const a = mapPart(...C.at); if (C.n < 2) C.L[3][1] = `${G.map.name}. ${whereSay(a)}`; } // they can still see you: the report follows you until they have said where
-  if (C.t >= CALL_T) { // here they are, and they start where the caller said
+  if (C.t >= CALL_T && !asking()) { // here they are, and they start where the caller said
     const [x, y] = C.at; G.call = null; if (G.cops.filter(c => c.type === 'police').length <= G.cop.maxPolice) spawnPolice(1, [x, y]);
     else for (const c of G.cops.filter(c => c.state !== 'chase' && c.state !== 'seal' && c.stun <= 0 && !(c.enterDelay > 0)).sort((a, b) => dist(a.x, a.y, x, y) - dist(b.x, b.y, x, y)).slice(0, 2)) { investigate(c, x, y); shout(c, '?'); }
     HUD.banner('911 UNIT ON SCENE|they are checking where you were seen', 2.4);
   }
 }
 function callHud() { // the countdown. Who says what is in the subtitles
-  const C = G.call, e = $('call'); if (!C || G.over || G.intro) return setCls(e, ''); setCls(e, 'on'); const left = Math.max(0, Math.ceil(CALL_T - C.t)); setTxt($('callT'), `POLICE IN ${left}`); setSty($('callB'), 'transform', `scaleX(${Math.round((1 - C.t / CALL_T) * 60) / 60})`); if (C.done) return setTxt($('callS'), '911 CALLED');
+  const C = G.call, e = $('call'); if (!C || G.over || G.intro) return setCls(e, ''); setCls(e, 'on'); const left = Math.max(0, Math.ceil(Math.max(CALL_T - C.t, asking() ? ASK_T - G.rad.ask : 0))); setTxt($('callT'), `POLICE IN ${left}`); setSty($('callB'), 'transform', `scaleX(${Math.round((1 - C.t / CALL_T) * 60) / 60})`); if (C.done) return setTxt($('callS'), '911 CALLED');
   setTxt($('callS'), C.n < 0 ? 'DIALLING 911' : '911 ON THE LINE');
 }
 
@@ -4696,7 +4704,7 @@ function securitySetup() {
   for (const gap of [220, 130]) for (const s of spots) { if (G.cams.length >= want) break; if (G.cams.every(c => dist(c.x, c.y, s.x, s.y) > gap)) G.cams.push({ x: s.x, y: s.y, a: Math.PI / 2, ph: G.cams.length * 2.1, t: 0, sus: 0, cd: 0 }); }
 }
 function camSees(c) {
-  const p = G.p; if (p.hidden || p.crawl || p.invis > 0 || (p.disg && !G.exposed)) return false;
+  const p = G.p; if (c.off > 0 || p.hidden || p.crawl || p.invis > 0 || (p.disg && !G.exposed)) return false;
   const d = dist(c.x, c.y, p.x, p.y), R = CAM.range * (p.shade ? .45 : 1); if (d > R) return false;
   return Math.abs(angDiff(Math.atan2(p.y - c.y, p.x - c.x), c.a)) < CAM.half + 6 / Math.max(20, d) && los(c.x, c.y, p.x, p.y - 4);
 }
@@ -4705,6 +4713,7 @@ function securityUpdate(dt) {
   const A = G.alarm, p = G.p; if (!A || G.over) return;
   for (const c of G.cams) {
     if (G.blackT > 0) { c.sus = 0; continue; } // the power is out
+    if (c.off > 0) { c.off -= dt; c.sus = 0; continue; } // somebody was paid to look away
     c.cd = Math.max(0, c.cd - dt);
     const see = camSees(c); if (see && c.cd <= 0) c.a += clamp(angDiff(Math.atan2(p.y - c.y, p.x - c.x), c.a), -dt * .5, dt * .5); // turns towards you, slowly enough to slip out
     else { c.t += dt; const to = Math.PI / 2 + clamp(Math.sin(c.t * .62 + c.ph) * 1.3, -1, 1) * CAM.swing; c.a += clamp(to - c.a, -dt * 1.4, dt * 1.4); }
@@ -4739,7 +4748,7 @@ function camPic(c) { // a bullet camera seen from above, lens to the right
 function drawCams(t) { // light cones on the floor and the camera on its wall
   const c = ctx; if (!G.cams) return;
   for (const m of G.cams) {
-    if (!onScreen(m.x, m.y, CAM.range)) continue; const off = G.blackT > 0, hot = m.cd > 0, col = hot ? '255,70,60' : m.sus > 0 ? '255,182,70' : '96,206,232';
+    if (!onScreen(m.x, m.y, CAM.range)) continue; const off = G.blackT > 0 || m.off > 0, hot = m.cd > 0, col = hot ? '255,70,60' : m.sus > 0 ? '255,182,70' : '96,206,232';
     if (!off) {
       c.save(); c.beginPath(); c.moveTo(m.x, m.y); for (let i = 0; i <= 10; i++) { const a = m.a - CAM.half + CAM.half * 2 * i / 10, d = castRay(m.x, m.y, a, CAM.range); c.lineTo(m.x + Math.cos(a) * d, m.y + Math.sin(a) * d); } c.closePath();
       const g = c.createRadialGradient(m.x, m.y, 4, m.x, m.y, CAM.range), k = hot ? .16 : .26 + m.sus * .2; g.addColorStop(0, `rgba(${col},${k + .12})`); g.addColorStop(1, `rgba(${col},${k * .4})`); c.fillStyle = g; c.fill(); c.strokeStyle = `rgba(${col},.6)`; c.lineWidth = 1; c.stroke(); c.restore();
@@ -4825,7 +4834,7 @@ const RADIO = {
     const back = G.backupT >= 0; if (back && !S.back) this.say('back', { u: this.unit(near(c => c.type === 'police') || near()), ...here() }, .5); else if (S.back && !back && !G.over) this.say('came', { u: this.unit(cops[cops.length - 1]), ...here() }, .5); S.back = back;
     if (G.alarm && G.alarm.lv > S.lv) this.say('level', { n: S.lv = G.alarm.lv }, .4);
     (G.cams || []).forEach((c, i) => { if (c.cd > (c.was || 0) + 1) { S.at = [p.x, p.y]; this.say('cam', { n: i + 1, a: mapPart(c.x, c.y) }, .4); } c.was = c.cd; });
-    if (G.vanT >= 0 && !S.van) { S.van = true; this.say('van', { a: mapPart(G.van.x, G.van.y) }, 2.4); }
+    if (G.vanT >= 0 && !S.van && !vanHeld()) { S.van = true; this.say('van', { a: mapPart(G.van.x, G.van.y) }, 2.4); }
     if (G.stat.tattled > S.kid) { S.kid = G.stat.tattled; S.at = [p.x, p.y]; S.gap = this.now; this.say('kid', { u: this.unit(chaser), ...here() }, .6); }
     const D = G.dog, dg = D && !(D.wait > 0) ? D.state : ''; if (dg === 'track' && S.dog !== 'track') this.say('k9', { u: this.unit(D.h), a: mapPart(D.x, D.y) }, .3); S.dog = dg;
     const P = G.prank; if (P && P.st === 'on' && S.prank !== 'on') { const c = near(o => o.state === 'invest') || near(); if (P.D.k !== 'spill') this.say(P.D.k === 'dark' ? 'dark' : 'noise', { u: this.unit(c), a: mapPart(P.x, P.y) }, .8); } S.prank = P ? P.st : '';
@@ -5013,10 +5022,10 @@ function workFace(W) { const s = W.side, o = W.o; if (o.face !== undefined) retu
 // ---------- the pose ----------
 // Hands are given as places on the screen; `reach` turns one into the thief's own units. g: how far it is behind (-) or in front (+) of the thief.
 function busy(p, look, t, s) { // the look and the thing in the hands while something is going on, or null
-  const W = G.work && G.work.w > 0 ? G.work : null, S = p.snatch, N = !S && !W && G.near; if (!W && !S && !(N && N.w > .03)) return null;
+  const W = G.work && G.work.w > 0 ? G.work : null, S = p.snatch, M = !S && !W && p.maskOn && p.maskOn.t > 0 ? p.maskOn : null, N = !S && !W && !M && G.near; if (!W && !S && !M && !(N && N.w > .03)) return null;
   const B = p.busy && p.busy.of === look ? p.busy : (p.busy = { of: look, look: Object.assign({}, look), hold: {} }), lk = B.look; for (const k of BAG_LIVE) lk[k] = look[k];
   const reach = (x, y, g, w = 1) => [(x - p.x) / s, g * TILT - (y - p.y) / s, g, w], H = lk.hands = {}; lk.crouch = lk.leanF = 0; lk.sackOff = false; B.hold = {};
-  if (W) workPose(W, p, lk, H, B, reach, t, s); else if (S) snatchPose(S, p, H, B, reach, s); else H[N.d] = reach(N.k.x, N.k.y - 17, clamp((N.k.y - p.y) / s, -9, 9), N.w);
+  if (W) workPose(W, p, lk, H, B, reach, t, s); else if (S) snatchPose(S, p, H, B, reach, s); else if (M) maskPose(M, p, H); else H[N.d] = reach(N.k.x, N.k.y - 17, clamp((N.k.y - p.y) / s, -9, 9), N.w);
   B.extra = (c, fl, back, st, A) => { for (const d of [-1, 1]) { const h = B.hold[d]; if (!h) continue; const at = d === 1 ? A.right : A.left; c.save(); c.translate(at[0], at[1]); h(c); c.restore(); } };
   return B;
 }
@@ -5086,55 +5095,88 @@ function snatchPose(S, p, H, B, reach, s) {
 function flyTo(q, a, draw) { const k = 1 - a, e = k * k * (3 - 2 * k), p = q.tx; ctx.save(); ctx.translate(q.x + (p.x - q.x) * e, q.y + (p.y - 38 - q.y) * e - Math.sin(k * Math.PI) * 26); draw(ctx, 1 - e * .45, k); ctx.restore(); }
 
 // ===== VENTS =====
-// In: kneel behind the grate, lever it up, slide it off, legs first, pull it shut. Through: a light moves under the floor. Out: push it up and climb out.
+// In: kneel beside the grate, lever it up, push it off, sit on the edge, a look round, drop, and a hand pulls it shut. Through: you see yourself crawl
+// along the duct, as if the floor were glass. Out: the grate lifts a crack, two eyes look both ways, it slides off and you climb out.
 // Until your legs are in the hole you can still walk away.
-const VENT_OPEN = .44, VENT_TUNNEL = .5, VENT_OUT = .35;
+const VENT_OPEN = .44, VENT_OUT = .85;
 function ventUpdate(p, dt) {
   if (p.ventOff && dist(p.x, p.y, ...p.ventOff) > 18) p.ventOff = null; if (G.lid && (G.lid.t += dt) > .3) G.lid = null;
-  const C = p.crawl; if (!C) return; C.t += dt; p.moving = false; const k = C.t / VENT_CLIMB, was = k - dt / VENT_CLIMB, at = q => was < q && k >= q;
+  const C = p.crawl; if (!C) return; if (!C.sd) ventPlan(C); C.t += dt; p.moving = false; const k = C.t / VENT_CLIMB, was = k - dt / VENT_CLIMB, at = q => was < q && k >= q;
   if (C.phase === 'in') {
     const go = steering(); if (!go) C.free = true; const turned = go && C.dir && (go[0] * C.dir[0] + go[1] * C.dir[1]) / (Math.hypot(...go) * Math.hypot(...C.dir) || 1) < .2;
-    if (k < VENT_OPEN && go && (C.free || turned)) { p.crawl = null; p.ventCd = .4; p.ventOff = C.from; G.lid = { x: C.from[0], y: C.from[1], t: 0, o: grateAt(k).o }; SFX.vent(); return; }
+    if (k < VENT_OPEN && go && (C.free || turned)) { p.crawl = null; p.ventCd = .4; p.ventOff = C.from; G.lid = { x: C.from[0], y: C.from[1], t: 0, o: grateAt(k).o * C.sd }; SFX.vent(); return; }
     if (!C.seen && !G.tut && (G.policeIn || G.exposed)) { const wit = G.cops.find(c => c.stun <= 0 && !(c.enterDelay > 0) && !c.decoy && canSee(c, p.x, p.y, true)); if (wit) { C.seen = wit; ventSeen(wit, C.v, C.to); } }
     if (k < .3 && Math.random() < dt * 6) SFX.creak(); if (at(.17) || at(.28)) { SFX.sound('clank', .2, 1.9); G.parts.push({ x: C.from[0] + (k < .2 ? -11 : 11), y: C.from[1] - 6, vx: k < .2 ? -45 : 45, vy: -95, g: 420, life: .4, max: .4, col: '#b9c0c8', s: 1.2, k: 'dot' }); } // two screws
     if (at(.31)) SFX.sweep('bandpass', 700, 1500, .22, .07, .02, 0, 1.6); if (at(.84)) SFX.sweep('bandpass', 1400, 700, .2, .06, .02, 0, 1.6);
-    if (k >= 1) { C.phase = 'tunnel'; C.t = 0; G.stat.vent++; SFX.vent(); }
+    if (k >= 1) { C.phase = 'tunnel'; C.t = 0; G.stat.vent++; SFX.sound('thud', .3, .8); }
   } else if (C.phase === 'tunnel') {
-    if (Math.random() < dt * 9) SFX.creak(); if (Math.random() < dt * 16) { const [x, y] = ventSpot(C); G.parts.push({ x: x + rnd(-6, 6), y: y + rnd(-4, 4), vx: rnd(-10, 10), vy: rnd(-26, -8), life: .4, max: .4, col: '#8d95a1', s: 1.4, k: 'dot' }); }
-    if (C.t >= VENT_TUNNEL) { C.phase = 'out'; C.t = 0; p.x = C.to[0]; p.y = C.to[1]; p.svx = p.svy = 0; for (let i = 0; i < 6; i++) G.parts.push({ x: p.x + rnd(-10, 10), y: p.y + rnd(-6, 6), vx: rnd(-22, 22), vy: rnd(-24, -4), life: .6, max: .6, soft: [130, 138, 150], s: rnd(4, 7), k: 'smoke' }); SFX.vent(); if (C.seen) { for (const c of G.cops) if (c.state === 'chase' || c === C.seen) { c.last = [p.x, p.y]; c.lost = 0; c.path = null; c.repath = 0; } } else for (const c of G.cops) if (c.state === 'chase') { c.lost = 99; copSay(c); } }
-  } else if (C.t >= VENT_OUT) { p.crawl = null; p.ventCd = 3; p.face = Math.PI / 2; G.lid = { x: C.to[0], y: C.to[1], t: 0, o: 1 }; }
+    const step = Math.floor(ductAt(C).ph * 2); if (step !== C.step) { C.step = step; SFX.sound('clank', .07, .55 + Math.random() * .15); SFX.sound('cloth', .1, .8); } if (Math.random() < dt * 16) { const [x, y] = ventSpot(C); G.parts.push({ x: x + rnd(-6, 6), y: y + rnd(-4, 4), vx: rnd(-10, 10), vy: rnd(-26, -8), life: .4, max: .4, col: '#8d95a1', s: 1.4, k: 'dot' }); }
+    if (C.t >= C.dur) { C.phase = 'out'; C.t = 0; p.x = C.to[0]; p.y = C.to[1]; p.svx = p.svy = 0; SFX.vent(); if (C.seen) { for (const c of G.cops) if (c.state === 'chase' || c === C.seen) { c.last = [p.x, p.y]; c.lost = 0; c.path = null; c.repath = 0; } } else for (const c of G.cops) if (c.state === 'chase') { c.lost = 99; copSay(c); } }
+  } else {
+    const q = C.t / VENT_OUT, hit = v => q >= v && q - dt / VENT_OUT < v; p.face = Math.PI / 2; if (hit(.3)) { SFX.sound('clank', .2, 1.1); SFX.sweep('bandpass', 700, 1500, .2, .07, .02, 0, 1.6); for (let i = 0; i < 6; i++) G.parts.push({ x: p.x + rnd(-10, 10), y: p.y + rnd(-6, 6), vx: rnd(-22, 22), vy: rnd(-24, -4), life: .6, max: .6, soft: [130, 138, 150], s: rnd(4, 7), k: 'smoke' }); } if (hit(.5)) SFX.sound('cloth', .25, .9);
+    if (q >= 1 || (q > .86 && steering())) { p.crawl = null; p.ventCd = 3; G.lid = { x: C.to[0], y: C.to[1], t: 0, o: C.se }; } // the last bit is only straightening up: push the stick and you are off
+  }
 }
-const ventSpot = C => { const k = easeInOut(clamp(C.t / VENT_TUNNEL, 0, 1)); return [C.from[0] + (C.to[0] - C.from[0]) * k, C.from[1] + (C.to[1] - C.from[1]) * k]; };
+function ventPlan(C) { // which side to kneel on, the way the duct runs (along one wall, one bend) and how long it takes
+  const side = ([x, y]) => [-1, 1].find(d => [[17, 0], [21, 4], [21, -5], [12, 5]].every(([a, b]) => !solidPx(x + d * a, y + b))) || -1; C.sd = -side(C.from); C.se = -side(C.to); // sd, se: where the grate goes
+  const [a, b] = [C.from, C.to], w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]); C.way = w < 24 || h < 24 ? [a, b] : [a, w > h ? [b[0], a[1]] : [a[0], b[1]], b]; C.len = 0; for (let i = 1; i < C.way.length; i++) C.len += dist(...C.way[i - 1], ...C.way[i]); C.dur = clamp(C.len / 420, .9, 1.5);
+}
+const wayAt = (C, s) => { s = clamp(s, 0, C.len); for (let i = 1; i < C.way.length; i++) { const a = C.way[i - 1], b = C.way[i], l = dist(...a, ...b); if (s <= l || i === C.way.length - 1) { const k = Math.min(1, s / l); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; } s -= l; } };
+const ductAt = C => { const u = clamp(C.t / C.dur, 0, 1), n = Math.round(C.dur * 2.6); return { s: C.len * (u - Math.sin(u * n * 12.566) / (n * 12.566) * .55), ph: u * n }; }; // s: how far along, a pull with each arm. ph: arms and knees
+const ventSpot = C => wayAt(C, ductAt(C).s);
 const grateAt = k => ({ o: k < .3 ? 0 : k < .84 ? easeInOut(clamp((k - .3) / .13, 0, 1)) : 1 - easeInOut(clamp((k - .84) / .15, 0, 1)), lift: k < .3 ? clamp((k - .08) / .2, 0, 1) * (.6 + .4 * Math.sin(k * 90)) : 0 }); // o: slid off, lift: one edge levered up
 function holeAt(x, y, round) { // the opening: a dark shaft with a lit rim
   const c = ctx; if (round) { circ(c, x, y, 13); fs(c, '#050608', '#4a4e56', 2); return; } rr(c, x - 13, y - 11, 26, 22, 2); fs(c, '#050608', '#565d67', 1.6); c.fillStyle = lg(c, 0, y - 10, 0, y + 6, '#2a2f37', '#07080b'); c.fillRect(x - 11.4, y - 9.4, 22.8, 8); c.fillStyle = 'rgba(255,255,255,.07)'; for (const q of [-6, 0, 6]) c.fillRect(x + q, y - 9.4, .7, 8);
 }
 const gratePic = c => { bit(c, '#0a0b0d', -13, -11, 26, 22); solid(c, -13, -11, 26, 22, 1.4, '#747b84', '#3b3f45'); bit(c, '#050608', -10.4, -8.6, 20.8, 17); for (let i = 0; i < 6; i++) { bit(c, '#868d95', -10.4, -8 + i * 2.9, 20.8, 1.3); bit(c, '#3f444a', -10.4, -6.7 + i * 2.9, 20.8, .5); } for (const a of [-3.6, 3.4]) bit(c, '#5b6168', a, -8.6, 1.2, 17); }, lidPic = c => { circ(c, 0, 0, 12.4); fs(c, lg(c, -12, -12, 12, 12, '#6c7078', '#44474e', '#26282d'), OL, 1.6); c.strokeStyle = '#1f2125'; c.lineWidth = 1.3; for (let i = -2; i <= 2; i++) { const w = Math.sqrt(100 - i * i * 14); c.beginPath(); c.moveTo(-w, i * 3.8); c.lineTo(w, i * 3.8); c.stroke(); } c.strokeStyle = '#8b9099'; c.lineWidth = .7; circ(c, 0, 0, 10.6); c.stroke(); };
-function drawGrate(x, y, o, lift = 0, round = false) { // o: 0 = shut, 1 = beside the hole. It leans while it is levered up
-  const c = ctx; if (o > 0 || lift > 0) { ell(c, x + o * 25 + 2, y + 3 + lift * 2, 14, 11); c.fillStyle = 'rgba(2,2,8,.35)'; c.fill(); } c.save(); c.translate(x + o * 25, y - lift * 3.4 - Math.sin(o * 3.14) * 4); c.rotate(o * .16 - lift * .05); c.scale(1, 1 - lift * .16); stamp(c, round ? 'manlid' : 'ventlid', 30, 28, round ? lidPic : gratePic); c.restore();
+function drawGrate(x, y, o, lift = 0, round = false) { // o: 0 = shut, 1 = to the right of the hole, -1 = to the left. It leans while it is levered up
+  const c = ctx, m = Math.abs(o); if (m > 0 || lift > 0) { ell(c, x + o * 25 + 2, y + 3 + lift * 2, 14, 11); c.fillStyle = 'rgba(2,2,8,.35)'; c.fill(); } c.save(); c.translate(x + o * 25, y - lift * 3.4 - Math.sin(m * 3.14) * 4); c.rotate(o * .16 - lift * .05); c.scale(1, 1 - lift * .16); stamp(c, round ? 'manlid' : 'ventlid', 30, 28, round ? lidPic : gratePic); c.restore();
 }
 function sinkInto(x, y, sink, look, t, s, face, hands) { // somebody in a hole up to a height: 0 = standing, 1 = gone
   const c = ctx; c.save(); if (sink > 0) { c.beginPath(); c.rect(x - 60, y - 130, 120, 130); c.ellipse(x, y, 12.4, 6.5, 0, 0, 7); c.clip(); } drawPerson(c, Object.assign({}, look, { hands, noShadow: sink > 0 }), x, y + sink * 68, t, face, s, false); c.restore();
 }
+const glove = (x, y, look, r = 2) => { circ(ctx, x, y, r); fs(ctx, look.glove || look.skin, OL, .8); };
 function drawClimb(p, t) { // both ends of the crawl
-  const C = p.crawl, look = p.disg || G.ch.look, s = p.disg ? 1.08 : 1.12, dn = Math.PI / 2;
-  if (C.phase === 'out') { const k = C.t / VENT_OUT, up = easeOut(clamp(k * 1.25, 0, 1)), [x, y] = C.to; holeAt(x, y); drawGrate(x, y, easeOut(clamp(k * 3, 0, 1))); const h = 15 * (1 - up) + 22; sinkInto(x, y, 1 - up, Object.assign({}, look, { crouch: (1 - k) * .5 }), t, s, dn, k < .8 ? { [-1]: [13, h + 60 * (1 - up), 4, 1 - k], 1: [-13, h + 60 * (1 - up), 4, 1 - k] } : null); return; }
-  const k = Math.min(1, C.t / VENT_CLIMB), [x, y] = C.from, { o, lift } = grateAt(k), c = ctx; if (o > 0) holeAt(x, y); else if (lift > 0) { bit(c, '#050608', x - 12, y - 10, 24, 20); }
-  const hx = x + o * 25, step = easeInOut(clamp((k - .43) / .1, 0, 1)), sink = easeInOut(clamp((k - .52) / .33, 0, 1)), py = y - 15 + 15 * step;
-  if (k < .52) { // behind the grate, facing you: a short bar under the edge, then both hands push it aside
-    const w = clamp(k * 14, 0, 1) * (1 - step), pull = k < .3 ? Math.sin(k * 90) * 1.6 : 0, H = (X, Y, g) => [(X - x) / s, g * TILT - (Y - py) / s, g, w], hands = k < .3 ? { [-1]: H(x + 9, y - 10 - lift * 4 + pull, 7), 1: H(x - 5, y - 13 - lift * 5 + pull, 7) } : { [-1]: H(hx + 8, y - 8, 8), 1: H(hx - 8, y - 9, 8) }, lk = Object.assign({}, look, { crouch: .95 * w, leanF: 3.5 * w, hands });
-    drawPerson(c, lk, x, py - Math.sin(step * 3.14) * 5, t, dn, s, false); drawGrate(x, y, o, lift);
-    if (k > .05 && k < .3) { c.strokeStyle = OL; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 5, y - 14 - lift * 5 + pull); c.lineTo(x + 1, y - 7 - lift * 2); c.lineTo(x + 4, y - 8 - lift * 2); c.stroke(); c.strokeStyle = '#8f2b26'; c.lineWidth = 1.5; c.stroke(); } // crowbar
-    if (o > 0) for (const q of [-8, 8]) { circ(c, hx + q, y - 9, 2); fs(c, look.glove || look.skin, OL, .8); } return;
+  const C = p.crawl, look = p.disg || G.ch.look, s = p.disg ? 1.08 : 1.12, dn = Math.PI / 2, c = ctx, on = (u, a, b) => easeInOut(clamp((u - a) / (b - a), 0, 1)), rim = (h, w, a = 11) => ({ [-1]: [a, h, 4, w], 1: [-a, h, 4, w] }); if (!C.sd) ventPlan(C);
+  if (C.phase === 'out') {
+    const k = C.t / VENT_OUT, [x, y] = C.to, peek = on(k, 0, .12) * (1 - on(k, .26, .34)), off = on(k, .28, .44), up = on(k, .4, .84), look2 = Math.sin(clamp((k - .08) / .2, 0, 1) * 6.283) * .75;
+    if (off <= 0) { // a crack: fingers and eyes, one look each way
+      bit(c, '#050608', x - 12, y - 10, 24, 20); c.save(); c.beginPath(); c.rect(x - 11, y - 9, 22, 19); c.clip(); drawPerson(c, Object.assign({}, look, { noShadow: true }), x, y + 62, t, dn + look2, s, false); c.restore();
+      drawGrate(x, y - peek * 6, 0, peek); glove(x - 7, y + 10 - peek * 3, look); glove(x + 7, y + 10 - peek * 3, look); return;
+    }
+    holeAt(x, y); drawGrate(x, y, off * C.se); const sink = 1 - (.42 * on(k, .36, .56) + .58 * on(k, .58, .84)), knee = Math.sin(on(k, .56, .9) * 3.14), h = 14 + sink * 58; // elbows first, then a push and a knee over the edge
+    sinkInto(x, y, up >= 1 ? 0 : sink, Object.assign({}, look, { crouch: .75 * knee + .35 * (1 - on(k, .84, 1)) * up, leanF: 3 * knee }), t, s, dn, k < .8 ? rim(h, 1 - on(k, .66, .8), 12) : null); return;
   }
-  const h = 40 - 26 * (1 - sink) + sink * 26, shut = k > .82; // legs first, hands on the rim, then a pull at the grate from below
-  sinkInto(x, y, sink, look, t, s, dn, { [-1]: [11, h, 4, 1 - .3 * sink], 1: [-11, h, 4, 1 - .3 * sink] }); drawGrate(x, y, o);
-  if (shut && o > .08) { const gx = x + o * 25 - 12; rr(c, gx - 2, y - 3, 5, 3.4, 1.4); fs(c, look.glove || look.skin, OL, .8); rr(c, gx - 2, y + 3, 5, 3.4, 1.4); fs(c, look.glove || look.skin, OL, .8); }
+  const k = Math.min(1, C.t / VENT_CLIMB), [x, y] = C.from, { o, lift } = grateAt(k), d = C.sd; if (o > 0) holeAt(x, y); else if (lift > 0) bit(c, '#050608', x - 12, y - 10, 24, 20);
+  const hx = x + d * o * 25, step = on(k, .43, .53);
+  if (k < .53) { // on one knee beside it: a short bar under the edge, then both hands push it away
+    const w = on(k, 0, .08) * (1 - step), pry = k < .3 ? Math.max(0, Math.sin(k * 62)) : 0, px = x - d * 21 * (1 - step), py = y + 2 * (1 - step), face = lerpA(d > 0 ? .3 : Math.PI - .3, dn, step), H = (X, Y, g) => [(X - px) / s, g * TILT - (Y - py) / s, g, w];
+    const bx = x - d * 12, by = y - 1, tip = [x - d * 19, y - 11 + pry * 9], hands = k < .3 ? { [-1]: H(tip[0], tip[1], d > 0 ? -2 : 3), 1: H(tip[0] - d * 2, tip[1] - 2, d > 0 ? 3 : -2) } : { [-1]: H(hx - d * 10, y - 5, -2), 1: H(hx - d * 10, y + 3, 4) };
+    drawGrate(x, y, o * d, lift * (.5 + .5 * pry)); drawPerson(c, Object.assign({}, look, { crouch: .92 * w, leanF: (3 + pry * 2) * w, hands }), px, py - Math.sin(step * 3.14) * 6, t, face, s, false);
+    if (k > .06 && k < .3) { c.lineCap = 'round'; c.strokeStyle = OL; c.lineWidth = 3.2; c.beginPath(); c.moveTo(tip[0] - d * 3, tip[1] - 2); c.lineTo(bx - d * 2, by - 3); c.lineTo(bx + d * 3, by - 1 - lift * 3); c.stroke(); c.strokeStyle = '#a83a32'; c.lineWidth = 1.7; c.stroke(); glove(...tip, look, 1.9); } // crowbar
+    return;
+  }
+  const sit = on(k, .53, .62), drop = clamp((k - .7) / .1, 0, 1), sink = .46 * sit + .54 * drop * drop, peek = Math.sin(clamp((k - .6) / .12, 0, 1) * 6.283) * .8, shut = k > .82; // down to the waist, one look round, and gone
+  if (sink < 1) sinkInto(x, y, sink, Object.assign({}, look, { crouch: .3 * (1 - sit) }), t, s, dn + peek, rim(12 + sink * 52, 1 - .4 * drop));
+  drawGrate(x, y, o * d); if (shut && o > .06) for (const q of [-3, 4]) { const gx = x + d * (o * 25 - 12); rr(c, gx - 2.5, y + q, 5, 3.4, 1.4); fs(c, look.glove || look.skin, OL, .8); }
 }
-function drawVentLight(t) { // while you crawl: your torch shows through the floor
-  if (G.lid) { const L = G.lid, o = L.o * (1 - easeInOut(clamp(L.t / .3, 0, 1))); if (o > 0) { holeAt(L.x, L.y); drawGrate(L.x, L.y, o); } }
-  const C = G.p.crawl; if (!C || C.phase !== 'tunnel') return; const [x, y] = ventSpot(C), c = ctx, a = Math.atan2(C.to[1] - C.from[1], C.to[0] - C.from[0]);
-  c.save(); c.strokeStyle = 'rgba(190,210,235,.16)'; c.lineWidth = 15; c.lineCap = 'butt'; c.setLineDash([11, 2]); c.beginPath(); c.moveTo(...C.from); c.lineTo(x, y); c.stroke(); c.setLineDash([]); c.globalCompositeOperation = 'lighter'; glow(c, x + Math.cos(a) * 16, y + Math.sin(a) * 16, 34, [255, 226, 170], .5 + .15 * Math.sin(t * 30)); c.restore();
+function drawVentLight(t) { // the grate falling shut behind you
+  if (G.lid) { const L = G.lid, o = L.o * (1 - easeInOut(clamp(L.t / .3, 0, 1))); if (o) { holeAt(L.x, L.y); drawGrate(L.x, L.y, o); } }
+}
+function drawDuct(p, t) { // while you crawl: a stretch of the duct round you, seen through the floor. Drawn after the night, so it carries its own light
+  const C = p.crawl; if (!C || C.phase !== 'tunnel' || G.over || !C.way) return; const c = ctx, { s, ph } = ductAt(C), look = p.disg || G.ch.look, [x, y] = wayAt(C, s), u = wayAt(C, s - 11), v = wayAt(C, s + 13), a = Math.atan2(v[1] - u[1], v[0] - u[0]), fade = clamp(C.t / .15, 0, 1) * clamp((C.dur - C.t) / .15, 0, 1), W = 34;
+  c.save(); c.lineCap = 'butt'; c.lineJoin = 'miter';
+  const strip = (q0, q1, w, col) => { const A = wayAt(C, q0), B = wayAt(C, q1); c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(...A); let n = 0; for (let i = 1; i < C.way.length - 1; i++) { n += dist(...C.way[i - 1], ...C.way[i]); if (n > q0 && n < q1) c.lineTo(...C.way[i]); } c.lineTo(...B); c.stroke(); };
+  const near = Math.max(0, s - 62), far = Math.min(C.len, s + 100); c.globalAlpha = .34 * fade; strip(Math.max(0, s - 92), Math.min(C.len, s + 130), W + 5, '#04050a'); c.globalAlpha = .97 * fade; strip(near, far, W + 5, '#07090d'); strip(near, far, W, '#4a525d'); strip(near, far, W - 5, '#22272f');
+  for (let q = Math.ceil(near / 24) * 24; q < far; q += 24) { const A = wayAt(C, q), B = wayAt(C, q + 1), e = Math.atan2(B[1] - A[1], B[0] - A[0]), nx = -Math.sin(e), ny = Math.cos(e), r = W / 2 - 2.5; c.lineWidth = 2.4; c.strokeStyle = '#12151a'; c.beginPath(); c.moveTo(A[0] - nx * r, A[1] - ny * r); c.lineTo(A[0] + nx * r, A[1] + ny * r); c.stroke(); c.lineWidth = .8; c.strokeStyle = '#59626e'; c.stroke(); } // joints
+  c.globalCompositeOperation = 'lighter'; const lx = Math.cos(a), ly = Math.sin(a), wob = Math.sin(ph * 6.283) * 2; for (const [d, r, k] of [[24, 24, .75], [44, 26, .5], [68, 28, .28]]) { const q = wayAt(C, s + d); if (s + d < C.len + 14) glow(c, q[0] - ly * wob, q[1] + lx * wob, r, [255, 226, 170], k * fade); } glow(c, x, y, 26, [150, 170, 200], .35 * fade); c.globalCompositeOperation = 'source-over';
+  c.globalAlpha = fade; c.translate(x, y); c.rotate(a); c.scale(1.1, 1.1); c.lineCap = c.lineJoin = 'round'; // the thief from above, on elbows and knees
+  const top = shd(look.jacket || look.shirt, .16), pants = shd(look.pants || '#23252e', .14), cap = shd(p.disg ? look.hatC : '#1b1d24', .12), sk = look.glove || look.skin, w = Math.sin(ph * 6.283), roll = w * .09, bone = (P, r, col) => { c.beginPath(); P.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.strokeStyle = OL; c.lineWidth = r + 1.4; c.stroke(); c.strokeStyle = col; c.lineWidth = r; c.stroke(); };
+  for (const d of [-1, 1]) { const g = d * w * 4.6; bone([[-9, d * 3.2], [-13 + g, d * 8.6], [-24 + g * .7, d * 5]], 5, pants); bone([[-25 + g * .7, d * 5], [-28 + g * .7, d * 5.6]], 3.6, look.shoe || '#17171c'); } // one knee comes up while the other pushes
+  for (const d of [-1, 1]) { const g = -d * w * 5; bone([[5, d * 6.4], [8 + g, d * 11.2], [17 + g, d * 5.4]], 4.2, top); if (d === 1) { c.strokeStyle = OL; c.lineWidth = 3.4; c.beginPath(); c.moveTo(17 + g, 5.4); c.lineTo(23 + g, 4.6); c.stroke(); c.fillStyle = '#fff2c8'; circ(c, 23.6 + g, 4.5, 1.6); c.fill(); } circ(c, 18 + g, d * 5.2, 2.3); fs(c, sk, OL, .8); }
+  c.save(); c.rotate(roll); c.beginPath(); c.moveTo(9, -5.4); c.quadraticCurveTo(6, -9, 0, -7.4); c.quadraticCurveTo(-7, -5.6, -12, -5.6); c.quadraticCurveTo(-14, 0, -12, 5.6); c.quadraticCurveTo(-7, 5.6, 0, 7.4); c.quadraticCurveTo(6, 9, 9, 5.4); c.closePath(); fs(c, lg(c, 0, -8, 0, 8, shd(top, .16), top, shd(top, -.4)), OL, 1); // back
+  { const f = clamp(look.sack || .1, .06, 1), r = 5 + f * 3.4, col = (p.disg ? look.backpack : look.sackC) || '#23262b'; rr(c, -8 - f * 4, -r, 10 + f * 6, r * 2, 3.4); fs(c, lg(c, 0, -r, 0, r, shd(col, .4), shd(col, .1), shd(col, -.35)), OL, 1); c.strokeStyle = '#8b8f98'; c.lineWidth = .7; c.beginPath(); c.moveTo(-3 - f, -r + 1.4); c.lineTo(-3 - f, r - 1.4); c.stroke(); }
+  c.restore(); ell(c, 11.5, w * .8, 5.6, 5); fs(c, lg(c, 0, -5, 0, 5, shd(cap, .3), cap, shd(cap, -.4)), OL, 1); c.restore();
 }
 
 // ===== THE VAN =====
@@ -5171,6 +5213,89 @@ function drawGetaway(t) { // you got away: into the back of the van, or down the
   if (G.viaExit) { const e = G.exit2, k = clamp(T / .22, 0, 1), sink = easeInOut(clamp((T - .2) / .45, 0, 1)), x = p.x + (e.x - p.x) * k, y = p.y + (e.y - p.y) * k; holeAt(e.x, e.y, true); if (sink < 1) k < 1 ? drawPerson(ctx, look, x, y - Math.sin(k * 3.14) * 6, T, Math.atan2(e.y - p.y, e.x - p.x), s, 'run') : sinkInto(e.x, e.y, sink, look, t, s, Math.PI / 2, { [-1]: [11, 16 + sink * 50, 4, 1], 1: [-11, 16 + sink * 50, 4, 1] }); drawGrate(e.x, e.y, 1 - easeInOut(clamp((T - .62) / .3, 0, 1)), 0, true); return; }
   if (T >= VAN_BOARD) return; const v = G.van, k = easeInOut(T / VAN_BOARD), x = p.x + (v.px - v.dx * 14 - p.x) * k, y = p.y + (v.py - v.dy * 14 - p.y) * k; drawPerson(ctx, look, x, y - Math.sin(k * 3.14) * 11, T * 1.1, Math.atan2(v.dy, v.dx), s * (1 - .12 * k), 'run');
 }
+// ===== HEIST EXTRAS (Mark picked these from the daily ideas): mask on, answer the radio, the way out changes, help before the job =====
+
+// ---------- mask on ----------
+// You walk in with the hood up and no mask. The first snatch brings the police, and that is when the mask comes down, on the move.
+const MASK_T = .55;
+function maskSetup() { // G.ch.look is this level's own copy (lootSetup)
+  const L = G.ch.look; G.unmasked = null; if (L.mask) { G.unmasked = { mask: L.mask, hat: L.hat }; L.mask = null; L.hat = 'hood'; }
+}
+function maskBack() { // the mask is on from now on. Also called when the job ends, so that no scene ever shows a face
+  const U = G.unmasked, L = G.ch.look; if (!U) return; G.unmasked = null; L.mask = U.mask; L.hat = U.hat; POSED.delete(L); G.p.busy = null;
+}
+function maskStart() { if (G.unmasked && !G.p.maskOn) { if (G.p.disg) maskBack(); else G.p.maskOn = { t: -SNATCH_T * .7, d: false }; } }
+function maskUpdate(dt) {
+  const p = G.p, M = p.maskOn; if (!M) return; const was = M.t; M.t += dt; const at = k => was < k * MASK_T && M.t >= k * MASK_T;
+  if (at(.12)) SFX.sound('cloth', .4, 1.2); if (at(.58)) { maskBack(); SFX.sound('slam', .34, .62); SFX.sound('cloth', .3, .8); G.punch = Math.max(G.punch || 0, .7); } if (M.t >= MASK_T || p.hidden || p.crawl) { maskBack(); p.maskOn = null; }
+}
+function maskPose(M, p, H) { // both hands to the top of the head, then down over the chin
+  const k = clamp(M.t / MASK_T, 0, 1), fx = Math.cos(p.face), fy = Math.sin(p.face), w = easeInOut(clamp(k / .22, 0, 1)) * (1 - easeInOut(clamp((k - .74) / .26, 0, 1))), u = 59 - 13 * easeInOut(clamp((k - .28) / .4, 0, 1)); for (const d of [-1, 1]) { const r = d * 4.6, f = 3.4; H[d] = [f * fx - r * fy, u, r * fx + f * fy, w]; }
+}
+
+// ---------- answer the radio ----------
+// Once a 911 caller has got through, you can answer on the police radio and send the car away. Twice per heist. The button is up for the last
+// ten seconds before the car arrives (Mark: 3.5 was way too hard), and the car never arrives while it is up.
+const ASK_T = 10, ASK_MAX = 2;
+function askStart(C) { const R = G.rad; if (!R || R.left <= 0 || C.asked || C.n < 1 || C.t < CALL_T - ASK_T) return; C.asked = true; R.ask = 0; SFX.tone(1320, .06, 'square', .03); SFX.tone(1320, .06, 'square', .03, 0, .12); if (!SAVE.radTip) { SAVE.radTip = true; persist(); HUD.banner('THEIR RADIO IS CALLING|tap ANSWER and send the car away', 3, true); } }
+const asking = () => !!G.rad && G.rad.ask >= 0;
+function answerRadio() {
+  if (!G || G.over || !asking()) return; const R = G.rad, f = G.call && G.call.f; R.ask = -1; R.left--; R.reply = 1.7; G.call = null; if (f && VOX.near && VOX.near.e === f) { for (const s of VOX.near.p) VOX.cut(s); VOX.near = null; setCls($('say'), ''); } RADIO.q = null; if (VOX.rad && VOX.rad.p) for (const s of VOX.rad.p) VOX.cut(s); VOX.rad = null; // you talk over the dispatcher
+  RADIO.put('You: All clear here. False alarm.', 3, 1.6); SFX.sound('tap', .5, 1.4); SFX.noise(.12, .05); HUD.banner(`CAR CALLED OFF|${R.left ? 'you can do that once more' : 'they will not believe it again'}`, 2.4, true);
+}
+function askUpdate(dt) {
+  const R = G.rad; if (!R) return; if (R.ask >= 0 && (R.ask += dt) > ASK_T) R.ask = -1;
+  if (R.reply > 0 && (R.reply -= dt) <= 0) { const L = 'Dispatch: Stand down. Keep watching.'; RADIO.put(L, 3, VOX.radio(radioParts(L, {}), L)); }
+}
+function askHud() { const b = $('bAnswer'), on = asking() && !G.over; if (!on) return setCls(b, ''); setCls(b, 'on'); setHtm(b, `ANSWER<small>${G.rad.left} left</small>`); setSty(b, '--p', Math.round((1 - G.rad.ask / ASK_T) * 40) / 40); }
+
+// ---------- the way out changes ----------
+// Every place has a second loading gate with its shutter down. In about one job out of three the driver can't stop at the usual one.
+const ALT_GATE = { park: [0, 7], class: [0, 13], pool: [0, 6], mall: [14, 16], market: [0, 5], library: [0, 7], tower: [9, 16], cinema: [0, 13], station: [0, 14], museum: [9, 16], funpark: [0, 7], airport: [0, 9] };
+const ALT_ODDS = .35, ALT_WAIT = 2.4, VAN_WAIT = 20;
+function altSetup() {
+  G.alt = null; const a = G.tut || G.mode ? null : ALT_GATE[G.map.id]; if (!a) return; const [tx, ty] = a, dx = tx === 0 ? -1 : tx === MW - 1 ? 1 : 0, dy = dx ? 0 : 1, x = tx * TILE + 16, y = ty * TILE + 16;
+  G.alt = { tx, ty, x, y, dx, dy, px: x + dx * 56, py: y + dy * 50, ang: dx ? 0 : Math.PI / 2, st: 'shut', t: 0, use: G.story == null && !(G.mi === 0 && G.diff === 0) && Math.random() < ALT_ODDS };
+}
+const vanWait = () => VAN_WAIT + (G.help === 'driver' ? 8 : 0);
+function vanCall() { // the last pocket is empty
+  G.vanT = vanWait(); G.vanArr = 0; if (G.alt && G.alt.use) { G.alt.st = 'wait'; G.alt.t = 0; }
+}
+const vanHeld = () => !!G.alt && G.alt.st === 'wait'; // the driver is still looking for a place to stop
+function altUpdate(dt) {
+  const A = G.alt; if (!A || A.st === 'shut') return; A.t += dt; if (A.st !== 'wait' || A.t < ALT_WAIT) return;
+  A.st = 'open'; A.t = 0; G.van = A; G.grid[A.ty][A.tx] = 'V'; G.vanT = vanWait() + 3; G.vanArr = 0; G.vanWas = 0; G.vanNow = null; G.skid = []; SFX.horn(); SFX.sweep('bandpass', 500, 900, .7, .08, .03, 0, 2); SFX.sound('clank', .25, .7, .6);
+  HUD.banner(`VAN CAN NOT STOP THERE|new pickup: ${mapPart(A.x, A.y)}`, 4, true);
+}
+function drawAlt() { // drawn over the painted map: the shutter, or the gate behind it with the shutter rolling up
+  const A = G.alt; if (!A || !onScreen(A.x, A.y, 60)) return; const c = ctx, up = A.st === 'open' ? easeInOut(clamp(A.t / .7, 0, 1)) : 0, side = A.dx !== 0, W = side ? 32 : 32, H = 40; c.save(); c.translate(A.x, A.y);
+  if (up > 0) stamp(c, 'altgate' + G.map.id, 52, 64, q => { q.translate(-A.x, -A.y); doorway(q, 'V', A.tx, A.ty); });
+  if (up < 1) { c.beginPath(); c.rect(-17, -25, 34, 42); c.clip(); c.translate(0, -up * H); stamp(c, 'shutter', 36, 44, q => { solid(q, -16, -24, W, H, 24, '#4c5157', '#33373c'); for (let i = 0; i < 9; i++) { bit(q, '#5d636a', -15, -22.6 + i * 4.2, 30, 1); bit(q, 'rgba(0,0,0,.45)', -15, -19.6 + i * 4.2, 30, 1); } bit(q, '#17191c', -16, 13, 32, 3); bit(q, '#8a7436', -4, 10.6, 8, 2); }); }
+  c.restore();
+}
+
+// ---------- help before the job ----------
+// One small favour per job, paid up front and used once. Nothing here plays the job for you: each one takes away a single worry.
+const HELP = [
+  { id: 'drill', n: 'GOOD DRILL', s: 'the safe drill does not jam', k: .2, ok: () => true },
+  { id: 'driver', n: 'CALM DRIVER', s: 'the van waits 8 seconds more', k: .12, ok: () => true },
+  { id: 'camera', n: 'CAMERA GUY', s: 'one camera off for 60 seconds', k: .12, ok: mi => mi >= CAM_FROM },
+];
+const helpCost = (h, mi, d) => Math.max(4, Math.round(rewardFor(mi, d).win * h.k));
+const helpFor = mi => STORY_ON == null ? HELP.filter(h => h.ok(mi)) : [];
+function helpBuy(id) { // right after the level is built
+  G.help = null; const h = helpFor(G.mi).find(q => q.id === id); if (!h) return; const c = helpCost(h, G.mi, G.diff); if (SAVE.candy < c) return; SAVE.candy -= c; persist(); G.help = id;
+  if (id === 'drill' && G.loot && G.loot.safe) G.loot.safe.jammed = true; // as if it had already jammed once
+  if (id === 'camera' && G.cams[0]) G.cams[0].off = 60;
+}
+function helpCard(mi, d) { // the row on the briefing card. Nothing is picked until you tap it, so money is never spent by accident
+  const L = helpFor(mi), box = $('ccHelp'); let on = null; setSty($('ccHelpT'), 'display', L.length ? '' : 'none'); setSty(box, 'display', L.length ? '' : 'none');
+  const draw = () => { box.innerHTML = L.map(h => { const c = helpCost(h, mi, d), no = SAVE.candy < c; return `<button data-h="${h.id}" class="${h.id === on ? 'on' : ''}" aria-pressed="${h.id === on}" ${no ? 'aria-disabled="true"' : ''}>${h.n}<b>${money(c)}</b><small>${no ? 'not enough money' : h.s}</small></button>`; }).join(''); for (const b of box.querySelectorAll('button')) b.onclick = e => { e.stopPropagation(); if (b.getAttribute('aria-disabled')) return SFX.clunk(); on = on === b.dataset.h ? null : b.dataset.h; SFX.click(); draw(); }; };
+  draw(); return () => on;
+}
+
+function heistSetup() { maskSetup(); G.help = null; G.rad = G.tut || G.mode ? null : { left: ASK_MAX, ask: -1, reply: 0 }; }
+function heistUpdate(dt) { maskUpdate(dt); askUpdate(dt); altUpdate(dt); }
 // ===== PERFORMANCE: keep the iPad smooth =====
 // A person is about 60 filled and outlined shapes, and painting into a side picture is one of the slowest things an iPad canvas can do. A
 // chase has everybody running at once, so finished pictures are kept, one per step and direction, and shared by everyone with the same
@@ -6107,7 +6232,7 @@ const HUD = {
   },
   tick(dt) {
     const H = $('hud'); setCls(H, 'on' + (hunted() ? ' hot' : '')); setSty(H, 'opacity', G.intro ? '0' : '1'); setSty(H, 'pointerEvents', G.intro ? 'none' : '');
-    setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud(); prankHud(); lootHud(dt); callHud();
+    setTxt($('hCount'), `${G.stolen}/${G.total}`); vaultHud(); alarmHud(); prankHud(); lootHud(dt); callHud(); askHud();
     if (this.abWas > 0 && G.abCd <= 0 && !G.over) this.abReadyNote(); this.abWas = G.abCd;
     const cd = G.abCd / (G.ch.abil.cd * G.mods.cd); setSty($('abCd'), '--p', Math.round(cd * 100) + '%'); setTxt($('abT'), G.abCd > 0 ? Math.ceil(G.abCd) : '');
     const nh = !G.p.hidden && nearHide(); const hb = $('bHide');
@@ -6132,6 +6257,7 @@ $('hPause').onclick = () => HUD.pause();
 $('bAbil').onclick = () => { SFX.init(); useAbility(); };
 $('bSwap').onclick = () => { if (!G) return; if (G.swap) G.swap = null; else startSwap(); };
 $('bHide').onclick = () => { if (!G) return; if (G.p.hidden) exitHide(); else goHide(nearHide()); };
+$('bAnswer').onclick = () => answerRadio();
 $('bPrank').onclick = () => { if (G) usePrank(); };
 $('pRes').onclick = () => HUD.resume();
 $('pRe').onclick = () => { HUD.resume(); HUD.stop(); if (G.tut) startLevel(-1, 0); else startLevel(G.mi, G.diff, G.entry); };
@@ -6453,9 +6579,9 @@ function callingCard(i, d) {
   let entry = SAVE.entry || 'front'; if (!m.vents && entry === 'vent') entry = 'front';
   const opts = [['front', 'FRONT GATE', 'beside the van'], ['back', 'BACK ALLEY', 'by the manhole'], ['vent', 'VENT', 'already inside']];
   const drawE = () => { $('ccEntry').innerHTML = opts.map(([k, n, s]) => `<button data-e="${k}" class="${k === entry ? 'on' : ''}">${n}<small>${s}</small></button>`).join(''); $('ccEntry').querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation(); entry = SAVE.entry = b.dataset.e; persist(); SFX.click && SFX.click(); drawE(); }); };
-  drawE();
+  drawE(); const help = helpCard(i, d);
   wipe(() => { UI.cur = 'card'; show('card'); }); SFX.horn();
-  const go = () => { $('card').onclick = null; SFX.init(); startLevel(i, d, entry); UI.cur = 'game'; };
+  const go = () => { $('card').onclick = null; SFX.init(); startLevel(i, d, entry); helpBuy(help()); UI.cur = 'game'; };
   setTimeout(() => { $('card').onclick = go; }, 350);
 }
 
@@ -6709,7 +6835,7 @@ function boot(hot) {
   Promise.all(['Anton', 'Oswald', "'Special Elite'"].map(f => document.fonts?.load(`20px ${f}`))).then(() => { MS.w = 0; }, () => { }); // paint the menu again once its lettering is here
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { GEAR, PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
+window.KT = { answer: () => answerRadio(), helpBuy: id => helpBuy(id), altSetup: () => altSetup(), GEAR, vs: C => ventSpot(C), PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e) => startLevel(i, d, e), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====
 function abEditor() {
