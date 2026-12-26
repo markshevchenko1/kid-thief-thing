@@ -137,7 +137,7 @@ function dialogue(lines, kicker, title, done) {
   const D = $('dlg'), cv = $('dlgCv'), box = $('dlgTxt'), nm = $('dlgName');
   $('dlgKick').textContent = kicker; $('dlgTitle').textContent = title;
   show('dlg'); UI.cur = 'dlg';
-  VOX.warm([...new Set(lines.map(l => l[0] === 'you' ? VOX.me() : l[0]))]);
+  VOX.warm([...new Set(lines.map(l => l[0]))]);
   let i = -1, pace = 22, shown = 0, full = '', tStart = 0, tCut = 0, top = 0, raf;
   const looks = {}, lookOf = w => looks[w] || (looks[w] = Object.assign({}, CAST[w].look(), { sack: false }));
   const measure = () => { top = $('dlgBox').offsetTop; };

@@ -424,7 +424,7 @@ function steal(k) {
   if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && !(G.noiseT > 0) && ((G.mode && G.mode.mut.tattle) || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(LINES.kidSaw), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} WITNESSES GOING FOR THE POLICE` : 'A WITNESS IS GOING FOR THE POLICE', 2.2); }
   if (G.loot) G.loot.bump = .35; witnessSteal();
   if (G.mode) modeSteal(k);
-  if (G.stolen >= G.total) { G.vanT = 20; G.vanArr = 0; HUD.banner(G.exit2 ? 'GET OUT: VAN OR MANHOLE' : 'GET TO THE VAN', 2.5, true); SFX.horn(); VOX.mine('van', 1, 3, 1); }
+  if (G.stolen >= G.total) { G.vanT = 20; G.vanArr = 0; HUD.banner(G.exit2 ? 'GET OUT: VAN OR MANHOLE' : 'GET TO THE VAN', 2.5, true); SFX.horn(); }
 }
 function spawnPolice(n, at) { // at: only a place to check, somebody phoned it in
   const d = G.door, p = G.p; SFX.siren();
@@ -452,7 +452,7 @@ function busted(why) {
   if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why;
   G.cause = /van left/i.test(why) ? 'van' : /Pulled out|Found inside/.test(why) ? 'hide' : G.vanT > 0 ? 'vanrun' : G.alertT > 0 ? 'alert' : (G.cop.corner && G.cops.some(c => c.block)) ? 'corner' : G.stolen === 0 ? 'early' : 'chase';
   G.abReady = G.abCd <= 0; SFX.busted(); G.shake = .5; HUD.banner('BUSTED', 3); }
-function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win(); if (!G.tut) VOX.scene('you', pick(ME.win), 'YOU'); }
+function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win(); }
 
 // ---------- update ----------
 function update(dt) {
@@ -517,7 +517,7 @@ function update(dt) {
         G.swap = null; if (G.tut) { G.tut.msg = '<em>A cop SAW you swapping!</em> Get away from him, then try again where no cop is looking.'; HUD.coach(); } else G.exposed = true; goChase(witness, p.x, p.y); shout(witness, '!', 1.6); witness.say = { txt: pick(LINES.swapSeen), t: 2.4 }; radio(witness, p.x, p.y);
         HUD.banner('SEEN CHANGING CLOTHES', 2.2); SFX.alert();
       } else if (S.t >= 5) {
-        p.disg = plainClothes(G.ch.look, k.look); VOX.mine('disg', .8, 1, 1.4); k.noOutfit = true; k.look = Object.assign({}, k.look, OUTFIT_LEFT, { holding: k.look.holding });
+        p.disg = plainClothes(G.ch.look, k.look); k.noOutfit = true; k.look = Object.assign({}, k.look, OUTFIT_LEFT, { holding: k.look.holding });
         k.say = { txt: pick(LINES.kidCloth), t: 2.4 }; G.swap = null;
         HUD.banner('DISGUISED|cops barely notice you', 2, true); SFX.note();
       }

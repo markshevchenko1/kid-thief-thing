@@ -16,12 +16,6 @@ const LINES = {
   boss: ['No alarms. No witnesses. Sit down.', 'Through the drains. Smart.', 'On time. Put it on the table.', 'Good haul. Not the job I asked for.'], bossGood: ['Clean work.', 'That is how it is done.', 'Nobody saw a thing. Good.', 'Every piece. I counted twice.'],
   arrest: ['Vera Crunch. You are under arrest.'], caught: ['I want a lawyer.', 'No comment.', 'You counted wrong.'],
 };
-const ME = { // the thief, under the mask: a few quiet words, never more than one line every 7 seconds
-  start: ['In and out.', 'Nobody saw us come in.', 'Keep it quiet.'], take: ['Got it.', 'Mine now.', 'Too easy.', 'One more.', 'Quiet, kid.', 'Thank you.'], spot: ['They saw me.', 'Time to run.', 'Not good. Move.', 'So much for quiet.'],
-  clear: ['Lost them.', 'That was close.', 'Breathe. Keep going.'], cash: ['Good money.', 'This is getting heavy.', 'That goes in the bag.'], safe: ['And it is open.', 'There we go.'], gold: ['There it is.', 'Worth the trouble.'],
-  van: ['That is all of it. To the van.', 'Time to leave.', 'Where is my ride?'], win: ['Drive.', 'We are done here.', 'Go. Go.'], vent: ['Tight fit.', 'Down we go.'], disg: ['Nobody special.', 'Good enough.'],
-};
-const ME_PICK = { sam: 'Sam. No bonus, no debts.', betty: 'Betty. I will be quick.', bo: 'Bo. I drop things. Not this.', pockets: 'Pockets. Everything fits.', gus: 'Gus. Do not wait up.', nina: 'Nina. You did not hear me.', rex: 'Rex. Try to keep up.', dana: 'Dana. Or somebody who looks like her.', baron: 'The Baron. I expect to be paid.', phil: 'Phil. I was never here.' };
 const COP_VOICES = ['cop1', 'cop2', 'cop3'], AREAS = ['northwest corner', 'northeast corner', 'southwest corner', 'southeast corner', 'north side', 'south side', 'west side', 'east side', 'center'], WAYS = ['north', 'south', 'east', 'west'];
 const copVoice = c => c.gum ? 'gum' : unitVoice(RADIO.unit(c)), unitVoice = u => u === 'Detective' ? 'gum' : COP_VOICES[(parseInt(u.replace(/\D/g, ''), 10) || 0) % 3];
 const kidVoice = k => ['long', 'pony', 'bun', 'twin'].includes(k.look.hs) ? 'kid2' : 'kid1';
@@ -32,9 +26,8 @@ function folkVoice(C) { // from the clothes of the part they play, so the same p
 const whereSay = a => a === 'center' ? 'Right in the middle!' : `The ${a}!`;
 const radioParts = (t, v) => t.replace(/^[^:]+: /, '').split(/(\{\w\})/).map(s => s[0] === '{' ? String(v[s[1]]) : s.replace(/^[\s.,]+/, '').trim()).filter(s => /\w/.test(s)); // "Contact, {a}. Heading {h}." is put together from four clips, like a real relay
 const VOX = {
-  raw: {}, bufs: new Map(), near: null, rad: null, film: null, cries: [], meAt: -99, chaseAt: -99, susAt: -99, n: 0, shown: null, heard: [], said: [],
+  raw: {}, bufs: new Map(), near: null, rad: null, film: null, cries: [], chaseAt: -99, susAt: -99, n: 0, shown: null, heard: [], said: [],
   vol: k => clamp((SAVE['vol' + k] ?? 70) / 100, 0, 1),
-  me: () => 'me_' + SAVE.eq.char,
   has(v, t) { const D = VOX_DATA[v]; return !!(D && D.i[t]); },
   ms(v, t) { const D = VOX_DATA[v]; return D && D.i[t] ? D.i[t][2] : 0; },
   // ----- the files -----
@@ -69,9 +62,6 @@ const VOX = {
     if (this.live0() && L.every(l => this.has(v, l))) Promise.all(L.map(l => this.clip(v, l))).then(C => { if (this.near !== slot || !C.every(Boolean) || this.now() > now + at + .7 || HUD.paused) return; this.wire(); let t0 = SFX.ac.currentTime + Math.max(.01, now + at - this.now()); for (const c of C) { const s = this.put(c, k < .2 && o.min ? this.phone : this.room, t0, (o.vol || 1) * Math.max(k, o.min || 0), o.rate || 1); slot.p.push(s); t0 = s.end + .05; } this.heard.push([v, txt]); if (this.heard.length > 80) this.heard.shift(); }).catch(() => { });
     return true;
   },
-  mine(kind, chance = 1, pri = 1, at = 0) { // the thief you play
-    if (!G || G.tut || Math.random() > chance) return false; const t = this.now(); if (t - this.meAt < (pri > 1 ? 3 : 7)) return false; const l = pick(ME[kind].filter(l => l !== this.meWas)); if (!this.say(this.me(), l, { pri, vol: .8, at, who: 'YOU' })) return false; this.meAt = t; this.meWas = l; return true;
-  },
   radio(parts, cap) { // the relay: key down, a bed of static, the clips of the sentence, squelch. Gives back how long it takes, or 0 without clips
     const who = cap.split(':')[0], v = who === 'Dispatch' ? 'dispatch' : who === 'Control' ? 'control' : unitVoice(who); if (!this.live0() || !parts) return 0; const L = v === 'dispatch' || v === 'control' ? parts : [who, ...parts]; if (!L.every(t => this.has('r_' + v, t)) || !VOX_DATA['r_' + v].ok) return 0;
     const slot = this.rad = {}; Promise.all(L.map(t => this.clip('r_' + v, t))).then(C => {
@@ -86,8 +76,8 @@ const VOX = {
   call(C, n) { // a 911 call: the operator at the desk, the witness is the other voice
     const [who, txt] = C.L[n]; if (who === '911') return RADIO.put('Dispatch: ' + txt, 3, this.operator(txt)); const i = n === 3 ? txt.indexOf('. ') : -1; this.say(C.f.vo, i < 0 ? txt : [txt.slice(0, i), txt.slice(i + 2)], { txt, pri: 5, min: .4, x: C.f.x, y: C.f.y, e: C.f, who: C.f.n.toUpperCase() });
   },
-  scene(who, t, cap) { // story and film scenes: always close to the microphone, and a new line ends the old one. Gives back the length in ms, or 0. cap: the scene has no words of its own on the screen
-    const v = who === 'you' ? this.me() : who; this.hush(); this.quiet(); const len = this.ms(v, t); if (cap) { const e = $('film'); setTxt($('filmW'), cap); setTxt($('filmL'), t); setCls(e, 'on'); clearTimeout(this.capT); this.capT = setTimeout(() => setCls(e, ''), Math.max(1500, len + 300)); }
+  scene(who, t, cap) { // story and film scenes: always close to the microphone, and a new line ends the old one. The thief ('you') has words but no voice (Mark), so those stay silent. Gives back the length in ms, or 0. cap: the scene has no words of its own on the screen
+    const v = who; this.hush(); this.quiet(); const len = this.ms(v, t); if (cap) { const e = $('film'); setTxt($('filmW'), cap); setTxt($('filmL'), t); setCls(e, 'on'); clearTimeout(this.capT); this.capT = setTimeout(() => setCls(e, ''), Math.max(1500, len + 300)); }
     if (!this.live0() || !this.has(v, t)) return 0; const slot = this.film = {}, t0 = performance.now(); this.clip(v, t).then(c => { if (!c || this.film !== slot || performance.now() - t0 > 2500) return; this.wire(); slot.p = this.put(c, this.room, SFX.ac.currentTime + .02, 1); MUSIC.duck(SFX.ac.currentTime, c.len); this.heard.push([v, t]); }).catch(() => { }); return VOX_DATA[v].ok ? len : 0;
   },
   hush() { setCls($('film'), ''); if (this.film) { this.cut(this.film.p); this.film = null; } },
@@ -100,15 +90,14 @@ const VOX = {
   },
   async sample() { const L = Object.keys(VOX_DATA.cry ? VOX_DATA.cry.i : {}).filter(n => n.startsWith('cry')); if (!L.length || !SFX.ac) return; const c = await this.clip('cry', pick(L)).catch(() => null); if (!c) return; this.wire(); this.cut(this.demo); this.demo = this.put(c, this.cryOut, SFX.ac.currentTime + .02, .5); }, // for the slider in the settings
   cryVol(p) { return .5 * clamp(1.1 - dist(p.k.x, p.k.y, G.p.x, G.p.y) / 520, .12, 1); },
-  stolen(k) { if (Math.random() < .5) this.say(kidVoice(k), pick(LINES.kidLost), { pri: 2, x: k.x, y: k.y, vol: .8, e: k, who: 'KID' }); else this.mine('take', .7, 1, .1); this.cry(k); },
+  stolen(k) { if (Math.random() < .5) this.say(kidVoice(k), pick(LINES.kidLost), { pri: 2, x: k.x, y: k.y, vol: .8, e: k, who: 'KID' }); this.cry(k); },
   // ----- who has something new to say (20 times a second, from the music clock) -----
   live() {
     const a = SFX.ac, on = !!a && a.state === 'running', now = this.now(); if (on && this.ac === a) { const t = a.currentTime, d = this.desk() ? .55 : 1; this.out.gain.setTargetAtTime(this.vol('Voice') * 1.25, t, .05); this.cryOut.gain.setTargetAtTime(this.vol('Cry') * d, t, .08); this.room.gain.setTargetAtTime(d, t, .08); } // everybody else is quieter under the dispatcher
-    if (on && this.warmed !== SAVE.eq.char) { this.warmed = SAVE.eq.char; this.warm(['music', 'cry', this.me(), 'kid1', 'kid2', ...COP_VOICES, 'r_dispatch', ...COP_VOICES.map(v => 'r_' + v), 'r_control', 'dispatch', 'boss', 'gum', 'r_gum', 'chair']); }
-    if (!G || !running || G.over || HUD.paused) { if (this.was) { this.was = false; this.quiet(); } return; } this.was = true; if (this.g !== G) { this.quiet(); this.g = G; this.meAt = -99; this.hotWas = false; if (on) this.warm([...new Set((G.folk || []).map(f => f.vo))]); } if (G.intro) return;
-    if (this.near && now > this.near.off) { this.near = null; setCls($('say'), ''); } if (!G.vHi) { G.vHi = true; if (!G.mode) this.mine('start', .8, 1, .4); }
+    if (on && !this.warmed) { this.warmed = true; this.warm(['music', 'cry', 'kid1', 'kid2', ...COP_VOICES, 'r_dispatch', ...COP_VOICES.map(v => 'r_' + v), 'r_control', 'dispatch', 'boss', 'gum', 'r_gum', 'chair']); }
+    if (!G || !running || G.over || HUD.paused) { if (this.was) { this.was = false; this.quiet(); } return; } this.was = true; if (this.g !== G) { this.quiet(); this.g = G; if (on) this.warm([...new Set((G.folk || []).map(f => f.vo))]); } if (G.intro) return;
+    if (this.near && now > this.near.off) { this.near = null; setCls($('say'), ''); }
     const say = (e, v, pri, who) => { if (e.say && e.say !== e.said) { e.said = e.say; this.say(v, e.say.txt, { pri, x: e.x, y: e.y, e, who }); } }, hot = hunted(), name = c => c.gum ? 'DET. GUMDROP' : c.type === 'police' ? 'POLICE' : 'GUARD';
-    if (hot && !this.hotWas) this.mine('spot', .4, 3, .5); else if (!hot && this.hotWas) this.mine('clear', .8); this.hotWas = hot; // sometimes you get the word, mostly the officer does
     for (const c of G.cops) {
       if (c.enterDelay > 0) continue; say(c, copVoice(c), 2, name(c)); if (c.state === c.stWas) continue; const from = c.stWas; c.stWas = c.state; if (c.decoy) continue; const o = { x: c.x, y: c.y, e: c, who: name(c) };
       if (c.state === 'chase' && now - this.chaseAt > 5 && this.dist(c.x, c.y) > .2) { if (this.say(copVoice(c), pick(LINES.chase), { ...o, pri: 3, at: .25 })) this.chaseAt = now; } else if (c.state === 'sus' && from && now - this.susAt > 7 && this.say(copVoice(c), pick(LINES.sus), { ...o, pri: 1 })) this.susAt = now;
@@ -125,8 +114,7 @@ const VOX = {
     const O = [], add = (v, ...L) => { for (const t of L.flat(9)) if (!O.some(o => o[0] === v && o[1] === t)) O.push([v, t]); }, L = LINES, T = Object.values(RADIO_LINES).flat(), cops = [...COP_VOICES, 'gum'];
     for (const v of cops) add(v, Object.values(COP_LINES), L.chase, L.sus, L.swapSeen, L.sealed, L.ventSeen, L.drill, L.goFat, L.go, L.goToo, L.okFat, L.ok); add('gum', L.duel, L.duelHunt, L.duelSpot, L.gumHere, L.gumCell, L.arrest); add('cop1', L.cell);
     for (const v of ['kid1', 'kid2']) add(v, L.kidSaw, L.kidTell, L.kidCloth, L.kidRun, L.kidLost, TUG_SAY); add('boss', L.boss, L.bossGood);
-    for (const c of CHARS) add('me_' + c.id, Object.values(ME), ME_PICK[c.id], L.caught);
-    for (const ch of CHAPTERS) for (const [w, t] of [...ch.pre, ...ch.post]) if (w === 'you') for (const c of CHARS) add('me_' + c.id, t); else add(w, t);
+    for (const ch of CHAPTERS) for (const [w, t] of [...ch.pre, ...ch.post]) if (w !== 'you') add(w, t);
     for (const m of MAPS) for (const C of FOLK[m.theme]) { const v = folkVoice(C), D = WITNESS[C.n] || WITNESS._; add(v, D.see, D.tell, TELL_COP[D.kind], m.name, AREAS.map(whereSay)); if (D.kind === 'young') add(v, Object.values(HELP_SAY)); }
     add('dispatch', CALL_SAY.hello, CALL_SAY.where, CALL_SAY.bye);
     for (const t of T) { const who = t.split(':')[0], vs = who === 'Dispatch' ? ['dispatch'] : who === 'Control' ? ['control'] : cops; for (const v of vs) { add('r_' + v, radioParts(t, {}).filter(s => s !== 'undefined')); for (const [k, W] of [['a', AREAS], ['h', WAYS], ['m', MAPS.map(m => m.name)], ['s', [...Object.values(HIDE_NAMES), 'hiding spot']], ['n', ['1', '2', '3', '4', '5']]]) if (t.includes(`{${k}}`)) add('r_' + v, W); } }

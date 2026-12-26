@@ -7,8 +7,7 @@ W = sys.argv[1]; M = os.environ.get('KOKORO', W + '/model/kokoro-multi-lang-v1_0
 # voice: [speaker number in the model, speed, pitch, size of the throat (above 1 is smaller, a child), muffled by a mask]
 V = dict(cop1=[14, 1.05, 1, 1], cop2=[13, 1.05, .96, .97], cop3=[11, 1.05, 1.04, 1], gum=[16, .95, .92, .96], boss=[27, .92, .86, .94], chair=[21, .95, .94, .98],
   kid=[0, .95, 1.3, 1.16], kid1=[4, .95, 1.28, 1.17], kid2=[2, .95, 1.42, 1.2], dispatch=[9, 1.08, 1, 1], control=[24, 1.05, 1, 1],
-  oldF=[20, .9, .9, 1], oldM=[26, .88, .95, .97], grownAF=[7, 1.05, 1, 1], grownBF=[8, 1.05, 1.04, 1.02], grownAM=[12, 1.05, 1, 1], grownBM=[19, 1.08, 1.05, 1], youngF=[1, 1.1, 1.08, 1.04], youngM=[18, 1.1, 1.08, 1.03],
-  me_sam=[15, 1, .96, 1, 1], me_betty=[10, 1.02, 1, 1, 1], me_bo=[11, .92, .9, .94, 1], me_pockets=[18, 1.05, 1.14, 1.06, 1], me_gus=[14, .92, .78, .88, 1], me_nina=[5, 1, .94, 1, 1], me_rex=[12, 1.1, 1.06, 1.02, 1], me_dana=[3, 1, 1, 1, 1], me_baron=[25, .92, .9, .96, 1], me_phil=[17, .92, .92, .97, 1])
+  oldF=[20, .9, .9, 1], oldM=[26, .88, .95, .97], grownAF=[7, 1.05, 1, 1], grownBF=[8, 1.05, 1.04, 1.02], grownAM=[12, 1.05, 1, 1], grownBM=[19, 1.08, 1.05, 1], youngF=[1, 1.1, 1.08, 1.04], youngM=[18, 1.1, 1.08, 1.03])
 SAY = [(r'\b911\b', 'nine one one'), (r'\bK9\b', 'kay nine'), (r'5:15', 'five fifteen'), (r'\b4B\b', 'four B'), ('FreshCo', 'Fresh Co'), ('Megamall', 'Mega mall'), ('Skyport', 'Sky port'), (r'\bMum\b', 'Mum')]
 NUM = 'zero one two three four five six seven eight nine ten eleven twelve'.split(); SAY += [(r'\b88\b', 'eighty eight'), (r'\b(\d|1[0-2])\b', lambda m: NUM[int(m[1])])]
 T = {}
@@ -40,7 +39,7 @@ def one(a):
     say = text
     for p, r in SAY: say = re.sub(p, r, say)
     if radio and say[-1] not in '.!?,': say += '.'
-    x = tts(c[0], say, c[1] * (1.06 if radio else 1) * (1.08 if '!' in text and not n.startswith('me_') else 1)); shout = '!' in text and not radio
+    x = tts(c[0], say, c[1] * (1.06 if radio else 1) * (1.08 if '!' in text else 1)); shout = '!' in text and not radio
     if c[2] != 1 or c[3] != 1 or shout: x = reshape(x, c[2] * (1.07 if shout else 1), c[3], 1.25 if shout else 1)
     np.save(f, polish(x, mask=len(c) > 4, radio=radio).astype(np.float32)); return f
 if __name__ == '__main__':

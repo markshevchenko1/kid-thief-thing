@@ -129,7 +129,7 @@ function ventUpdate(p, dt) {
     if (!C.seen && !G.tut && (G.policeIn || G.exposed)) { const wit = G.cops.find(c => c.stun <= 0 && !(c.enterDelay > 0) && !c.decoy && canSee(c, p.x, p.y, true)); if (wit) { C.seen = wit; ventSeen(wit, C.v, C.to); } }
     if (k < .3 && Math.random() < dt * 6) SFX.creak(); if (at(.17) || at(.28)) { SFX.sound('clank', .2, 1.9); G.parts.push({ x: C.from[0] + (k < .2 ? -11 : 11), y: C.from[1] - 6, vx: k < .2 ? -45 : 45, vy: -95, g: 420, life: .4, max: .4, col: '#b9c0c8', s: 1.2, k: 'dot' }); } // two screws
     if (at(.31)) SFX.sweep('bandpass', 700, 1500, .22, .07, .02, 0, 1.6); if (at(.84)) SFX.sweep('bandpass', 1400, 700, .2, .06, .02, 0, 1.6);
-    if (k >= 1) { C.phase = 'tunnel'; C.t = 0; G.stat.vent++; SFX.vent(); VOX.mine('vent', .5); }
+    if (k >= 1) { C.phase = 'tunnel'; C.t = 0; G.stat.vent++; SFX.vent(); }
   } else if (C.phase === 'tunnel') {
     if (Math.random() < dt * 9) SFX.creak(); if (Math.random() < dt * 16) { const [x, y] = ventSpot(C); G.parts.push({ x: x + rnd(-6, 6), y: y + rnd(-4, 4), vx: rnd(-10, 10), vy: rnd(-26, -8), life: .4, max: .4, col: '#8d95a1', s: 1.4, k: 'dot' }); }
     if (C.t >= VENT_TUNNEL) { C.phase = 'out'; C.t = 0; p.x = C.to[0]; p.y = C.to[1]; p.svx = p.svy = 0; for (let i = 0; i < 6; i++) G.parts.push({ x: p.x + rnd(-10, 10), y: p.y + rnd(-6, 6), vx: rnd(-22, 22), vy: rnd(-24, -4), life: .6, max: .6, soft: [130, 138, 150], s: rnd(4, 7), k: 'smoke' }); SFX.vent(); if (C.seen) { for (const c of G.cops) if (c.state === 'chase' || c === C.seen) { c.last = [p.x, p.y]; c.lost = 0; c.path = null; c.repath = 0; } } else for (const c of G.cops) if (c.state === 'chase') { c.lost = 99; copSay(c); } }

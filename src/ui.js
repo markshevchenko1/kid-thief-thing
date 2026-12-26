@@ -322,7 +322,7 @@ const UI = {
     }
   },
   buy(kind, id) {
-    if (kind === 'char') { const c = CHARS.find(x => x.id === id); if (SAVE.chars.includes(id)) { SAVE.eq.char = id; SFX.click(); VOX.scene('you', ME_PICK[id], c.name.toUpperCase()); } else if (SAVE.candy >= c.cost) { SAVE.candy -= c.cost; SAVE.chars.push(id); SAVE.eq.char = id; SFX.buy(); toast(`${c.name} is on the crew.`); VOX.scene('you', ME_PICK[id], c.name.toUpperCase()); } else return toast(`${money(c.cost - SAVE.candy)} short.`); }
+    if (kind === 'char') { const c = CHARS.find(x => x.id === id); if (SAVE.chars.includes(id)) { SAVE.eq.char = id; SFX.click(); } else if (SAVE.candy >= c.cost) { SAVE.candy -= c.cost; SAVE.chars.push(id); SAVE.eq.char = id; SFX.buy(); toast(`${c.name} is on the crew.`); } else return toast(`${money(c.cost - SAVE.candy)} short.`); }
     if (kind === 'cry') { const c = CRY.find(x => x.id === id); if (SAVE.cry.includes(id)) { SAVE.eq.cry = id; SFX.click(); } else if (SAVE.candy >= c.cost) { SAVE.candy -= c.cost; SAVE.cry.push(id); SAVE.eq.cry = id; SFX.buy(); toast(`${c.name} bought.`); } else return toast(`${money(c.cost - SAVE.candy)} short.`); }
     if (kind === 'skin') { const s = COPSKINS.find(x => x.id === id), eqs = SAVE.eqSkins;
       if (eqs.includes(id)) { if (eqs.length <= 1) return toast('At least one uniform has to stay in use.'); SAVE.eqSkins = eqs.filter(x => x !== id); SFX.click(); }

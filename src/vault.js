@@ -31,7 +31,7 @@ function vaultUpdate(dt) {
   if (near && V.got.length < 3) { if (!V.nag) { V.nag = true; SFX.clunk(); if (!hunted()) popTxt({ x: p.x, y: p.y - 86, txt: `${3 - V.got.length} NOTE${V.got.length < 2 ? 'S' : ''} MISSING`, col: TAG_AMBER, life: 1.5, big: 1 }); } } else if (!near) V.nag = false;
   const was = V.t; V.t = near && V.got.length === 3 && handsFree() && standing() ? V.t + dt : 0; if (V.t > 0) workOn('crack', V.safe, V.t / CRACK_T, V.safe.x, V.safe.y, {}); // walking away loses the count
   if (V.t > was && Math.floor(V.t * 6) !== Math.floor(was * 6)) SFX.dial(); // dial clicks
-  if (V.t >= CRACK_T) { V.gold = true; V.t = 0; SFX.vent(); VOX.mine('gold', 1, 2, .5); burst(V.safe.wx, V.safe.wy + 6, '#ffd21f', 12); G.parts.push({ k: 'gold', x: V.safe.wx, y: V.safe.wy + 8, vx: 0, vy: 0, tx: p, life: .75, max: .75 }); HUD.banner('SAFE IS OPEN|get out to keep it', 2.6, true); }
+  if (V.t >= CRACK_T) { V.gold = true; V.t = 0; SFX.vent(); burst(V.safe.wx, V.safe.wy + 6, '#ffd21f', 12); G.parts.push({ k: 'gold', x: V.safe.wx, y: V.safe.wy + 8, vx: 0, vy: 0, tx: p, life: .75, max: .75 }); HUD.banner('SAFE IS OPEN|get out to keep it', 2.6, true); }
 }
 function goldCandy(c, x, y, s, t = 0) { // golden wrapped candy
   c.save(); c.translate(x, y); c.scale(s / 40, s / 40); c.lineJoin = 'round'; c.rotate(-.5);
