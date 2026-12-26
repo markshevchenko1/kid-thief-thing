@@ -4,15 +4,18 @@ const SKEY = 'kidthief_save_v1';
 let SLOT = 1; try { SLOT = +localStorage.getItem('kidthief_slot') || 1; } catch (e) { }
 const slotKey = n => n === 1 ? SKEY : SKEY + '_slot' + n;
 function readSlot(n) { try { return JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); } catch (e) { return null; } }
-const DEF_SAVE = () => ({ candy: 0, chars: ['sam'], cry: ['classic'], eq: { char: 'sam', cry: 'classic' }, up: { speed: 0, reach: 0, reward: 0, stealth: 0, hide: 0, cd: 0 }, clears: {}, snd: true, music: true, musicVol: 'medium', vault: {}, skins: ['classic'], eqSkins: ['classic'], introStyle: 'plan', fx: false, abBtn: null, abNote: true, light: 'normal' });
+const DEF_SAVE = () => ({ candy: 0, chars: ['sam'], cry: ['classic'], eq: { char: 'sam', cry: 'classic' }, up: { speed: 0, reach: 0, reward: 0, stealth: 0, hide: 0, cd: 0 }, clears: {}, snd: true, volMusic: 60, volVoice: 80, volCry: 45, volSfx: 80, vault: {}, skins: ['classic'], eqSkins: ['classic'], introStyle: 'plan', fx: false, abBtn: null, abNote: true, light: 'normal' });
 let SAVE = DEF_SAVE();
+function oldSound(s) { // saves from before the sliders had switches: somebody who had the sound off keeps it off
+  if (!s || s.volMusic !== undefined) return; SAVE.volMusic = s.music === false || (s.music === undefined && s.snd === false) ? 0 : { low: 30, high: 100 }[s.musicVol] || 60; if (s.snd === false) SAVE.volVoice = SAVE.volCry = SAVE.volSfx = 0;
+}
 function loadSave(hot) {
   if (hot && hot.slot) SLOT = hot.slot;
   let s = readSlot(SLOT);
   if (!s && hot && hot.save && (hot.slot || 1) === SLOT) s = hot.save;
   SAVE = DEF_SAVE();
   if (s) { const d = DEF_SAVE(); SAVE = Object.assign(d, s); SAVE.up = Object.assign(d.up, s.up || {}); SAVE.eq = Object.assign(d.eq, s.eq || {}); }
-  if (s && s.music === undefined) SAVE.music = s.snd !== false; // sound was off before music existed: stay quiet
+  oldSound(s);
   if (!SAVE.introPicked) SAVE.introStyle = 'plan';
 }
 function persist() { try { localStorage.setItem(slotKey(SLOT), JSON.stringify(SAVE)); localStorage.setItem('kidthief_slot', SLOT); } catch (e) { } UI.wallet(); }
@@ -26,7 +29,8 @@ const diffUnlocked = (i, d) => mapUnlocked(i) && (d === 0 || clearsOf(MAPS[i].id
 const SFX = {
   ac: null, near: 0, hitAt: -9, beat: 0, wail: null,
   init() { if (!this.ac) { try { this.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } try { this.ac && this.ac.resume(); } catch (e) { } },
-  bus() { const a = this.ac; if (this.busOf !== a) { this.busOf = a; const g = this.out = a.createGain(), f = a.createBiquadFilter(), lo = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 8800; f.Q.value = .5; lo.type = 'lowshelf'; lo.frequency.value = 130; lo.gain.value = -5; g.connect(f); f.connect(lo); lo.connect(master(a)); } return this.out; },
+  bus() { const a = this.ac; if (this.busOf !== a) { this.busOf = a; const g = this.out = a.createGain(), f = a.createBiquadFilter(), lo = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 8800; f.Q.value = .5; lo.type = 'lowshelf'; lo.frequency.value = 130; lo.gain.value = -5; g.connect(f); f.connect(lo); lo.connect(master(a)); this.level(); } return this.out; },
+  level() { if (this.out) this.out.gain.setTargetAtTime(1.2 * (SAVE.volSfx ?? 80) / 100, this.ac.currentTime, .03); },
   sound(n, v = .4, rate = 1, delay = 0, dur = 0) { if (!SAVE.snd || !this.ac) return; try { SYN.play(this.ac, this.bus(), n, this.ac.currentTime + delay, v, rate, dur); } catch (e) { } },
   sweep(type, f1, f2, d, v1, v2, delay = 0, q = 1) { if (!SAVE.snd || !this.ac) return; try { SYN.hiss(this.ac, this.bus(), this.ac.currentTime + delay, d, type, f1, f2, v1, v2, q); } catch (e) { } },
   tone(f, d, type = 'square', v = .07, slide = 0, delay = 0) {
@@ -196,15 +200,15 @@ const UI = {
   },
   wallet() { for (const e of document.querySelectorAll('.wv')) e.textContent = money(SAVE.candy); const ch = CHARS.find(c => c.id === SAVE.eq.char) || CHARS[0]; $('mwho').innerHTML = `<b>${ch.name}</b><i style="font-style:normal">${maskName(ch)}</i>`; },
   renderSettings() {
-    const tab = this.setTab || 'music', on = (v, x) => v === x ? 'yel' : '';
-    const TABS = [['music', 'MUSIC'], ['sound', 'SOUND'], ['controls', 'CONTROLS'], ['gameplay', 'GAMEPLAY'], ['graphics', 'GRAPHICS']];
+    const tab = this.setTab === 'music' ? 'sound' : this.setTab || 'sound', on = (v, x) => v === x ? 'yel' : '';
+    const TABS = [['sound', 'SOUND'], ['controls', 'CONTROLS'], ['gameplay', 'GAMEPLAY'], ['graphics', 'GRAPHICS']];
     const row = (title, desc, btns) => `<div class="srow"><div class="stx"><h3>${title}</h3>${desc ? `<p>${desc}</p>` : ''}</div><div class="sb">${btns}</div></div>`;
     const tick = (key, v) => `<button class="tick ${v ? 'on' : ''}" role="checkbox" aria-checked="${v}" data-tick="${key}"><i></i><span>${v ? 'ON' : 'OFF'}</span></button>`;
+    const slide = (key, title, desc) => row(title, desc, `<label class="vol"><input type="range" id="${key}" min="0" max="100" step="5" value="${SAVE[key]}" aria-label="${title}" style="--v:${SAVE[key]}%"><output for="${key}">${SAVE[key] ? SAVE[key] + '%' : 'OFF'}</output></label>`);
     const intro = SAVE.introStyle || 'plan', mini = SAVE.mini || 'medium';
     const body = {
-      music: row('MUSIC', 'Low and quiet until someone notices you.', tick('music', SAVE.music !== false))
-        + row('MUSIC VOLUME', '', ['low', 'medium', 'high'].map(k => `<button class="btn ${on(SAVE.musicVol || 'medium', k)}" data-mvol="${k}">${k.toUpperCase()}</button>`).join('')),
-      sound: row('SOUND EFFECTS', 'Sirens, radio, footsteps, doors.', tick('snd', !!SAVE.snd)),
+      sound: slide('volMusic', 'MUSIC', 'Low and quiet until someone notices you.') + slide('volVoice', 'VOICE LINES', 'The crew, the police, the radio, everybody who talks.')
+        + slide('volCry', 'CRYING KIDS', 'What you hear when you take a candy.') + slide('volSfx', 'SOUND EFFECTS', 'Sirens, doors, footsteps, the van.'),
       controls: row('ABILITY BUTTON', `Move it and change its size.${SAVE.abBtn ? ' Your own layout is on.' : ''}`, `<button class="btn yel" id="abEditGo">EDIT LAYOUT</button><button class="btn" id="abResetGo">RESET</button>`)
         + row('MINI-MAP SIZE', 'The map in the corner. Tap it during a job to open it full size.', ['small', 'medium', 'large'].map(k => `<button class="btn ${on(mini, k)}" data-mini="${k}">${k.toUpperCase()}</button>`).join('')),
       gameplay: row('LEVEL INTRO', 'How each job starts.', [['plan', 'BLUEPRINT'], ['vs', 'COUNTDOWN'], ['walk', 'WALK-IN'], ['none', 'NONE']].map(([k, l]) => `<button class="btn ${on(intro, k)}" data-intro="${k}">${l}</button>`).join(''))
@@ -222,7 +226,10 @@ const UI = {
     for (const b of Q('[data-mini]')) b.onclick = () => { SAVE.mini = b.dataset.mini; applyMini(false); redo(); };
     for (const b of Q('[data-rep]')) b.onclick = () => { SAVE.replay = b.dataset.rep === '1'; redo(); };
     for (const b of Q('[data-tick]')) b.onclick = () => { const k = b.dataset.tick; SAVE[k] = !b.classList.contains('on'); SFX.init(); redo(); };
-    for (const b of Q('[data-mvol]')) b.onclick = () => { SAVE.musicVol = b.dataset.mvol; redo(); };
+    for (const e of Q('.vol input')) { // you hear the change while you drag, and a sample when you let go
+      e.oninput = () => { const v = SAVE[e.id] = +e.value; e.style.setProperty('--v', v + '%'); e.nextElementSibling.textContent = v ? v + '%' : 'OFF'; if (e.id === 'volSfx') { SAVE.snd = v > 0; if (SFX.ac) SFX.level(); } };
+      e.onchange = () => { persist(); SFX.init(); VOX.live(); if (e.id === 'volSfx') SFX.clunk(); if (e.id === 'volVoice') VOX.scene('cop1', pick(LINES.chase), 'POLICE'); if (e.id === 'volCry') VOX.sample(); };
+    }
     if ($('abEditGo')) $('abEditGo').onclick = () => { SFX.click(); abEditor(); };
     if ($('abResetGo')) $('abResetGo').onclick = () => { SAVE.abBtn = null; persist(); SFX.click(); applyAbBtn(); this.renderSettings(); toast('Ability button reset.'); };
   },
@@ -247,7 +254,7 @@ const UI = {
     persist();
     if (fresh) { try { localStorage.removeItem(slotKey(n)); } catch (e) { } }
     SLOT = n; SAVE = DEF_SAVE(); const s = fresh ? null : readSlot(n);
-    if (s) { const d = DEF_SAVE(); SAVE = Object.assign(d, s); SAVE.up = Object.assign(d.up, s.up || {}); SAVE.eq = Object.assign(d.eq, s.eq || {}); if (s.music === undefined) SAVE.music = s.snd !== false; }
+    if (s) { const d = DEF_SAVE(); SAVE = Object.assign(d, s); SAVE.up = Object.assign(d.up, s.up || {}); SAVE.eq = Object.assign(d.eq, s.eq || {}); oldSound(s); }
     persist(); SFX.buy(); toast(fresh ? `New game in save ${n}.` : `Save ${n} loaded.`); this.renderSaves();
   },
   renderMaps() {
@@ -513,7 +520,7 @@ const Scenes = {
       const V = stage(W, H), K = V.K; hideoutBG(c, V, t);
       const wk = clamp(t / .9, 0, 1); act(c, V, 'boss', BOSS, 27, -2, t, Math.PI / 2 + .45, 1, false, LAMP_L); act(c, V, 'me', me, -60 + 33 * easeOut(wk), -2, t, wk < 1 ? 0 : Math.PI / 2 - .4, 1, wk < 1, LAMP_R);
       c.save(); c.translate(V.cx, V.fy - 24 * K); c.scale(K, K); paintTable(c, 90, 24, 11); duffelBag(c, -27, 7, .8, 1); cashStack(c, 24, 6, 4); cashStack(c, 31, 7, 2); c.restore(); vignette(c, W, H);
-      if (t > .9 && t < T_CARD) subtitle(c, V, 'SPRINKLES', 'No alarms. No witnesses. Sit down.', Math.min((t - .9) * 5, (T_CARD - t) * 5));
+      if (t > .9 && t < T_CARD) subtitle(c, V, 'SPRINKLES', LINES.boss[0], Math.min((t - .9) * 5, (T_CARD - t) * 5), 'boss');
       if (t > T_CARD) { // the crew file, laid over the scene
         const k = easeOut(clamp((t - T_CARD) / .35, 0, 1)); cutBlack(c, W, H, .5 * k); const room = V.wide ? W * .6 : W * .92, cw = Math.min(room, H * (V.wide ? .82 : .5), 560), ch2 = cw * .66, x0 = V.cx - cw / 2, y0 = (V.wide ? H * .5 : H * .3) - ch2 / 2 + (1 - k) * 60, u = cw / 100;
         c.save(); c.globalAlpha = k; c.translate(V.cx, y0 + ch2 / 2); c.rotate(-.022); c.translate(-V.cx, -y0 - ch2 / 2); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x0 + u * 1.2, y0 + u * 1.6, cw, ch2); c.fillStyle = '#8f7c55'; c.fillRect(x0 - u * 1.6, y0 - u * 1.6, cw + u * 3.2, ch2 + u * 3.2); c.fillRect(x0 + u * 58, y0 - u * 5, u * 30, u * 5); c.fillStyle = '#cfc8b4'; c.fillRect(x0, y0, cw, ch2);
@@ -535,7 +542,7 @@ const Scenes = {
         const V = stage(W, H, true, W > H * 1.1 ? .74 : .6); once('siren', () => { SFX.tone(520, 1.4, 'sine', .02, 180); SFX.tone(700, 1.4, 'sine', .02, -180, 1.4); }); setArt(c, 'run', V, paintRunway); const L = { side: 1, dark: .55, rim: [255, 214, 160] }, d = clamp((t - .6) / 3.6, 0, 1) * 34, mv = t > .6 && t < 4.2;
         inUnits(c, V, () => { carSide(c, V.wide ? 92 : 62, 12, .86, true); carLights(c, V.wide ? 92 : 62, 12, .86, t); });
         act(c, V, 'off', off, -39 + d, 13, t + .3, mv ? 0 : Math.PI / 2 - .5, 1, mv, L); act(c, V, 'crunch', crunch, -20 + d, 14, t, mv ? .1 : Math.PI / 2 - .3, 1, mv, L); act(c, V, 'gum', GUM_LOOK, V.wide ? 56 : 38, 16, t, Math.PI - .5, 1, false, L);
-        typeLine(c, 'CITY AIRFIELD, 04:52', W * .05, H - Math.max(24, H * .075) - 30, Math.min(20, W / 22), t - .5); if (t > 2.4) subtitle(c, { W, H: H - (V.wide ? 0 : 64) }, V.wide ? 'GUMDROP' : '', 'Vera Crunch. You are under arrest.', Math.min((t - 2.4) * 4, (T_B - t) * 4)); vignette(c, W, H); cutBlack(c, W, H, Math.max(1 - t * 2, (t - T_B + .35) * 3));
+        typeLine(c, 'CITY AIRFIELD, 04:52', W * .05, H - Math.max(24, H * .075) - 30, Math.min(20, W / 22), t - .5); if (t > 2.4) subtitle(c, { W, H: H - (V.wide ? 0 : 64) }, V.wide ? 'GUMDROP' : '', LINES.arrest[0], Math.min((t - 2.4) * 4, (T_B - t) * 4), 'gum'); vignette(c, W, H); cutBlack(c, W, H, Math.max(1 - t * 2, (t - T_B + .35) * 3));
       } else if (t < T_C) {
         const e = t - T_B, V = stage(W, H, true, .62), off2 = 292 - (V.R + V.L) / 2 + e * 1.6; drawStreet(c, V, t, off2, 0); cutBlack(c, W, H, 0); c.fillStyle = 'rgba(214,150,110,.13)'; c.fillRect(0, 0, W, H); const L = { side: 1, dark: .4, rim: [255, 196, 140] };
         inUnits(c, V, () => { for (const [x, y, w, h, o] of [[-34, 4, 17, 13, 1], [-15, 4, 15, 11, 1], [-26, -9, 16, 11, 1], [3, 5, 17, 13, 1], [22, 4, 14, 10, 0]]) crate(c, x - e * 1.6, y, w, h, '#5a4630', !!o); });
@@ -567,8 +574,8 @@ const Scenes = {
     const stole = G.stolen, place = G.map ? G.map.name : 'Training yard';
     const gum = G.story != null && CHAPTERS[G.story] && CHAPTERS[G.story].gum;
     const copL = gum ? GUM_LOOK : Object.assign({ skin: '#b98a62', hair: '#1d1712', hs: 'short' }, COPSKINS.find(s => s.id === pick(SAVE.eqSkins || ['classic']))?.look || COPSKINS[0].look, { torch: false });
-    const quip = gum ? pick(['I said I would find you.', 'You made one mistake. I only needed one.']) : pick(['You have the right to remain silent. Use it.', 'Make yourself comfortable.', 'Nobody called for you.']);
-    const line = pick(['I want a lawyer.', 'No comment.', 'You counted wrong.']);
+    const quip = pick(gum ? LINES.gumCell : LINES.cell);
+    const line = pick(LINES.caught);
     const cuffed = Object.assign({}, ch.look, { cuffed: true, sack: false, cape: null }), bare = Object.assign({}, cuffed, { mask: null, hat: null });
     const fired = {}, once = (k, f) => { if (!fired[k]) { fired[k] = 1; if (!Scenes.quiet) f(); } };
     const flashAt = [.7, 1.75], num = fileNo();
@@ -594,9 +601,9 @@ const Scenes = {
         const ex = Math.max(V.L + 19, -48), ey = V.wide ? 8 : 10; c.save(); c.translate(ex, ey); softGlow(c, 0, -14, 34, AMBER, .5); paintTable(c, 40, 26, 6); evidenceBag(c, -6, 4, .92, ch.look); duffelBag(c, 11, 4.5, .56); c.restore();
       });
       if (t < T_LEAVE + 3) { const mv = t > T_LEAVE, x = mv ? 60 + (t - T_LEAVE) * 34 : 60; act(c, V, 'cop', copL, x, 20, t, mv ? 0 : Math.PI + .5, 1.12, mv, { side: -1, dark: .86, rim: [120, 150, 190], edge: .5 }); }
-      c.restore(); vignette(c, W, H); if (t > T_CELL + .2 && t < T_SHUT + .1) subtitle(c, V, gum ? 'GUMDROP' : 'OFFICER', quip, Math.min((t - T_CELL - .2) * 5, (T_SHUT + .1 - t) * 5));
+      c.restore(); vignette(c, W, H); if (t > T_CELL + .2 && t < T_SHUT + .1) subtitle(c, V, gum ? 'GUMDROP' : 'OFFICER', quip, Math.min((t - T_CELL - .2) * 5, (T_SHUT + .1 - t) * 5), gum ? 'gum' : 'cop1');
       fadeTop(c, W, H * .34, (t - T_SHUT) * 3); const BS = Math.min(76, W / 7, H * .13), by = Math.max(20, H * .065) + BS * .8 + H * .012; filmTitle(c, 'BUSTED', V.cx, by, BS, t - T_SHUT); if (t > T_SHUT + .4) typeLine(c, V.wide || t < 9 ? why.replace(/!+$/, '.') : '', V.cx, by + BS * 1.15, Math.min(18, W / 24), t - T_SHUT - .4, { align: .5, plate: 'rgba(5,7,11,.7)', cps: 34 });
-      if (H > 480 && t > T_LEAVE + 1.2 && t < T_LEAVE + 4.4) sayNear(c, V, 26, -56, line, Math.min((t - T_LEAVE - 1.2) * 3, (T_LEAVE + 4.4 - t) * 3));
+      if (H > 480 && t > T_LEAVE + 1.2 && t < T_LEAVE + 4.4) sayNear(c, V, 26, -56, line, Math.min((t - T_LEAVE - 1.2) * 3, (T_LEAVE + 4.4 - t) * 3), 'you');
       letterbox(c, W, H, V.wide ? 1 : .6); cutBlack(c, W, H, 1 - (t - T_CELL) * 4);
     }, report('CHARGE SHEET', `NO. ${num}`, [['Subject', ch.name], ['Location', place], ['Charge', stole ? `Theft, ${stole} count${stole > 1 ? 's' : ''}` : 'Attempted theft'], ['Property', stole ? 'Recovered in part' : 'One mask, one bag'], ['Missed in the search', '+' + money(kept)]], `<div class="tot"><span data-n="${kept}">+${money(kept)}</span></div>`) + `<div class="btns"><button class="btn yel" id="sRetry">${ICO.retry}TRY AGAIN</button><button class="btn" id="sMaps">${ICO.map}MAPS</button><button class="btn red" id="sMenu">${ICO.home}MENU</button></div>`, T_SHUT + .5);
     $('sRetry').onclick = () => { SFX.click(); if (mi < 0) startTutorial(); else callingCard(mi, d); }; // retry: pick your entry again
@@ -667,7 +674,7 @@ const Scenes = {
     const unlocked = wasNextLocked && mapUnlocked(mi + 1) ? `NEW TARGET: ${MAPS[mi + 1].name.toUpperCase()}` : (d < 2 && first ? `${DIFFS[d + 1]} UNLOCKED` : '');
     const ch = G.ch, n = G.total, viaExit = !!G.viaExit, lootPaid = G.lootPaid || 0, num = fileNo(), clock = `02:${String(Math.floor(G.t / 60) % 60).padStart(2, '0')}:${String(Math.floor(G.t % 60)).padStart(2, '0')}`;
     const me = Object.assign({}, ch.look, { sack: ch.look.sack ? .9 : false, fast: true }), light = Object.assign({}, ch.look, { sack: false });
-    const praise = pick(['Clean work.', 'That is how it is done.', 'Nobody saw a thing. Good.', 'Every piece. I counted twice.']);
+    const praise = pick(LINES.bossGood);
     // shot 1: the street (door shuts, the van pulls off). shot 2: the count on the table
     const T_IN = 1.35, T_DOOR = 1.5, T_GO = 1.85, T_CUT = 3.4, T_COUNT = 4.2, step = Math.min(.16, 1.8 / Math.max(1, n)), T_END = T_COUNT + n * step + .4;
     const fired = {}, once = (k, f) => { if (!fired[k]) { fired[k] = 1; if (!Scenes.quiet) f(); } };
@@ -699,7 +706,7 @@ const Scenes = {
       const per2 = n <= 4 ? 4 : n <= 8 ? Math.ceil(n / 2) : 6;
       for (let i = 0; i < n; i++) { const k = clamp((t - T_COUNT - i * step + .22) / .22, 0, 1); if (k <= 0) continue; const row = Math.floor(i / per2), tx = -14 + (i % per2) * 6.6 + (row % 2) * 2, ty = 3 + row * 3.6; if (k >= 1) { c.fillStyle = 'rgba(0,0,0,.45)'; ell(c, tx + .5, ty + 1.3, 3, .8); c.fill(); } lootPiece(c, i, -33 + (tx + 33) * k, 1 + (ty - 1) * k - Math.sin(k * Math.PI) * 9, .84); }
       if (gold && done) { softGlow(c, 6, -1, 15, [255, 200, 90], .55 + .1 * Math.sin(t * 2)); goldCandy(c, 6, -1.4, 10); } c.restore(); vignette(c, W, H);
-      if (t > T_CUT + .3 && t < T_COUNT + .5) subtitle(c, V, 'SPRINKLES', viaExit ? 'Through the drains. Smart.' : 'On time. Put it on the table.', Math.min((t - T_CUT - .3) * 5, (T_COUNT + .5 - t) * 5)); else if (done && t < T_END + 4) sayNear(c, V, 0, 2, fail ? 'Good haul. Not the job I asked for.' : praise, Math.min((t - T_END) * 4, (T_END + 4 - t) * 3));
+      if (t > T_CUT + .3 && t < T_COUNT + .5) subtitle(c, V, 'SPRINKLES', viaExit ? LINES.boss[1] : LINES.boss[2], Math.min((t - T_CUT - .3) * 5, (T_COUNT + .5 - t) * 5), 'boss'); else if (done && t < T_END + 4) sayNear(c, V, 0, 2, fail ? LINES.boss[3] : praise, Math.min((t - T_END) * 4, (T_END + 4 - t) * 3), 'boss');
       if (t > T_COUNT && landed && !(done && t < T_END + 4)) typeLine(c, `COUNT ${landed} / ${n}`, V.cx, V.fy + K, clamp(K * 3.1, 11, 20), 9, { align: .5, col: '#d0a24a' });
       if (done && fail) fadeTop(c, W, H * .3, (t - T_END) * 3);
       if (done && !fail) { // title and the three marks
@@ -746,4 +753,4 @@ function abEditor() {
   $('aeDone').onclick = () => { const d = def(); SAVE.abBtn = (Math.abs(L.x - d.x) < .01 && Math.abs(L.y - d.y) < .01 && L.s === 84) ? null : L; persist(); applyAbBtn(); E.classList.remove('on'); SFX.click(); UI.renderSettings(); };
   place(); E.classList.add('on');
 }
-Object.assign(window.KT, { SYN, RADIO, HEAT, SFX, mapPart }); // test hooks for the sound
+Object.assign(window.KT, { VOX, SCORE, LINES, VOX_DATA, SYN, RADIO, HEAT, SFX, mapPart }); // test hooks for the sound

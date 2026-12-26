@@ -1,8 +1,8 @@
 // ===== MUSIC =====
-// Every sound is made by this code, there are no sound files. SYN works out drums, bass and metal hits once as short recordings and plays
-// those back, so one note is only two audio nodes and even the loudest chase stays cheap on the iPad. MUSIC plays four moods with them:
-//  menu: the planning room, slow and dark · sneak: nearly empty, one low pulse · sus: the pulse doubles, something rises · chase: industrial, 144 bpm
-const MUSIC_VOL = { low: .26, medium: .5, high: .85 };
+// SYN works out metal hits, cloth, engines and other sound effects in code, once, and plays those recordings back. MUSIC is the score: real strings,
+// brass and drums (SCORE), put together note by note while you play, so it follows what happens. Four moods, one channel each:
+//  menu: slow chords and a piano · sneak: a clock and one held note · sus: the strings start and tighten · chase: strings, war drums, low brass
+const musicVol = v => .85 * Math.pow(v / 100, 1.3); // the slider in the settings
 const hz = m => 440 * Math.pow(2, (m - 69) / 12), semi = n => Math.pow(2, n / 12);
 const OUTS = new WeakMap();
 function master(ac) { // everything leaves through here: a limiter, then a soft ceiling. Nothing can get above -1 dB, so it never clips or hurts
@@ -74,92 +74,76 @@ const SYN = {
   },
 };
 
-// ---------- the tunes ----------
-// Bass lines are 16 steps long, one character a step: how many half notes above low E (c = one octave), . = let it ring or rest.
-const TUNE = {
-  riff: ['0.00.0010.00.036', '00.0c.00.0c.1.30', '0..0..0.1..1..63', '0.0c0.0.1.1c1.6.', '000.0..c000.3.1.', '0.10.0..0.10.6.3'],
-  kick: { run: 'x...x...x...x..x', brk: 'x..x..x...x..x..', half: 'x.........x.....', grind: 'x...x..xx...x...' }, snare: { run: '....x.......x...', brk: '....x..o.o..x..o', half: '........x.......', grind: '....x.......x.o.' },
-  hat: { run: 'o.x.o.x.o.x.o.x.', brk: 'xoxxoxxoxoxxoxxo', half: 'x.o.x.o.x.o.x.oo', grind: 'xxoxxxoxxxoxxxox' }, stab: ['..x..x..........', '......x..x......', 'x..x..x.........', '..............x.', '................'],
-  acts: ['run', 'brk', 'grind', 'half', 'run', 'grind', 'brk', 'half'], up: [0, 0, 3, -2, 0, 1, 3, -4], // each act is 8 bars, moved up or down a few notes
-  sneak: [[40, 47, 52, 53], [40, 46, 52, 55], [38, 45, 52, 53], [40, 47, 53, 58]], menu: [[40, 47, 55, 59], [36, 48, 52, 59], [45, 48, 52, 59], [35, 47, 54, 57]],
+// ---------- the score ----------
+// A thriller film score, not a song: a clock, a held low note, short hard strokes of low strings, war drums and low brass. No beat to nod along to.
+// The instruments are recordings (audio/music-*.mp3, made by tools/voices/score.py): name: [[recording, the note it was played on], ...].
+const BANK = { spic: [['spicA', 40], ['spicB', 47], ['spicC', 52]], low: [['lowA', 28], ['lowB', 33]], str: [['strA', 40], ['strB', 47], ['strC', 54]], trem: [['trem', 64]], braam: [['braam', 28]], horn: [['horn', 52]], pno: [['pnoA', 28], ['pnoB', 52]], chug: [['chug', 40]], taiko: [['taiko', 40]], tom: [['tom', 43]], timp: [['timp', 40]], roll: [['roll', 40]], cym: [['cym', 40]] };
+const STAND_IN = { spic: ['bass', 28, .6], low: ['sub', 28, .7], str: ['sub', 28, .3], braam: ['brass', 28, 1], horn: ['brass', 40, .4], pno: ['glass', 64, .5], chug: ['grit', 40, .5], taiko: ['thud', 40, 1.2], tom: ['thud', 36, .8], timp: ['pulse', 40, .8] }; // made in code, for the first seconds or without a connection
+const TUNE = { // 16 steps a bar, one character a step: half notes above the low E of the cellos, . = rest
+  ost: ['0001000300010006', '0003000600050003', '0000100030001010', '0070006000300010', '0c00b000a0006000', '0011003300110066'], hit: '0..3..6...a..d..', hunt: ['0...0.3.0..0.1..', '0..0..1.0..0..6.'],
+  drum: { drive: 'X..x..x...x..x..', hunt: 'X..xx.x.X..x.xx.', climb: 'X.....x.X.....xx', grip: 'X.........x.....' }, acts: ['drive', 'hunt', 'climb', 'grip'], horn: [52, 53, 52, 55, 52, 53, 58, 57], climb: [0, 0, 1, 1, 3, 3, 4, 6],
+  menu: [[40, 47, 55], [36, 48, 55], [45, 48, 52], [35, 47, 54]], pno: { 0: 64, 22: 71, 28: 67, 64: 60, 86: 67, 92: 66 },
   luck(a, b) { let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 7, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }, // the same step always rolls the same number
 };
+const SCORE = { // the recordings, unpacked one at a time while the menu is up
+  b: {}, busy: false,
+  async load() { if (this.busy || this.done) return; this.busy = true; try { if (await VOX.load('music')) { for (const n of Object.keys(VOX_DATA.music.i)) if (!this.b[n]) { this.b[n] = await VOX.clip('music', n); VOX.bufs.delete('music|' + n); } this.done = true; VOX_DATA.music.b = null; VOX.raw.music = null; } } catch (e) { } if (!this.done) setTimeout(() => { this.busy = false; }, 15000); },
+};
 const MUSIC = {
-  ac: null, out: null, mood: 'menu', step: 0, next: 0, hold: 0, seed: 1, grp: null, long: [], bpm: { menu: 70, sneak: 72, sus: 144, chase: 144 },
+  ac: null, out: null, mood: 'menu', step: 0, next: 0, hold: 0, seed: 1, grp: null, long: [], bpm: { menu: 66, sneak: 80, sus: 132, chase: 132 },
   wire(ac) { // each mood has its own channel (grp) -> muffler (when you hide) -> room for the radio -> volume -> limiter
     this.ac = ac; const G1 = v => { const g = ac.createGain(); g.gain.value = v; return g; };
     this.lp = ac.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 12000; this.lp.Q.value = .5; this.dk = G1(1); this.out = G1(0);
-    const lo = ac.createBiquadFilter(), hi = ac.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 130; lo.gain.value = -6; hi.type = 'highshelf'; hi.frequency.value = 2200; hi.gain.value = 5; this.lp.connect(lo); lo.connect(hi); hi.connect(this.dk); // an iPad speaker has no deep bass, so the weight sits in the middle
+    const lo = ac.createBiquadFilter(), hi = ac.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 130; lo.gain.value = -3; hi.type = 'highshelf'; hi.frequency.value = 2200; hi.gain.value = 3; this.lp.connect(lo); lo.connect(hi); hi.connect(this.dk); // an iPad speaker has no deep bass, so the weight sits in the middle
     this.dk.connect(this.out); this.out.connect(master(ac));
     this.far = G1(1); const d = ac.createDelay(1), f = ac.createBiquadFilter(), fb = G1(.46), pre = ac.createBiquadFilter(); d.delayTime.value = .3125; f.type = pre.type = 'lowpass'; f.frequency.value = 1500; pre.frequency.value = 2600; // a dark echo: whatever goes in here sounds far away
     this.far.connect(pre); pre.connect(d); d.connect(f); f.connect(fb); fb.connect(d); f.connect(this.lp); pre.connect(this.lp); this.grp = null; this.long = []; this.channel(0);
   },
   channel(t) { // a clean channel for a new mood
-    const ac = this.ac, g = this.grp = ac.createGain(), b = this.bs = ac.createGain(), f = this.bf = ac.createBiquadFilter(), e = this.snd = ac.createGain(); f.type = 'lowpass'; f.Q.value = 1; f.frequency.value = 5200; b.connect(f); f.connect(g); g.connect(this.lp); e.connect(this.far);
+    const ac = this.ac, g = this.grp = ac.createGain(), b = this.bs = ac.createGain(), f = this.bf = ac.createBiquadFilter(), e = this.snd = ac.createGain(); f.type = 'lowpass'; f.Q.value = 1; f.frequency.value = 9000; b.connect(f); f.connect(g); g.connect(this.lp); e.connect(this.far);
   },
   shift(m, t) { // the old mood fades under the new one, so changes never click. A chase cuts in hard, everything else slides
     const old = this.grp, oe = this.snd, was = this.mood, k = m === 'chase' ? .035 : was === 'chase' ? .55 : .7; for (const n of [old, oe]) { n.gain.setValueAtTime(1, t); n.gain.setTargetAtTime(0, t, k); }
     for (const s of this.long) try { s.stop(t + k * 7); } catch (e) { } this.long = []; setTimeout(() => { old.disconnect(); oe.disconnect(); }, (t - this.ac.currentTime + k * 8) * 1000);
-    this.channel(t); this.mood = m; if (m === 'chase') this.seed++; if (was === 'chase' && m !== 'chase') { this.hit('boom', t, .3, .8); this.long.push(SYN.hiss(this.ac, this.grp, t, 2.2, 'bandpass', 2400, 160, .16, .002, .7)); } // the air goes out of it
+    this.channel(t); this.mood = m; if (m === 'chase') this.seed++; if (was === 'chase' && m !== 'chase') { this.play1('braam', 28, t, .16); this.play1('timp', 40, t, .4); } // the air goes out of it
   },
   hit(n, t, v, rate = 1, dur = 0, out = this.grp) { SYN.play(this.ac, out, n, t, v, rate, dur); },
-  kick(t, v) { this.hit('kick', t, v); const b = this.bs.gain; b.setTargetAtTime(.38, t, .004); b.setTargetAtTime(1, t + .035, .05); }, // the bass ducks under every kick
-  pad(t, notes, dur, v, c1, c2, air = 0) { // one long chord: two slightly out of tune strings a note, through one slow filter
-    const ac = this.ac, f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.Q.value = 2; f.frequency.setValueAtTime(c1, t); f.frequency.linearRampToValueAtTime(c2, t + dur * .6); f.frequency.linearRampToValueAtTime(c1, t + dur);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + dur * .32); g.gain.setValueAtTime(v, t + dur * .66); g.gain.linearRampToValueAtTime(0, t + dur); f.connect(g); g.connect(this.grp);
-    notes.forEach((m, i) => { for (const c of [-6, 7]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = c + i; o.connect(f); o.start(t); o.stop(t + dur + .02); this.long.push(o); o.kt = g; if (!i && c < 0) o.onended = SYN.off; } });
-    if (air) this.long.push(SYN.hiss(ac, this.grp, t, dur, 'bandpass', 380, 520, air, air * .7, .8)); if (this.long.length > 48) this.long.splice(0, 24);
+  play1(n, m, t, v, dur = 0, out = this.grp) { // one note of an instrument: the closest recording, moved to the right pitch
+    let best = null; for (const [r, root] of BANK[n]) if (SCORE.b[r] && (!best || Math.abs(m - root) < Math.abs(m - best[1]))) best = [SCORE.b[r], root]; if (!best) { const F = STAND_IN[n]; if (F) this.hit(F[0], t, v * F[2], semi(m - F[1]), 0, out); return 0; }
+    const ac = this.ac, s = ac.createBufferSource(), g = ac.createGain(), rate = semi(m - best[1]), len = best[0].len / rate; s.buffer = best[0].b; s.playbackRate.value = rate; g.gain.setValueAtTime(v, t); if (dur && dur < len) { g.gain.setValueAtTime(v, t + dur * .75); g.gain.linearRampToValueAtTime(0, t + dur); }
+    s.connect(g); g.connect(out); s.kt = g; s.onended = SYN.off; s.start(t, best[0].at, dur && dur < len ? (dur + .02) * rate : best[0].len); if (len > 2) { this.long.push(s); if (this.long.length > 48) this.long.splice(0, 24); } return len;
   },
-  riser(t, dur, v, n = 28) { // noise and a detuned pair of strings climbing until the moment something happens
-    const ac = this.ac, f = ac.createBiquadFilter(), g = ac.createGain(); this.long.push(SYN.hiss(ac, this.grp, t, dur, 'bandpass', 300, 6200, v * .03, v, 1.1));
-    f.type = 'lowpass'; f.Q.value = 3; f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(3400, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v * .55, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .03); f.connect(g); g.connect(this.grp);
-    for (const c of [-9, 9]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.detune.value = c; o.frequency.setValueAtTime(hz(n), t); o.frequency.exponentialRampToValueAtTime(hz(n + 24), t + dur); o.connect(f); o.start(t); o.stop(t + dur + .05); this.long.push(o); if (c < 0) { o.kt = g; o.onended = SYN.off; } }
-  },
-  riff(str, s, t, base, v, n16, snd) { // one bass note, held until the next one in the line
-    const ch = str[s]; if (ch === '.') return; let len = 1; while (len < 4 && s + len < 16 && str[s + len] === '.') len++;
-    this.hit(snd, t, v, semi(parseInt(ch, 16) + base), n16 * (len > 1 ? len * .86 : .9), this.bs);
-  },
+  into(n, t, v) { const r = SCORE.b[BANK[n][0][0]]; if (r) { const at = Math.max(this.ac.currentTime, t - r.len); this.play1(n, 40, at, v); } }, // something that grows and ends exactly at t
+  drum(t, v, big) { this.play1('taiko', big ? 38 : 40, t, v); if (big) this.play1('timp', 40, t, v * .5); },
   play(mood, step, t) { // everything that sounds on this 16th note
     const s = step % 16, bar = step >> 4, n16 = 15 / this.bpm[mood], r = TUNE.luck(step, this.seed); this[mood + 'At'](s, bar, t, n16, r);
   },
-  menuAt(s, bar, t, n16, r) {
-    const c = (bar >> 1) % 4, ch = TUNE.menu[c], lo = bar % 16; if (s === 0 && bar % 2 === 0) { this.pad(t, ch, n16 * 32 * 1.35, .046, 330, 1250, .016); this.hit('sub', t, .3, semi(ch[0] - 28 - (ch[0] > 41 ? 12 : 0))); }
-    if (s === 10 && bar % 2) this.hit('sub', t, .17, semi(ch[0] - 28 - (ch[0] > 41 ? 12 : 0)), n16 * 5);
-    if (s === 0 && bar % 4 === 0) { this.hit('boom', t, .13, .72, 0, this.snd); this.hit('pulse', t, .2); } if (s === 6 && bar % 4 === 3) this.hit('clank', t, .1, .42, 0, this.snd); if (s === 12 && bar % 8 === 5) this.hit('slam', t, .1, .7, 0, this.snd);
-    if (lo > 3 && s % 2 === 0 && r < .93) this.hit('bass', t, (s % 8 ? .09 : .14) * (lo > 11 ? 1.25 : 1), semi(ch[0] - 28 - (ch[0] > 41 ? 12 : 0) + (s === 14 ? 12 : 0)), n16 * 1.1, this.bs); // a muted engine under the planning
-    if (s === 0 && bar % 8 === 4) { this.bf.frequency.setTargetAtTime(420, t, .1); this.bf.frequency.setTargetAtTime(1400, t + 6, 5); }
-    if (lo > 7 && s % 4 === 2) this.hit('tick', t, .1 + .06 * r); const g = { 21: 71, 37: 72, 44: 71, 85: 67, 100: 66, 108: 64 }[(bar % 8) * 16 + s]; if (g) this.hit('glass', t, .085, semi(g - 64), 0, this.snd);
+  menuAt(s, bar, t, n16, r) { // the planning room: slow dark chords, a few piano notes, a clock
+    const ch = TUNE.menu[(bar >> 1) % 4], lo = bar % 16, k = (bar % 8) * 16 + s; if (s === 0 && bar % 2 === 0) { ch.forEach((m, i) => this.play1('str', m, t, i ? .17 : .22)); this.play1('low', ch[0] - 12 < 26 ? ch[0] : ch[0] - 12, t, .3); }
+    if (s === 0 && bar % 4 === 0) this.play1('timp', 40, t, .16, 0, this.snd); if (TUNE.pno[k]) this.play1('pno', TUNE.pno[k], t, .17); if (s === 0 && bar % 4 === 0) this.play1('pno', ch[0] - 12, t, .24);
+    if (s % 4 === 0) this.hit('tick', t, s ? .07 : .11, s % 8 ? .8 : 1); if (lo > 7 && s % 2 === 0) this.play1('spic', ch[0] + (s === 14 ? 1 : 0), t, (s % 8 ? .07 : .12) * (.7 + lo / 24)); if (lo === 12 && s === 0) this.play1('horn', 52, t, .13); if (lo === 14 && s === 0) this.play1('horn', 54, t, .13);
   },
-  sneakAt(s, bar, t, n16, r) {
-    if (s === 0 && bar % 4 === 0) this.pad(t, TUNE.sneak[(bar >> 2) % 4], n16 * 64 * 1.42, .034, 250, 900, .02);
-    if (s === 0) this.hit('pulse', t, .25); if (s === 3) this.hit('pulse', t, .11, .94); if (s === 8 && bar % 2) this.hit('pulse', t, .16, .89);
-    if (s % 2 === 0 && r < .86) this.hit('tick', t, s % 8 === 0 ? .17 : .07 + .05 * r, s % 8 === 4 ? .8 : 1); if (r > .965) this.hit('tick', t, .07, 1.3);
-    if (bar % 4 === 1 && s === 6) this.hit('clank', t, .085, .5 + .2 * TUNE.luck(bar, this.seed), 0, this.snd); if (bar % 4 === 3 && s === 10) this.hit('boom', t, .1, .6, 0, this.snd);
-    if (bar % 8 === 6 && s === 4) this.hit('glass', t, .06, semi(TUNE.luck(bar, 5) < .5 ? 13 : 7), 0, this.snd); if (s === 12 && bar % 4 === 3) this.hit('sub', t, .1, semi(-1), n16 * 6);
+  sneakAt(s, bar, t, n16, r) { // nearly nothing: one held note, a clock, now and then a few strokes that go nowhere
+    const b = bar % 16, root = [28, 28, 29, 26][b >> 2]; if (s === 0 && bar % 2 === 0) this.play1('low', root, t, .24); if (s === 0 && b % 4 === 0) this.play1('str', root + 19, t, .09);
+    if (s % 4 === 0) this.hit('tick', t, s ? .1 : .16, s % 8 ? .8 : 1); else if (r > .9) this.hit('tick', t, .05, 1.3); if (s === 0 && b % 2) this.play1('timp', 40, t, .13); if (s === 3 && b % 4 === 3) this.play1('timp', 40, t, .08);
+    if ((b > 3 && b < 8 || b > 11) && (s === 0 || s === 6 || (s === 10 && b % 2))) this.play1('spic', root + 12 + (s === 10 ? 1 : 0), t, .12 + .04 * r); if ((b === 2 || b === 10) && s === 8) this.play1('pno', b === 2 ? 52 : 53, t, .14, 0, this.snd); if (b === 13 && s === 0) this.play1('trem', 64, t, .045); if (b === 9 && s === 0) this.play1('braam', 28, t, .05, 0, this.snd);
   },
   susAt(s, bar, t, n16, r) { // 8 bars that keep tightening, over and over
-    const b = bar % 8, up = b / 8; if (s === 0 && b === 0) { this.riser(t, n16 * 126, .085); this.pad(t, [40, 46, 52, 53], n16 * 128 * 1.1, .034, 360, 1900, .014); this.bf.frequency.setValueAtTime(bar ? 1100 : 560, t); this.bf.frequency.linearRampToValueAtTime(3400, t + n16 * 126); if (bar) this.hit('boom', t, .3, .9); }
-    if (s === 0) this.kick(t, .34 + up * .12); if (s === 3) this.kick(t, .2); if (b > 3 && (s === 8 || s === 11)) this.kick(t, s === 8 ? .3 : .18);
-    if (s % 2 === 0) this.hit('bass', t, .17 + up * .09 + (s ? 0 : .05), semi(s === 14 && b % 2 ? 1 : s === 6 && b > 3 ? 12 : 0), n16 * .85, this.bs); else if (b > 5) this.hit('bass', t, .1, 1, n16 * .8, this.bs);
-    this.hit('tick', t, (s % 4 === 0 ? .22 : .1) * (.7 + up * .7)); if (b > 1 && s % 4 === 2) this.hit('hat', t, .06 + up * .06); if (s === 12 && b % 4 === 3) this.hit('clank', t, .1, .75, 0, this.snd);
+    const b = bar % 8, up = b / 7; if (s === 0 && b % 4 === 0) { this.play1('low', 28, t, .3); this.play1('str', 40, t, .14); } if (s === 0 && b % 3 === 1) this.play1('trem', b > 5 ? 65 : 64, t, .05 + up * .07); if (s === 0 && b === 7) this.into('cym', t + n16 * 16, .16);
+    if (s % 4 === 0 || b > 3 && s % 2 === 0) this.hit('tick', t, (s % 4 ? .09 : .2) * (.8 + up * .4)); if (s === 0) this.play1('timp', 40, t, .28 + up * .1); if (s === 3) this.play1('timp', 40, t, .16); if (b > 3 && s === 10) this.play1('tom', 43, t, .12 + up * .1);
+    if (b > 5 ? true : b > 2 ? s % 2 === 0 : s % 4 === 0) this.play1('spic', 40 + (s === 14 ? 1 : s === 6 && b > 3 ? 3 : 0), t, (s % 4 ? .13 : .24) * (.75 + up * .6), 0, this.bs); if (bar && b === 0 && s === 0) this.drum(t, .4, true);
   },
   chaseAt(s, bar, t, n16, r) {
-    if (!bar) { // the hit: everything lands, a hole, then a drum fill into the drop
-      if (s === 0) { this.hit('boom', t, .66); this.hit('crash', t, .42); this.hit('grit', t, .5, .5, n16 * 7, this.bs); this.riser(t, n16 * 15.2, .2, 33); this.bf.frequency.setValueAtTime(5200, t); this.bf.frequency.exponentialRampToValueAtTime(420, t + n16 * 6); this.bf.frequency.setValueAtTime(5200, t + n16 * 15.5); }
-      if (s === 3 || s === 6) this.hit('stab', t, s === 3 ? .34 : .22, 1, 0, s === 3 ? this.grp : this.snd); if (s === 4 || s === 8 || s === 12) this.kick(t, .5); if (s >= 8 && (s % 2 === 0 || s > 11) && s < 15) this.hit('snare', t, .14 + (s - 8) * .05, 1 + (s - 8) * .015); return;
+    if (!bar) { // the moment they see you: everything at once, then the strings run up into the hunt
+      if (s === 0) { this.play1('braam', 28, t, .62); this.drum(t, .75, true); this.play1('trem', 65, t, .2); this.into('cym', t + n16 * 16, .3); } if (s === 3 || s === 6) this.drum(t, .4); if (s >= 8) this.play1('spic', 40 + [0, 1, 3, 4, 6, 7, 9, 11][s - 8], t, .24 + (s - 8) * .035); if (s >= 12) this.play1('tom', 43 + (s - 12), t, .26 + (s - 12) * .06); return;
     }
-    const B = bar - 1, sec = B >> 3, b = B & 7, act = TUNE.acts[(sec + (this.seed % 3)) % TUNE.acts.length], up = TUNE.up[sec % TUNE.up.length], line = TUNE.riff[(this.seed * 2 + sec) % TUNE.riff.length], alt = TUNE.riff[(this.seed * 2 + sec + 1) % TUNE.riff.length], roll = b === 7, half = act === 'half';
-    if (s === 0 && b === 0) { this.hit('boom', t, .5); this.hit('crash', t, .4); this.bf.frequency.cancelScheduledValues(t); this.bf.frequency.setValueAtTime(half ? 3800 : 5200, t); }
-    if (s === 0 && b === 6) { this.riser(t, n16 * 30, .19, 33 + up); this.bf.frequency.setValueAtTime(5200, t); this.bf.frequency.linearRampToValueAtTime(500, t + n16 * 12); this.bf.frequency.exponentialRampToValueAtTime(6000, t + n16 * 29); } // every 8 bars it builds up again
-    if (roll && s >= 14) { if (s === 14) this.hit('clank', t, .2, .5, 0, this.snd); return; } // one beat of nothing before it lands
-    if (roll ? s % 4 === 0 && s < 8 : TUNE.kick[act][s] === 'x') this.kick(t, half ? .66 : .56); if (b === 3 && s === 14 && !half) this.kick(t, .5);
-    if (roll) { if (s < 8 ? s % 2 === 0 : true) this.hit('snare', t, .16 + s * .026, 1 + s * .012); } else { const q = TUNE.snare[act][s]; if (q === 'x') { this.hit('snare', t, half ? .68 : .58, half ? .84 : 1); this.hit('snare', t, .12, 1, 0, this.snd); } else if (q === 'o') this.hit('snare', t, .14 + r * .06, 1.12); }
-    if (!roll || s < 8) { const q = TUNE.hat[act][s]; if (act === 'run' && s % 4 === 2) this.hit('open', t, .27, 1, n16 * 1.7); else if (q !== '.') this.hit('hat', t, (q === 'x' ? .27 : .14) * (.8 + r * .4), 1 + (r - .5) * .06); }
-    if (half) { if (s === 0) this.hit('growl', t, .46, semi([0, 1, 0, 3, 0, 1, 6, 0][b] + up), n16 * 15.6, this.bs); if (s === 14 && b % 2) this.hit('grit', t, .3, semi(13 + up), n16 * 1.6, this.bs); }
-    else this.riff(b % 4 === 3 ? alt : line, s, t, up, act === 'grind' ? .36 : .42, n16, act === 'grind' || b > 3 && act === 'run' ? 'grit' : 'bass');
-    if (act === 'grind' && s % 4 === 2) this.hit('grit', t, .15, semi(12 + up + (b & 2 ? 1 : 0)), n16 * .8, this.bs);
-    const st = TUNE.stab[(sec + b + this.seed) % TUNE.stab.length]; if (st[s] === 'x' && b % 2 === (half ? 0 : 1)) { this.hit('stab', t, .3, semi(up + (b === 5 ? 1 : 0))); this.hit('stab', t, .1, semi(up + (b === 5 ? 1 : 0)), 0, this.snd); }
-    if ((act === 'brk' && (s === 6 || s === 11)) || (half && s === 4) || (act === 'run' && b % 4 === 1 && s === 10)) this.hit('clank', t, .17 + r * .07, act === 'brk' ? .8 + r * .5 : .6); if (b === 4 && s === 0) this.hit('crash', t, .28);
+    const B = bar - 1, sec = B >> 3, b = B & 7, act = TUNE.acts[(sec + this.seed) % 4], up = act === 'climb' ? TUNE.climb[b] : 0, line = TUNE.ost[(this.seed * 2 + sec + (b > 3 ? 1 : 0)) % TUNE.ost.length], end = b === 7, acc = TUNE.hit[s] !== '.', grip = act === 'grip';
+    if (s === 0 && b === 0) { this.drum(t, .8, true); this.play1('braam', 28, t, .5); } else if (s === 0 && (b === 4 || (grip && b % 2 === 0))) this.play1('braam', b === 4 ? 29 : 28, t, grip ? .46 : .36); if (s === 0 && b % 4 === 0) this.play1('low', 28 + up, t, .3);
+    if (s === 0 && b === 7) { this.into('cym', t + n16 * 16, .28); this.into('roll', t + n16 * 15, .3); } if (end && s >= 14) return; // half a beat of nothing before it lands
+    if (act === 'hunt') { const q = TUNE.hunt[b & 1][s]; if (q !== '.') { this.play1('spic', 40 + parseInt(q, 16), t, .42, 0, this.bs); this.play1('chug', 40 + parseInt(q, 16), t, .2); } if (s === 0 && b % 2 === 0) { this.play1('horn', TUNE.horn[(b >> 1) + (sec & 1) * 4], t, .3); this.play1('horn', TUNE.horn[(b >> 1) + (sec & 1) * 4] - 12, t, .22); } }
+    else { const q = line[s]; if (q !== '.') this.play1('spic', 40 + up + parseInt(q, 16), t, (acc ? .44 : .23) * (grip ? .6 : 1) * (.92 + r * .16), 0, this.bs); if (acc && b > 3 && !grip) { this.play1('chug', 40 + up, t, .26); this.play1('spic', 52 + up, t, .2, 0, this.bs); } }
+    const D = TUNE.drum[act][s]; if (D === 'X') this.drum(t, .62, s === 0); else if (D === 'x') this.drum(t, .36 + r * .08); if ((b & 3) === 3 && s > 9) this.play1('tom', 43 + (15 - s) * .7, t, .16 + (s - 9) * .035); else if (!grip && s % 4 === 2) this.play1('tom', 46, t, .1 + r * .05);
+    if (s % 4 === 0 || grip && s % 2 === 0) this.hit('tick', t, .16); if (s === 0 && (act === 'climb' ? b % 3 === 0 : b === 5)) this.play1('trem', 64 + up, t, act === 'climb' ? .1 + b * .015 : .1);
   },
   want() { // which mood fits right now
     if (!G || !running || G.over || UI.cur === 'scene') return 'menu';
@@ -168,9 +152,9 @@ const MUSIC = {
     return 'sneak';
   },
   tick() { // runs 20 times a second and books the next notes a moment ahead, so a slow frame never makes the music stumble
-    const ac = SFX.ac; if (!ac || ac.state !== 'running') return; if (this.ac !== ac) this.wire(ac); SYN.warm(ac);
-    const now = ac.currentTime, on = SAVE.music !== false, paused = G && running && HUD.paused, hid = G && running && G.p.hidden;
-    this.out.gain.setTargetAtTime(on ? (MUSIC_VOL[SAVE.musicVol] || MUSIC_VOL.medium) * (paused ? .3 : 1) : 0, now, .08); this.lp.frequency.setTargetAtTime(hid || paused ? 650 : 12000, now, .12);
+    const ac = SFX.ac; if (!ac || ac.state !== 'running') return; if (this.ac !== ac) this.wire(ac); SYN.warm(ac); SCORE.load();
+    const now = ac.currentTime, on = SAVE.volMusic > 0, paused = G && running && HUD.paused, hid = G && running && G.p.hidden;
+    this.out.gain.setTargetAtTime(on ? musicVol(SAVE.volMusic) * (paused ? .3 : 1) : 0, now, .08); this.lp.frequency.setTargetAtTime(hid || paused ? 650 : 12000, now, .12);
     if (!on) { this.next = 0; return; }
     const w = this.want(); if (w === 'chase') this.hold = now + 2; const m = this.mood === 'chase' && now < this.hold && G && running && !G.over ? 'chase' : w;
     if (this.next < now) this.next = now + .06; // first note, or back from a pause
@@ -181,11 +165,11 @@ const MUSIC = {
     }
   },
   duck(t, d) { const g = this.dk && this.dk.gain; if (g && this.ac === SFX.ac) { g.setTargetAtTime(.62, t, .06); g.setTargetAtTime(1, t + d, .18); } }, // make room for a voice on the radio
-  sample(ac, moods, vol = MUSIC_VOL.medium) { // plays a list of [mood, seconds] into any audio context. The tests measure levels with it
+  sample(ac, moods, vol = .5) { // plays a list of [mood, seconds] into any audio context. The tests measure levels with it
     const keep = Object.assign({}, this); this.wire(ac); this.out.gain.value = vol; this.mood = moods[0][0]; let t = .05, end = 0, first = true;
     for (const [m, sec] of moods) { if (!first) this.shift(m, t); first = false; this.mood = m; end = t + sec; for (let i = 0; t < end - .001; i++, t += 15 / this.bpm[m]) this.play(m, i, t); } Object.assign(this, keep);
   },
 };
-setInterval(() => { try { MUSIC.tick(); SFX.live(); } catch (e) { console.error(e); } }, 50);
+setInterval(() => { try { MUSIC.tick(); SFX.live(); VOX.live(); } catch (e) { console.error(e); } }, 50);
 for (const ev of ['pointerup', 'click', 'keydown']) addEventListener(ev, () => { if (!SFX.ac || SFX.ac.state !== 'running') SFX.init(); }, true); // browsers only allow sound after a tap
 document.addEventListener('visibilitychange', () => { const a = SFX.ac; if (!a) return; try { document.hidden ? a.suspend() : a.resume(); } catch (e) { } });

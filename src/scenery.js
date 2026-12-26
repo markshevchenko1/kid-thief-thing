@@ -99,7 +99,7 @@ function castPerson(c, x, y, v, s, step, wide, sack, alpha) {
   c.save(); c.transform(nx * f * .85, ny * f * .85, -v.x, -v.y, x, y); c.scale(s, s); c.fillStyle = `rgba(13,14,56,${alpha})`;
   for (const g of [0, 1.3]) { c.beginPath(); // a crisp core and a slightly bigger soft edge
     const w = 5 * wide + g; c.rect(-w * .95 + step * 3, -29, w * .72, 30); c.rect(w * .23 - step * 3, -29, w * .72, 30);
-    c.moveTo(w * 1.45, -36); c.ellipse(0, -36, w * 1.45, 11.5 + g, 0, 0, 7); c.moveTo(4.6 + g, -51); c.ellipse(0, -51, 4.6 + g, 5.8 + g, 0, 0, 7); if (sack) { c.moveTo(-4 + g, -36); c.ellipse(-8, -36, 5 + g, 7 + g, 0, 0, 7); } c.fill(); }
+    c.moveTo(w * 1.45, -36); c.ellipse(0, -36, w * 1.45, 11.5 + g, 0, 0, 7); c.moveTo(4.6 + g, -51); c.ellipse(0, -51, 4.6 + g, 5.8 + g, 0, 0, 7); if (sack) { const f = sack === true ? .3 : sack; c.moveTo(-3 + f * 3 + g, -36); c.ellipse(-8 - f * 3, -36, 5 + f * 4 + g, 6 + f * 4 + g, 0, 0, 7); } c.fill(); }
   c.restore();
 }
 function drawCastShadows() {
@@ -110,7 +110,7 @@ function drawCastShadows() {
   for (const o of G.cops) if (!(o.enterDelay > 0)) one(o, 1.18 * tiny, o.trait === 'fat' || o.trait === 'fatty' ? 1.7 : o.trait === 'skinny' ? .7 : 1.05, false);
   for (const d of G.decoys) one(d, 1.12, 1, false, .8);
   for (const f of G.folk || []) one(f, 1.12, f.look.body === 'fat' ? 1.7 : 1, false);
-  if (!p.hidden && !p.crawl && !(G.intro && G.intro.hideP) && G.over !== 'win') one(p, 1.12, 1, !p.disg, (p.invis > 0 ? .3 : 1) * (1 - .85 * (p.shadeK || 0)));
+  if (!p.hidden && !p.crawl && !(G.intro && G.intro.hideP) && G.over !== 'win') one(p, 1.12, 1, G.work && G.work.w > .3 && 'bagempty'.includes(G.work.kind) ? 0 : p.disg ? p.disg.packF || .1 : G.ch.look.sack, (p.invis > 0 ? .3 : 1) * (1 - .85 * (p.shadeK || 0)));
   const D = G.dog; if (D && !(D.wait > 0) && on(D)) { const v = BODY_SUN; c.save(); c.fillStyle = `rgba(13,14,56,${inShade(D.x, D.y) ? .05 : .26})`; c.beginPath(); const X = D.x, Y = D.y; hullPts(ovalPts(X, Y - 1, 14 * tiny, 3).concat(ovalPts(X + v.x * 17, Y + v.y * 17, 13 * tiny, 4))).forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); const hx = X + D.side * 14 + v.x * 23, hy = Y + v.y * 23; c.moveTo(hx + 7, hy); c.arc(hx, hy, 7 * tiny, 0, 7); c.fill('nonzero'); c.restore(); }
 }
 function onScreen(x, y, m) { const [cx, cy, Z] = G.camInfo; return Math.abs(x - cx) < VW / 2 / Z + m && Math.abs(y - cy) < VH / 2 / Z + m; }

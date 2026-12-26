@@ -123,7 +123,7 @@ function storyFailNow(o) {
 function storyGum() {
   if (!G || G.story == null || !CHAPTERS[G.story].gum || G.cops.some(c => c.gum)) return;
   const c = [...G.cops].reverse().find(c => c.type === 'police'); if (!c) return;
-  c.gum = true; c.look = Object.assign({}, GUM_LOOK); c.trait = 'normal'; c.say = { txt: pick(['Gumdrop. I am on site.', 'I know this work. I know who it is.', 'You again.']), t: 2.6 };
+  c.gum = true; c.look = Object.assign({}, GUM_LOOK); c.trait = 'normal'; c.say = { txt: pick(LINES.gumHere), t: 2.6 };
 }
 function drawGumTag(c) {
   if (!c.gum || c.enterDelay > 0) return;
@@ -137,7 +137,8 @@ function dialogue(lines, kicker, title, done) {
   const D = $('dlg'), cv = $('dlgCv'), box = $('dlgTxt'), nm = $('dlgName');
   $('dlgKick').textContent = kicker; $('dlgTitle').textContent = title;
   show('dlg'); UI.cur = 'dlg';
-  let i = -1, shown = 0, full = '', tStart = 0, tCut = 0, top = 0, raf;
+  VOX.warm([...new Set(lines.map(l => l[0]))]);
+  let i = -1, pace = 22, shown = 0, full = '', tStart = 0, tCut = 0, top = 0, raf;
   const looks = {}, lookOf = w => looks[w] || (looks[w] = Object.assign({}, CAST[w].look(), { sack: false }));
   const measure = () => { top = $('dlgBox').offsetTop; };
   const listener = () => { const w = lines[i][0], at = CAST[w].at, ok = l => l && l[0] !== w && CAST[l[0]].at === at; for (let k = i - 1; k >= 0; k--) if (ok(lines[k])) return lines[k][0]; const n = lines.slice(i).find(ok); return n ? n[0] : null; };
@@ -155,12 +156,12 @@ function dialogue(lines, kicker, title, done) {
     if (other) { const o = lookOf(other), s2 = K * 1.35, X = W * .5 - dir * Math.max(W * .34, K * 17); filmPerson(c, 'dlgB' + other, o, X, top + (o.kid ? 20 : 33) * s2, 0, -Math.PI / 2 + dir * .5, s2, false, { flat: '#04050a', side: dir, rim, edge: .3, w: .34, box: o.kid ? KID_BOX : DLG_BOX }); }
     c.restore(); vignette(c, W, H); letterbox(c, W, H, .7); cutBlack(c, W, H, 1 - (now - tCut) / 160);
     // typewriter
-    if (shown < full.length) { const n = Math.min(full.length, Math.floor((now - tStart) / 22)); if (n !== shown) { shown = n; box.textContent = full.slice(0, shown); if (shown % 4 === 0) SFX.tone(210 + (shown % 5) * 14, .018, 'square', .012); } }
+    if (shown < full.length) { const n = Math.min(full.length, Math.floor((now - tStart) / pace)); if (n !== shown) { shown = n; box.textContent = full.slice(0, shown); if (shown % 4 === 0 && pace === 22) SFX.tone(210 + (shown % 5) * 14, .018, 'square', .012); } }
   };
   const next = () => {
     if (i >= 0 && shown < full.length) { shown = full.length; box.textContent = full; return; }
-    i++; if (i >= lines.length) { cancelAnimationFrame(raf); D.onclick = null; $('dlgSkip').onclick = null; done(); return; }
-    const [w, txt] = lines[i], prev = lines[i - 1]; nm.textContent = CAST[w].name; nm.style.background = CAST[w].col; full = txt; shown = 0; tStart = performance.now(); if (!prev || prev[0] !== w) tCut = tStart; box.textContent = ''; measure();
+    i++; if (i >= lines.length) { cancelAnimationFrame(raf); VOX.hush(); D.onclick = null; $('dlgSkip').onclick = null; done(); return; }
+    const [w, txt] = lines[i], prev = lines[i - 1]; nm.textContent = CAST[w].name; nm.style.background = CAST[w].col; full = txt; shown = 0; tStart = performance.now(); { const ms = VOX.scene(w, txt); pace = ms ? clamp(ms * .9 / txt.length, 16, 75) : 22; } /* the words appear as they are spoken */ if (!prev || prev[0] !== w) tCut = tStart; box.textContent = ''; measure();
   };
   D.onclick = e => { if (e.target.id === 'dlgSkip') return; next(); };
   $('dlgSkip').onclick = e => { e.stopPropagation(); i = lines.length; shown = full.length; next(); };

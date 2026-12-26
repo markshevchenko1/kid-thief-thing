@@ -20,18 +20,18 @@ function vaultSetup() {
 }
 function vaultUpdate(dt) {
   const V = G.vault, p = G.p; if (!V || V.done || G.over) return;
-  if (V.gold) { V.open = Math.min(1, V.open + dt * 3); return; }
+  if (V.gold) { V.open = Math.min(1, V.open + dt * 3); if (!V.in && (V.inT = (V.inT || 0) + dt) > .7) { V.in = true; G.ch.look.gold = true; sackBump(); SFX.sound('cloth', .4, .9); } return; }
   if (!SAVE.vaultTip && G.t > 6 && !G.hot && HUD.bT <= 0) { SAVE.vaultTip = true; persist(); HUD.banner('WALL SAFE|three notes on this floor hold the code', 3.4, true); }
   if (p.hidden || p.crawl || p.swim) return;
   for (const n of V.notes) if (!n.got && dist(n.x, n.y, p.x, p.y) < 24) {
-    n.got = true; V.got.push(n.i); SFX.note(); burst(n.x, n.y - 6, '#ffe9a8', 10);
+    n.got = true; V.got.push(n.i); SFX.note(); G.parts.push({ k: 'page', x: n.x, y: n.y, vx: 0, vy: 0, tx: p, r: n.r, life: .42, max: .42 });
     HUD.banner(V.got.length < 3 ? `NOTE ${V.got.length} OF 3|number ${n.i + 1} is ${V.code[n.i]}` : 'CODE COMPLETE|find the wall safe', 2.2, true);
   }
   const near = dist(p.x, p.y, V.safe.x, V.safe.y) < 28;
   if (near && V.got.length < 3) { if (!V.nag) { V.nag = true; SFX.clunk(); if (!hunted()) popTxt({ x: p.x, y: p.y - 86, txt: `${3 - V.got.length} NOTE${V.got.length < 2 ? 'S' : ''} MISSING`, col: TAG_AMBER, life: 1.5, big: 1 }); } } else if (!near) V.nag = false;
-  const was = V.t; V.t = near && V.got.length === 3 && !p.moving ? V.t + dt : Math.max(0, V.t - dt * 3);
+  const was = V.t; V.t = near && V.got.length === 3 && handsFree() && standing() ? V.t + dt : 0; if (V.t > 0) workOn('crack', V.safe, V.t / CRACK_T, V.safe.x, V.safe.y, {}); // walking away loses the count
   if (V.t > was && Math.floor(V.t * 6) !== Math.floor(was * 6)) SFX.dial(); // dial clicks
-  if (V.t >= CRACK_T) { V.gold = true; V.t = 0; SFX.vent(); burst(V.safe.wx, V.safe.wy + 6, '#ffd21f', 26); HUD.banner('SAFE IS OPEN|get out to keep it', 2.6, true); }
+  if (V.t >= CRACK_T) { V.gold = true; V.t = 0; SFX.vent(); burst(V.safe.wx, V.safe.wy + 6, '#ffd21f', 12); G.parts.push({ k: 'gold', x: V.safe.wx, y: V.safe.wy + 8, vx: 0, vy: 0, tx: p, life: .75, max: .75 }); HUD.banner('SAFE IS OPEN|get out to keep it', 2.6, true); }
 }
 function goldCandy(c, x, y, s, t = 0) { // golden wrapped candy
   c.save(); c.translate(x, y); c.scale(s / 40, s / 40); c.lineJoin = 'round'; c.rotate(-.5);
@@ -60,7 +60,6 @@ function vaultDraw(t) { // notes on the floor, safe in the wall
   if (onScreen(S.wx, S.wy, 40)) {
     c.save(); c.translate(S.wx, S.wy + 8); const shut = V.open <= 0; stamp(c, shut ? 'safe' : 'safeOpen', 44, 28, q => safePic(q, !shut));
     if (shut) { bit(c, V.got.length > 2 ? '#7fd38a' : '#c2453a', 6.4, 2.6, 1, 1); c.translate(-2.6, .2); c.rotate(V.t > 0 ? Math.sin(V.t * 5) * 3 : .4); stamp(c, 'dial', 8, 8, q => { oval(q, '#b3bac2', 0, 0, 3.1); oval(q, '#7a828b', .3, .4, 2.5); for (let i = 0; i < 3; i++) { q.rotate(2.094); wire(q, '#d5dae0', 1, 0, 0, 3.4, 0); } oval(q, '#3a3f47', 0, 0, 1); }); }
-    else if (!V.done && V.open < 1) goldCandy(c, 0, -V.open * 16, 20);
     c.restore();
   }
   for (const n of V.notes) { if (n.got || !onScreen(n.x, n.y, 20)) continue; c.save(); c.translate(n.x, n.y); c.rotate(n.r); stamp(c, 'clue', 20, 22, cluePic); const k = Math.sin(t * 2 + n.x); if (k > .5) { c.globalAlpha = (k - .5) * .5; bit(c, '#fff', -6, -7.6, 12, 12); } c.restore(); }
@@ -72,7 +71,6 @@ function vaultOver(t) { // above the lighting: twinkles, so notes can be found i
     const k = V.t / CRACK_T, x = p.x, y = p.y - 98; c.save(); rr(c, x - 37, y - 16, 74, 30, 5); fs(c, '#0b0b14', '#ffd21f', 2.4); c.font = '20px Anton'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (let i = 0; i < 3; i++) { const ok = k > (i + 1) / 3.2; c.fillStyle = ok ? '#7dff8a' : '#ffffff90'; c.fillText(ok ? V.code[i] : Math.floor(t * 18 + i * 3) % 10, x - 22 + i * 22, y - 2); } c.fillStyle = '#ffd21f'; c.fillRect(x - 34, y + 10, 68 * k, 2.6); c.restore();
   }
-  if (V.gold && !G.over) goldCandy(c, p.x + 17, p.y - 62 + Math.sin(t * 3) * 2, 17, t);
 }
 function vaultHud() { // the three code boxes next to the candy counter
   const e = $('hVault'), V = G.vault, k = !V || V.done ? '' : V.gold ? 'gold' : V.code.map((n, i) => V.got.includes(i) ? n : '?').join(''); if (e._k === k) return; e._k = k; e.className = k ? 'on' : '';

@@ -8,7 +8,8 @@ const PRANKS = {
   station: { k: 'noise', btn: 'SPEAK', name: 'STATION SPEAKER', pop: 'SPEAKER IS ON', art: 'horn' }, museum: { k: 'noise', btn: 'PULL', name: 'DISPLAY ALARM', pop: 'ALARM IS ON', art: 'alarm' },
   fair: { k: 'dark', btn: 'CUT', name: 'GENERATOR', pop: 'POWER IS OUT' }, airport: { k: 'noise', btn: 'PULL', name: 'BAGGAGE ALARM', pop: 'ALARM IS ON', art: 'alarm' },
 };
-const PRANK_FUSE = { noise: 2.2, spill: .8, dark: .7 }, NOISE_T = 5, SPILL_T = 14, DARK_T = 7;
+const PRANK_FUSE = { noise: 1.3, spill: .2, dark: .15 }, PRANK_MOVE = { bell: 'pull', alarm: 'pull', horn: 'push', corn: 'push', fuse: 'cut', pipe: 'turn' }, NOISE_T = 5, SPILL_T = 14, DARK_T = 7;
+const prankArt = D => D.art || (D.k === 'dark' ? 'fuse' : 'pipe');
 function prankSetup() {
   G.prank = null; G.noiseT = 0; const D = PRANKS[G.map.theme]; if (G.tut || !D) return;
   const p = G.p, V = G.vault && G.vault.safe, open = (x, y) => '.,'.includes(G.grid[y][x]), spots = [];
@@ -23,11 +24,16 @@ function prankSetup() {
 }
 const nearPrank = () => { const P = G.prank, p = G.p; return P && P.st === 'ready' && !p.hidden && !p.crawl && dist(p.x, p.y, P.x, P.y) < 46 ? P : null; };
 function usePrank() {
-  const P = nearPrank(); if (!P || G.over) return false; P.st = 'fuse'; P.t = PRANK_FUSE[P.D.k]; SFX.clunk(); G.shake = Math.max(G.shake, .1); return true;
+  const P = nearPrank(), p = G.p; if (!P || !handsFree()) return false; P.st = 'work'; P.t = 0; P.hold = .3; p.path = []; p.svx = p.svy = 0; SFX.rustle(); return true;
 }
 function prankUpdate(dt) {
   const P = G.prank, p = G.p; G.noiseT = Math.max(0, G.noiseT - dt); if (!P || G.over) return;
   if (!SAVE.prankTip && P.st === 'ready' && G.alertT <= 0 && HUD.bT <= 0 && dist(p.x, p.y, P.x, P.y) < 90) { SAVE.prankTip = true; persist(); HUD.banner(`${P.D.name}|the orange button sets it off, once per job`, 3.2, true); }
+  if (P.st === 'work') { // hands on it first. Walk away and nothing has happened
+    P.hold -= dt; if (!handsFree() || (!standing() && P.hold <= 0)) { P.st = 'ready'; P.t = 0; return; } const was = P.t; P.t += dt; const m = PRANK_MOVE[prankArt(P.D)], n = Math.floor(P.t * 7) !== Math.floor(was * 7); workOn('prank', P, P.t / PRANK_T, P.x, P.y, { move: m, left: prankArt(P.D) === 'horn' });
+    if (n) { if (m === 'turn') SFX.creak(); else if (m === 'cut') SFX.dial(); else if (m === 'push') SFX.sound('thud', .2, 1.3); } if (m === 'cut' && Math.random() < dt * 14) G.parts.push({ x: P.wx, y: P.wy + 9, vx: rnd(-50, 50), vy: rnd(-60, 10), g: 260, life: .3, max: .3, col: '#cfe2ff', s: 1.1, k: 'dot' });
+    if (P.t >= PRANK_T) { P.st = 'fuse'; P.t = PRANK_FUSE[P.D.k]; SFX.clunk(); G.shake = Math.max(G.shake, .1); } return;
+  }
   if (P.st === 'fuse') { const was = P.t; P.t -= dt; if (P.D.k === 'noise' && Math.ceil(P.t * 3) !== Math.ceil(was * 3)) SFX.dial(); if (P.t <= 0) prankGo(P); return; }
   if (P.st !== 'on') return; P.t -= dt; if (P.t <= 0) { P.st = 'done'; return; }
   if (P.D.k === 'noise' && Math.floor(P.t * 4) !== Math.floor((P.t + dt) * 4)) { const hi = Math.floor(P.t * 4) % 2; SFX.ring(P.D.art, hi); }
@@ -62,7 +68,7 @@ function floorPath(blobs) { // open floor around the spill, so liquid stops at w
   return o;
 }
 function prankDraw(t) {
-  const P = G.prank; if (!P || !onScreen(P.x, P.y, 130)) return; const c = ctx, D = P.D, ready = P.st === 'ready', on = P.st === 'on', art = D.art || (D.k === 'dark' ? 'fuse' : 'pipe');
+  const P = G.prank; if (!P || !onScreen(P.x, P.y, 130)) return; const c = ctx, D = P.D, ready = P.st === 'ready', on = P.st === 'on', art = prankArt(D), hand = P.st === 'work' ? P.t / PRANK_T : 0;
   if (P.blobs.length && on) { // puddle, or a carpet of popcorn
     const grow = clamp((SPILL_T - P.t) * 3, 0, 1); c.save(); const milk = G.map.theme === 'market'; c.globalAlpha = Math.min(1, P.t / 1.5) * (art === 'corn' ? 1 : milk ? .5 : .62); c.fillStyle = art === 'corn' ? D.col : milk ? '#bfc5c9' : '#152230';
     if (art === 'corn') for (const b of P.blobs) for (let i = 0; i < 9; i++) { const x = b.x + (hsh(i, 1, b.s * 99) - .5) * b.r * 2 * grow, y = b.y + (hsh(i, 2, b.s * 99) - .5) * b.r * 1.4 * grow; bit(c, 'rgba(0,0,0,.35)', x - 1, y, 3.4, 2); bit(c, i % 3 ? '#cdbb8c' : D.col, x - 1.5, y - 1.3, 2.9, 2.3); bit(c, '#e6dbb8', x - .8, y - 1.6, 1.6, 1.3); }
@@ -71,11 +77,11 @@ function prankDraw(t) {
   }
   const Y = P.wy + 8;
   if (ready) { const d = dist(G.p.x, G.p.y, P.x, P.y); if (d < 150) { c.save(); c.globalAlpha = (1 - d / 150) * (.65 + .3 * Math.sin(t * 4)); c.strokeStyle = '#e0a040'; c.lineWidth = 1.6; c.beginPath(); for (const a of [-1, 1]) for (const b of [-1, 1]) { c.moveTo(P.wx + a * 18, Y + b * 8); c.lineTo(P.wx + a * 18, Y + b * 14); c.lineTo(P.wx + a * 11, Y + b * 14); } c.stroke(); c.restore(); } }
-  c.save(); c.translate(P.wx + (P.st === 'fuse' || (on && D.k === 'noise') ? Math.sin(t * 70) * .8 : 0), Y); stamp(c, 'prank' + art, 36, 28, PRANK_PIC[art]);
+  c.save(); c.translate(P.wx + (P.st === 'fuse' || (on && D.k === 'noise') ? Math.sin(t * 70) * .8 : art === 'corn' ? Math.sin(hand * 15.7) * hand * 1.4 : 0), Y); stamp(c, 'prank' + art, 36, 28, PRANK_PIC[art]);
   if (art === 'alarm') { if (on && Math.sin(t * 13) > 0) { bit(c, '#ffd9c8', -3.4, -10.8, 6.4, 3.8); c.globalAlpha = .3; oval(c, '#ff4a38', 0, -9, 11, 8); } }
   else if (art === 'corn') { if (on || P.st === 'fuse') for (let i = 0; i < 9; i++) bit(c, i % 2 ? '#ddcb9b' : '#c9b27a', -8 + i * 1.9, .6 - Math.abs(Math.sin(t * 14 + i)) * 7, 1.8, 1.6); }
-  else if (art === 'fuse') { bit(c, ready ? '#7fd38a' : '#3a1512', 3.4, 4.2, 1.4, 1.4); if (P.st === 'fuse' && Math.sin(t * 16) > 0) { c.globalAlpha = .7; wire(c, '#e8f0ff', .8, 0, -1, 5, 3, 3, 6, 9, 10); } }
-  else if (art === 'pipe') { c.rotate(ready ? .3 : t * 6 * (P.st === 'fuse')); stamp(c, 'valve', 18, 18, valvePic); }
+  else if (art === 'fuse') { bit(c, ready ? '#7fd38a' : '#3a1512', 3.4, 4.2, 1.4, 1.4); if ((P.st === 'fuse' || hand > .2) && Math.sin(t * 16) > 0) { c.globalAlpha = .7; wire(c, '#e8f0ff', .8, 0, -1, 5, 3, 3, 6, 9, 10); } }
+  else if (art === 'pipe') { c.rotate(.3 - (hand || (ready ? 0 : 1)) * 11); stamp(c, 'valve', 18, 18, valvePic); }
   c.restore();
 }
 function prankHud() { const b = $('bPrank'), P = nearPrank(); if (P) { setHtm(b, `${P.D.btn}<small>once</small>`); setCls(b, 'on'); } else setCls(b, ''); }

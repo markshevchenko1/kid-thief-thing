@@ -1,19 +1,19 @@
 // Music moods, separate music / sound options, the menu buttons, and the secret vault on every map
 const { chromium } = require('playwright');
 (async () => {
+  const srv = await require('./serve')();
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: 1024, height: 768 } }), errors = [];
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && errors.push(m.text()));
-  await p.goto('file://' + require('path').resolve(__dirname, '../index.html')); await p.waitForTimeout(800);
+  await p.goto(srv.url); await p.waitForTimeout(800);
   const ok = (c, m) => { if (!c) errors.push('FAIL ' + m); };
   // menu + settings
   ok(!(await p.$('#mute')), 'sound button still on the menu');
   for (const id of ['savesBtn', 'setBtn']) { const r = await p.locator('#' + id).boundingBox(); ok(r.x > 512, id + ' not on the right'); }
   await p.click('#setBtn'); await p.waitForTimeout(900);
-  const st = () => p.evaluate(() => [KT.SAVE.music, KT.SAVE.snd].join());
-  await p.click('[data-tab="music"]').catch(() => {}); await p.click('[data-tick="music"]'); ok(await st() === 'false,true', 'music off alone: ' + await st());
-  await p.evaluate(() => { KT.UI.setTab = 'sound'; KT.UI.renderSettings(); }); await p.click('[data-tick="snd"]'); ok(await st() === 'false,false', 'sfx off');
-  await p.evaluate(() => { KT.UI.setTab = 'music'; KT.UI.renderSettings(); }); await p.click('[data-tick="music"]'); ok(await st() === 'true,false', 'music on alone');
+  const st = () => p.evaluate(() => [KT.SAVE.volMusic > 0, KT.SAVE.snd].join()), put = (id, v) => p.evaluate(([id, v]) => { const e = document.getElementById(id); e.value = v; e.oninput(); e.onchange(); }, [id, v]);
+  await put('volMusic', 0); ok(await st() === 'false,true', 'music off alone: ' + await st()); await put('volSfx', 0); ok(await st() === 'false,false', 'sfx off'); await put('volMusic', 60); ok(await st() === 'true,false', 'music on alone');
   // every mood makes sound and never clips, the chase is much louder than sneaking, and there is no hole when the mood changes
+  await p.mouse.click(5, 5); await p.evaluate(async () => { KT.SFX.init(); for (let i = 0; i < 200 && !KT.SCORE.done; i++) await new Promise(f => setTimeout(f, 100)); }); ok(await p.evaluate(() => KT.SCORE.done), 'the instruments did not load');
   const loud = await p.evaluate(async () => {
     const o = {}, run = async (list, vol) => { const ac = new OfflineAudioContext(1, 44100 * list.reduce((n, l) => n + l[1], .5), 44100); KT.MUSIC.sample(ac, list, vol); return (await ac.startRendering()).getChannelData(0); };
     for (const m of ['menu', 'sneak', 'sus', 'chase']) { const d = await run([[m, 16]], .85); let pk = 0, sq = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); sq += v * v; } o[m] = [+pk.toFixed(2), +Math.sqrt(sq / d.length).toFixed(3)]; }
@@ -30,5 +30,5 @@ const { chromium } = require('playwright');
     const c0 = KT.SAVE.candy; G.stolen = G.total; KT.Scenes ? KT.Scenes.van() : 0; if (KT.Scenes) { bad(KT.SAVE.vault[G.map.id], 'gold not saved'); bad(document.querySelector('#res .gold'), 'no pay line'); go(1); bad(KT.G.vault.done, 'vault paid twice'); } else out.push('no Scenes hook');
     return out;
   });
-  errors.push(...r); console.log('errors', JSON.stringify(errors)); await b.close();
+  errors.push(...r); console.log('errors', JSON.stringify(errors)); await b.close(); srv.close();
 })();

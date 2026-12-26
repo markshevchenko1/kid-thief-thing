@@ -30,9 +30,9 @@ function mapPart(x, y) { // a real part of the map, in the words a dispatcher wo
 }
 const mapWay = (vx, vy) => Math.hypot(vx, vy) < 30 ? '' : Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'east' : 'west') : vy > 0 ? 'south' : 'north';
 const RADIO = {
-  g: null, now: 0, wt: 0, calls: 0, cur: null, q: null, said: -99, big: 0, last: {}, aired: {}, s: null,
+  g: null, now: 0, wt: 0, calls: 0, cur: null, q: null, said: -99, len: 0, big: 0, last: {}, aired: {}, s: null,
   reset() {
-    this.g = G; this.now = this.wt = 0; this.cur = this.q = null; this.said = -99; this.big = 0; this.calls = 0; this.aired = {}; const A = G.alarm; this.hush();
+    this.g = G; this.now = this.wt = 0; this.cur = this.q = null; this.said = -99; this.len = this.big = 0; this.calls = 0; this.aired = {}; const A = G.alarm; this.hush();
     this.s = { police: G.policeIn, hot: false, hotT: 0, calm: 99, back: G.backupT >= 0, lv: A ? A.lv : 0, van: G.vanT >= 0, kid: G.stat.tattled, dog: '', prank: '', ever: false, lastT: 0, at: null, way: '', search: null, sealed: 0, crawl: null, gap: -99 };
   },
   hush() { const e = $('radio'); if (e.classList.contains('on')) e.classList.remove('on'); },
@@ -45,14 +45,17 @@ const RADIO = {
   },
   line(kind, v) { // a line whose blanks can all be filled in, not one that was used lately
     const L = RADIO_LINES[kind], used = this.last[kind] || (this.last[kind] = []); let ok = L.filter(t => !(t.match(/\{(\w)\}/g) || []).some(k => k !== '{u}' && !v[k[1]])); const fresh = ok.filter(t => !used.includes(t)); if (fresh.length) ok = fresh; const t = pick(ok);
-    used.push(t); if (used.length > 4) used.shift(); return t.replace(/\{(\w)\}/g, (_, k) => v[k] || (k === 'u' ? 'Unit 2' : ''));
+    used.push(t); if (used.length > 4) used.shift(); this.parts = radioParts(t, v); return t.replace(/\{(\w)\}/g, (_, k) => v[k] || (k === 'u' ? 'Unit 2' : ''));
   },
+  put(cap, big, len) { this.said = this.now; this.big = big; this.cur = cap; this.len = len; setTxt($('radioT'), cap); $('radio').classList.add('on'); }, // the subtitle stays up as long as the voice
+  free() { return this.now - this.said >= Math.max(RADIO_GAP, this.len + .5); },
   update(dt) {
     if (this.g !== G) this.reset(); if (G.tut) return; this.now += dt; if ((this.wt += dt) >= .1) { this.watch(this.wt); this.wt = 0; } // ten looks a second is plenty
-    if (this.cur && this.now - this.said > RADIO_SHOW) { this.cur = null; this.hush(); }
+    if (this.cur && this.now - this.said > Math.max(RADIO_SHOW, this.len)) { this.cur = null; this.hush(); }
     const q = this.q; if (!q || this.now < q.at) return; if (this.now > q.end) { this.q = null; return; }
-    if (this.now - this.said < RADIO_GAP && !(q.big > 2 && this.big < 2)) return; // big news may cut off small talk, nothing else may
-    this.q = null; this.said = this.aired[q.kind] = this.now; this.big = q.big; this.cur = this.line(q.kind, q.v); setTxt($('radioT'), this.cur); $('radio').classList.add('on'); this.voice(this.cur);
+    if (G.call && !G.call.done) return; // the dispatcher is on the phone
+    if (!this.free() && !(q.big > 2 && this.big < 2)) return; // big news may cut off small talk, nothing else may
+    this.q = null; this.aired[q.kind] = this.now; const L = this.line(q.kind, q.v), len = VOX.radio(this.parts, L); this.put(L, q.big, len); if (!len) this.voice(L);
   },
   watch(dt) { // compares the level with how it was a moment ago
     const S = this.s, p = G.p, cops = G.cops, near = f => { let b = null, bd = 1e9; for (const c of cops) if (!(c.enterDelay > 0) && !(c.stun > 0) && (!f || f(c))) { const d = dist(c.x, c.y, p.x, p.y); if (d < bd) { bd = d; b = c; } } return b; };
@@ -76,7 +79,7 @@ const RADIO = {
     let n = 0; for (const v of G.vents) if (v.sealed) { n++; if (n > S.sealed && !v.told) { v.told = true; this.say('sealed', { u: this.unit(near(c => c.type === 'police') || near()), a: mapPart(...v.b) }); } } S.sealed = n;
   },
   voice(txt, pitch = 1) { // nobody can make out the words, but it has as many beats as the caption and its vowels move the filters
-    const a = SFX.ac; if (!SAVE.snd || !a || a.state !== 'running' || HUD.paused) return;
+    const a = SFX.ac; if (!SAVE.snd || !VOX.vol('Voice') || !a || a.state !== 'running' || HUD.paused) return;
     try {
       const t0 = a.currentTime + .04, V = { a: [730, 1150], e: [520, 1800], i: [380, 2050], o: [560, 880], u: [430, 1050], y: [400, 1900] }, words = txt.split(' '), base = (92 + (words.join('').length * 37 + txt.charCodeAt(5) * 11) % 60) * pitch;
       const o = a.createOscillator(), n = a.createBufferSource(), ng = a.createGain(), env = a.createGain(), f1 = a.createBiquadFilter(), f2 = a.createBiquadFilter(), g2 = a.createGain(), hp = a.createBiquadFilter(), sh = a.createWaveShaper(), lp = a.createBiquadFilter(), out = a.createGain();
