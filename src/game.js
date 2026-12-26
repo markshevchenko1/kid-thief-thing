@@ -815,7 +815,7 @@ addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; });
 // ---------- render ----------
 const CONE_COL = { bsearch: [255, 190, 70], patrol: [255, 236, 120], invest: [255, 190, 70], sus: [255, 160, 40], chase: [255, 50, 60] };
 function render() {
-  POSE.left = POSE.max; const p = G.p; let [cx, cy] = cam(); let ZB = ZOOM;
+  POSE.left = POSE.max * (PERF.top < 40 ? 2 : 1); const p = G.p; let [cx, cy] = cam(); let ZB = ZOOM;
   if (G.intro && G.intro.mode === 'plan') {
     const zf = Math.min(VW / (MW * TILE + 60), (VH - 170) / (MH * TILE + 20)), k = easeInOut(clamp((G.intro.t - 2.1) / 1.1, 0, 1));
     ZB = zf + (ZOOM - zf) * k; cx = MW * TILE / 2 + (cx - MW * TILE / 2) * k; cy = MH * TILE / 2 - 20 / zf * (1 - k) + (cy - MH * TILE / 2) * k;
@@ -1040,6 +1040,7 @@ function loop(now) {
   requestAnimationFrame(loop); // schedule first so one bad frame can never stop the game
   const ms = now - last, dt = Math.min(.05, ms / 1000); last = now; FDT = dt || 1 / 60;
   if ((frameNo = (frameNo + 1) % 24) === 0 && (innerWidth !== VW || innerHeight !== VH)) resize(); // asking for the page size is slow, and the resize event covers most cases
+  if (!(G && running)) PERF.idle(ms);
   try { if (G && running && !HUD.paused) { update(dt); if (G && running) { render(); PERF.watch(dt); FX.watch(dt); PERF.meter(ms); } } }
   catch (e) { console.error(e); }
 }

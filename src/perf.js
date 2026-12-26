@@ -34,11 +34,15 @@ const setSty = (e, k, v) => { const m = e._s || (e._s = {}); if (m[k] !== v) { m
 const PERF = {
   caps: [9, 1.6, 1.25], i: 0, n: 0, acc: 0, slow: 0, wait: 0, base: 0, done: false,
   meter(ms) { const e = $('fps'); if (!SAVE.fps) return setCls(e, ''); setCls(e, 'on'); this.fa = (this.fa || 0) + ms; this.fn = (this.fn || 0) + 1; this.fm = Math.max(this.fm || 0, ms); if (this.fa < 1000) return; setTxt(e, `${Math.round(this.fn / this.fa * 1000)} FPS  SLOWEST ${Math.round(this.fm)} MS`); this.fa = this.fn = this.fm = 0; }, // Settings > Graphics > Show FPS
+  // Some devices only ever draw 30 times a second (Low Power Mode on an iPad). That is a limit, not a slow game: giving up sharpness or light
+  // doesn't help, and changing the canvas size in the middle of a job is itself a stutter. The quiet screens between jobs show what the device can do.
+  top: 60, quiet: [],
+  idle(ms) { if (document.hidden || ms > 200) return; const q = this.quiet; q.push(ms); if (q.length < 60) return; const m = q.sort((a, b) => a - b)[30]; q.length = 0; this.top = m > 28 && m < 39 ? 30 : 60; },
   watch(dt) {
     if (this.done || G.intro || G.over) { this.n = this.acc = 0; return; } this.acc += dt; this.n++; if (this.acc < 1) return;
     const fps = this.n / this.acc; this.n = this.acc = 0;
     if (this.wait > 0) { if (--this.wait === 0 && fps < this.base * 1.1) { this.i--; this.done = true; PCAP = this.caps[this.i]; resize(); } return; }
-    this.slow = fps < 50 ? this.slow + 1 : 0;
+    this.slow = fps < this.top * .83 ? this.slow + 1 : 0;
     if (this.slow >= 2) { this.slow = 0; if (this.i < this.caps.length - 1 && this.caps[this.i + 1] < DPR) { this.i++; this.base = fps; this.wait = 2; PCAP = this.caps[this.i]; resize(); } else this.done = true; }
   },
 };

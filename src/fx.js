@@ -37,7 +37,7 @@ const FX = {
   enabled() { return true; },
   show(on) { if (FXON !== on) { FXON = on; resize(); } this.acc = this.cnt = this.slow = 0; },
   watch(dt) { // if the device struggles, light is refreshed less often before anything else is given up
-    if (G.intro) return; this.acc += dt; this.cnt++; if (this.acc < 1.5) return; const fps = this.cnt / this.acc; this.acc = this.cnt = 0; this.slow = fps < 47 ? this.slow + 1 : 0;
+    if (G.intro) return; this.acc += dt; this.cnt++; if (this.acc < 1.5) return; const fps = this.cnt / this.acc; this.acc = this.cnt = 0; this.slow = fps < PERF.top * .78 ? this.slow + 1 : 0;
     if (this.slow >= 2) { this.slow = 0; const q = this.auto || SAVE.light || 'normal'; if (q !== 'low') this.auto = q === 'high' ? 'normal' : 'low'; }
   },
   level() { // lamps that never move are painted once: `hole` = how much dark they rub out, `tint` = the colour they add

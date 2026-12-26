@@ -2941,7 +2941,7 @@ addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; });
 // ---------- render ----------
 const CONE_COL = { bsearch: [255, 190, 70], patrol: [255, 236, 120], invest: [255, 190, 70], sus: [255, 160, 40], chase: [255, 50, 60] };
 function render() {
-  POSE.left = POSE.max; const p = G.p; let [cx, cy] = cam(); let ZB = ZOOM;
+  POSE.left = POSE.max * (PERF.top < 40 ? 2 : 1); const p = G.p; let [cx, cy] = cam(); let ZB = ZOOM;
   if (G.intro && G.intro.mode === 'plan') {
     const zf = Math.min(VW / (MW * TILE + 60), (VH - 170) / (MH * TILE + 20)), k = easeInOut(clamp((G.intro.t - 2.1) / 1.1, 0, 1));
     ZB = zf + (ZOOM - zf) * k; cx = MW * TILE / 2 + (cx - MW * TILE / 2) * k; cy = MH * TILE / 2 - 20 / zf * (1 - k) + (cy - MH * TILE / 2) * k;
@@ -3166,6 +3166,7 @@ function loop(now) {
   requestAnimationFrame(loop); // schedule first so one bad frame can never stop the game
   const ms = now - last, dt = Math.min(.05, ms / 1000); last = now; FDT = dt || 1 / 60;
   if ((frameNo = (frameNo + 1) % 24) === 0 && (innerWidth !== VW || innerHeight !== VH)) resize(); // asking for the page size is slow, and the resize event covers most cases
+  if (!(G && running)) PERF.idle(ms);
   try { if (G && running && !HUD.paused) { update(dt); if (G && running) { render(); PERF.watch(dt); FX.watch(dt); PERF.meter(ms); } } }
   catch (e) { console.error(e); }
 }
@@ -5011,11 +5012,15 @@ const setSty = (e, k, v) => { const m = e._s || (e._s = {}); if (m[k] !== v) { m
 const PERF = {
   caps: [9, 1.6, 1.25], i: 0, n: 0, acc: 0, slow: 0, wait: 0, base: 0, done: false,
   meter(ms) { const e = $('fps'); if (!SAVE.fps) return setCls(e, ''); setCls(e, 'on'); this.fa = (this.fa || 0) + ms; this.fn = (this.fn || 0) + 1; this.fm = Math.max(this.fm || 0, ms); if (this.fa < 1000) return; setTxt(e, `${Math.round(this.fn / this.fa * 1000)} FPS  SLOWEST ${Math.round(this.fm)} MS`); this.fa = this.fn = this.fm = 0; }, // Settings > Graphics > Show FPS
+  // Some devices only ever draw 30 times a second (Low Power Mode on an iPad). That is a limit, not a slow game: giving up sharpness or light
+  // doesn't help, and changing the canvas size in the middle of a job is itself a stutter. The quiet screens between jobs show what the device can do.
+  top: 60, quiet: [],
+  idle(ms) { if (document.hidden || ms > 200) return; const q = this.quiet; q.push(ms); if (q.length < 60) return; const m = q.sort((a, b) => a - b)[30]; q.length = 0; this.top = m > 28 && m < 39 ? 30 : 60; },
   watch(dt) {
     if (this.done || G.intro || G.over) { this.n = this.acc = 0; return; } this.acc += dt; this.n++; if (this.acc < 1) return;
     const fps = this.n / this.acc; this.n = this.acc = 0;
     if (this.wait > 0) { if (--this.wait === 0 && fps < this.base * 1.1) { this.i--; this.done = true; PCAP = this.caps[this.i]; resize(); } return; }
-    this.slow = fps < 50 ? this.slow + 1 : 0;
+    this.slow = fps < this.top * .83 ? this.slow + 1 : 0;
     if (this.slow >= 2) { this.slow = 0; if (this.i < this.caps.length - 1 && this.caps[this.i + 1] < DPR) { this.i++; this.base = fps; this.wait = 2; PCAP = this.caps[this.i]; resize(); } else this.done = true; }
   },
 };
@@ -5060,7 +5065,7 @@ const FX = {
   enabled() { return true; },
   show(on) { if (FXON !== on) { FXON = on; resize(); } this.acc = this.cnt = this.slow = 0; },
   watch(dt) { // if the device struggles, light is refreshed less often before anything else is given up
-    if (G.intro) return; this.acc += dt; this.cnt++; if (this.acc < 1.5) return; const fps = this.cnt / this.acc; this.acc = this.cnt = 0; this.slow = fps < 47 ? this.slow + 1 : 0;
+    if (G.intro) return; this.acc += dt; this.cnt++; if (this.acc < 1.5) return; const fps = this.cnt / this.acc; this.acc = this.cnt = 0; this.slow = fps < PERF.top * .78 ? this.slow + 1 : 0;
     if (this.slow >= 2) { this.slow = 0; const q = this.auto || SAVE.light || 'normal'; if (q !== 'low') this.auto = q === 'high' ? 'normal' : 'low'; }
   },
   level() { // lamps that never move are painted once: `hole` = how much dark they rub out, `tint` = the colour they add
