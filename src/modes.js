@@ -1,48 +1,48 @@
 // ===== GAME MODES + DAILY JOBS =====
-// Modes pay no candy (only bragging rights). Daily jobs are the one place in this section that pays candy.
+// Modes pay nothing, only a record. Daily jobs are the one place in this section that pays.
 let MODE_ON = null; // { id, mi, diff, mut, obj, round, task } while a mode run is active
 const MODES = [
-  { id: 'rush', name: 'SUGAR RUSH', tag: 'Endless heists. How far can you go?', col: '#ff4f8b', map: 0, pick: false,
-    what: 'Heist after heist with no break. Every round brings more cops, and the lights get darker. Get caught once and the run is over.',
-    how: ['Grab all the candy and escape, just like a normal heist.', 'Escaping sends you straight into the next round.', 'Rounds 1 and 2 are easy warm-ups on the first two places.', 'Your best number of rounds is saved.'] },
-  { id: 'ghost', name: 'GHOST RUN', tag: 'Get seen once and you fail.', col: '#9fd0ff', map: 5,
-    what: 'Pure stealth. The moment any cop or guard starts chasing you, the run fails.',
-    how: ['Watch the vision cones and stay out of them.', 'Hide, crawl through vents and swap outfits to stay unseen.', 'Kids who tattle send cops after you, so snatch where no kid can see.', 'Earn stars for escaping, no tattles and being quick.'] },
-  { id: 'lights', name: 'LIGHTS OUT', tag: 'The power is cut. Bring a torch.', col: '#ffd21f', map: 9,
-    what: 'The whole place is pitch dark. You only see what your torch lights up, plus the beams of the cops\' flashlights.',
-    how: ['Candy glows pink in the dark, so follow the glow.', 'A flashlight beam means a cop is looking that way.', 'Tap the mini-map if you get lost.', 'Escape fast to set a best time.'] },
-  { id: 'speed', name: 'SPEED HEIST', tag: '60 seconds. Every candy adds 5.', col: '#7dff8a', map: 3,
-    what: 'A race against the clock. You start with 60 seconds and every candy you grab adds 5 more. If the clock hits zero, you lose.',
-    how: ['Move fast and grab candy to keep the clock going.', 'The clock keeps running while you hide.', 'Reach the van before the time runs out.', 'The most time left over is your best score.'] },
-  { id: 'hot', name: 'HOT POTATO', tag: 'One GIANT candy. Get it out.', col: '#ff9f43', map: 4,
-    what: 'There is only one candy on the map, but it is huge. Carrying it slows you down, and it is too big to fit in hiding spots.',
-    how: ['Find the kid with the giant candy and snatch it.', 'While you carry it you are slower and you can\'t hide.', 'Use vents and outfit swaps to sneak it to the van.', 'The other kids have no candy, but they can still tattle.'] },
-  { id: 'daily', name: 'DAILY JOB', tag: 'Three new jobs every day. Pays candy!', col: '#ffd21f', map: 1, daily: true,
-    what: 'Three new jobs every day, on places you have already unlocked. Each job adds a rule that makes it harder, and some give you a helper bonus.',
-    how: ['New jobs arrive every night at midnight.', 'Beat a job once to earn its candy. Beat all three for a bonus.', 'Break the job\'s rule and the job fails.', 'This is the only game mode that pays candy.'] },
-  { id: 'mutator', name: 'MUTATOR MIX', tag: 'Pick silly rules. Make your own chaos.', col: '#b388ff', map: 10,
-    what: 'Build your own heist by switching on silly rules, like tiny cops, every kid tattling, no hiding spots or double speed.',
-    how: ['Tap the rules you want before you start. Pick at least one.', 'Red rules make it harder, green rules make it easier.', 'Mix them any way you like.', 'Your best is the most red rules you beat at once.'] },
-  { id: 'duel', name: 'DETECTIVE DUEL', tag: 'Gumdrop hunts you from the start.', col: '#ff6fae', map: 7,
-    what: 'Detective Gumdrop is on the map from the first second, and he is hunting only you. He also remembers your favourite hiding spots.',
-    how: ['Gumdrop gets hunches and goes to check where you might be.', 'Hide in the same spot 3 times and he learns it. If he finds you there, you\'re caught.', 'Switch up your hiding spots to stay ahead of him.', 'Beat him to the van to win the duel.'] },
+  { id: 'rush', name: 'NO BREAKS', tag: 'Job after job. See how far you get.', col: '#c2606e', map: 0, pick: false,
+    what: 'One job leads straight into the next. Each round there are more police and less light. One arrest ends the run.',
+    how: ['Take every candy and get out, the same as any job.', 'The van drives you straight to the next place.', 'Rounds 1 and 2 are easy, on the first two places.', 'Your longest run is saved.'] },
+  { id: 'ghost', name: 'GHOST RUN', tag: 'If anybody chases you, it is over.', col: '#8fb0cc', map: 5,
+    what: 'Nobody knows you were there. The moment a guard or an officer starts to chase you, the run fails.',
+    how: ['Read the torch beams and stay out of them.', 'Hide, use the vents and change outfits.', 'A kid who tattles brings police, so work where no kid is looking.', 'Up to three stars: out, no witnesses, and quick.'] },
+  { id: 'lights', name: 'LIGHTS OUT', tag: 'The power is cut. You have a torch.', col: '#d9b45a', map: 9,
+    what: 'The whole place is dark. You see what your torch reaches, and you see their torches coming.',
+    how: ['Candy still catches the light. Look for a faint glow.', 'A beam means somebody is looking that way.', 'Tap the mini-map if you lose your way.', 'Your fastest time is saved.'] },
+  { id: 'speed', name: 'SPEED HEIST', tag: 'Sixty seconds. Every candy buys five more.', col: '#7fb693', map: 3,
+    what: 'You have sixty seconds. Every candy you take adds five. At zero it is over.',
+    how: ['Keep moving. Every candy keeps the clock alive.', 'The clock does not stop while you hide.', 'Be in the van before it reaches zero.', 'The most time left is your record.'] },
+  { id: 'hot', name: 'HEAVY LOAD', tag: 'One piece. Far too big to hide.', col: '#c98a4f', map: 4,
+    what: 'There is one candy here worth taking, and it is enormous. It slows you down and it does not fit in any hiding spot.',
+    how: ['Find the kid who has it and take it.', 'While you carry it you are slower and you cannot hide.', 'Vents and outfits still work. Use them.', 'The other kids carry nothing, but they still talk.'] },
+  { id: 'daily', name: 'DAILY JOB', tag: 'Three contracts a day. These pay.', col: '#d9b45a', map: 1, daily: true,
+    what: 'Three contracts a day, on places you have already opened. Each one has a rule, and some come with help.',
+    how: ['New contracts come in at midnight.', 'Each one pays once. Finish all three for a bonus.', 'Break the rule and the job fails.', 'This is the only mode that pays.'] },
+  { id: 'mutator', name: 'CUSTOM JOB', tag: 'Set your own terms.', col: '#9a8fc0', map: 10,
+    what: 'Decide how the job goes: smaller police, no hiding spots, every kid talking, everything faster.',
+    how: ['Pick at least one rule before you start.', 'Red rules make it harder, green rules make it easier.', 'Combine them any way you like.', 'Your record is the most red rules beaten at once.'] },
+  { id: 'duel', name: 'THE DETECTIVE', tag: 'Gumdrop is already inside.', col: '#b98a98', map: 7,
+    what: 'Detective Gumdrop is there from the first second and he is only looking for you. He remembers where you like to hide.',
+    how: ['He plays hunches and checks where you might be.', 'Hide in one spot three times and he learns it. If he finds you there, it is over.', 'Change your habits.', 'Reach the van before he reaches you.'] },
 ];
 const MODE_BY = Object.fromEntries(MODES.map(m => [m.id, m]));
 const MUTS = [
-  { id: 'tiny', name: 'TINY COPS', d: 'Cops are tiny. They see less and run slower.', easy: true },
-  { id: 'sleepy', name: 'SLEEPY GUARDS', d: 'Everyone takes longer to notice you.', easy: true },
-  { id: 'tattle', name: 'TATTLE TOWN', d: 'Every kid on the map tattles on every snatch.' },
-  { id: 'nohide', name: 'NO HIDING', d: 'All hiding spots are locked.' },
-  { id: 'turbo', name: 'DOUBLE SPEED', d: 'Everything moves 1.5x faster.' },
-  { id: 'swarm', name: 'COP SWARM', d: 'Two extra cops join the chase.' },
-  { id: 'dark', name: 'BLACKOUT', d: 'Lights out. Torch only.' },
+  { id: 'tiny', name: 'TINY COPS', d: 'Half the size. They see less and run slower.', easy: true },
+  { id: 'sleepy', name: 'END OF SHIFT', d: 'Everyone is tired and slow to notice you.', easy: true },
+  { id: 'tattle', name: 'EVERYBODY TALKS', d: 'Every kid tattles, every time.' },
+  { id: 'nohide', name: 'NO HIDING', d: 'Every hiding spot is locked.' },
+  { id: 'turbo', name: 'DOUBLE SPEED', d: 'Everything runs half again as fast.' },
+  { id: 'swarm', name: 'FULL PATROL', d: 'Two more officers on call.' },
+  { id: 'dark', name: 'BLACKOUT', d: 'No power. Torch only.' },
 ];
 const MUT_BY = Object.fromEntries(MUTS.map(m => [m.id, m]));
 const DAILY_RULES = {
   vent: { obj: 'vent' }, manhole: { obj: 'manhole' }, noTattle: { obj: 'noTattle' }, noHide: { obj: 'noHide' },
   unseen: { obj: 'unseen' }, disguise: { obj: 'disguise' }, fast: { obj: 'fast' },
-  dark: { mut: 'dark', txt: 'Lights out: you only have a torch.' }, swarm: { mut: 'swarm', txt: 'Cop swarm: two extra cops.' },
-  tattle: { mut: 'tattle', txt: 'Tattle town: every kid tattles.' }, turbo: { mut: 'turbo', txt: 'Double speed: everything is faster.' },
+  dark: { mut: 'dark', txt: 'No power. You only have a torch.' }, swarm: { mut: 'swarm', txt: 'Full patrol. Two more officers.' },
+  tattle: { mut: 'tattle', txt: 'Everybody talks. Every kid tattles.' }, turbo: { mut: 'turbo', txt: 'Everything runs at double speed.' },
 };
 const ruleTxt = k => { const r = DAILY_RULES[k]; return r.obj ? OBJ[r.obj].txt : r.txt; };
 const DAILY_ALL = 250;
@@ -78,9 +78,9 @@ function dailyToday() {
 function dailyLeft() { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), s = Math.max(0, (m - n) / 1000); return `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m`; }
 
 // ----- the Game Modes screen -----
-function modeThumb(m) {
+function modeThumb(m) { // a small photo of a map, graded down like a night surveillance print
   UI.thumbs = UI.thumbs || {};
-  return UI.thumbs[m.id] || (UI.thumbs[m.id] = (() => { const r = drawMapCanvas(m, .55), t = document.createElement('canvas'); t.width = MW * TILE * .55; t.height = MH * TILE * .55; t.getContext('2d').drawImage(r.cv, -r.pad * TILE * .55, -r.pad * TILE * .55); return t.toDataURL('image/jpeg', .82); })());
+  return UI.thumbs[m.id] || (UI.thumbs[m.id] = (() => { const r = drawMapCanvas(m, .55), t = document.createElement('canvas'), w = t.width = MW * TILE * .55, h = t.height = MH * TILE * .55, c = t.getContext('2d'); c.drawImage(r.cv, -r.pad * TILE * .55, -r.pad * TILE * .55); c.fillStyle = 'rgba(12,20,38,.3)'; c.fillRect(0, 0, w, h); const g = c.createRadialGradient(w * .45, h * .4, h * .2, w / 2, h / 2, w * .62); g.addColorStop(0, 'rgba(255,226,170,.1)'); g.addColorStop(1, 'rgba(4,7,14,.62)'); c.fillStyle = g; c.fillRect(0, 0, w, h); return t.toDataURL('image/jpeg', .82); })());
 }
 function modeBest(id) {
   const b = modeSave().best;
@@ -97,10 +97,10 @@ function renderModes() {
   const D = dailyToday(), list = $('mdList'), done = D.done.filter(Boolean).length;
   const iBtn = id => `<button class="mdi" data-info="${id}" aria-label="How to play">i</button>`;
   let h = `<div class="mdDaily">
-    <div class="mdTop">${iBtn('daily')}<div><h3>DAILY JOB</h3><span>${done}/3 done · new jobs in ${dailyLeft()}</span></div><b class="mdAll ${D.all ? 'ok' : ''}">${D.all ? 'ALL 3 BONUS PAID' : `BEAT ALL 3: +${DAILY_ALL}`}</b></div>
+    <div class="mdTop">${iBtn('daily')}<div><h3>DAILY JOB</h3><span>${done}/3 done · new jobs in ${dailyLeft()}</span></div><b class="mdAll ${D.all ? 'ok' : ''}">${D.all ? 'BONUS PAID' : `ALL 3: +${money(DAILY_ALL)}`}</b></div>
     <div class="mdTasks">${D.tasks.map((t, i) => { const m = MAPS[t.mi], ok = D.done[i];
       return `<div class="mdTask ${ok ? 'ok' : ''}"><img src="${modeThumb(m)}" alt=""><div class="tx"><b>${m.name} · ${DIFFS[t.d]}</b><em>${ruleTxt(t.rule)}</em>${t.bonus ? `<small>Bonus: ${MUT_BY[t.bonus].name.toLowerCase()}</small>` : ''}</div>
-      <div class="go"><span class="rw"><img src="${ICON}" alt="">${t.reward}</span>${ok ? '<s>DONE</s>' : `<button class="btn yel" data-task="${i}">PLAY</button>`}</div></div>`; }).join('')}</div></div>`;
+      <div class="go"><span class="rw">${money(t.reward)}</span>${ok ? '<s>DONE</s>' : `<button class="btn yel" data-task="${i}">PLAY</button>`}</div></div>`; }).join('')}</div></div>`;
   h += MODES.filter(m => !m.daily).map(m => `<div class="mcd" style="--c:${m.col}"><div class="mdTop">${iBtn(m.id)}<h3>${m.name}</h3></div>
     <button class="mcb" data-m="${m.id}"><div class="ph"><img src="${modeThumb(MAPS[m.map])}" alt=""></div><p>${m.tag}</p><span class="best">${modeBest(m.id)}</span></button></div>`).join('');
   list.innerHTML = h;
@@ -113,8 +113,8 @@ function renderModes() {
 function showExplain(id, then) {
   const m = MODE_BY[id], E = $('mxp');
   E.style.setProperty('--c', m.col);
-  E.innerHTML = `<div class="xp"><small>${then ? 'FIRST TIME? READ THIS' : 'HOW TO PLAY'}</small><h2>${m.name}</h2><p class="what">${m.what}</p><h4>HOW TO PLAY</h4><ol>${m.how.map(x => `<li>${x}</li>`).join('')}</ol>
-    <p class="pay">${m.daily ? 'Rewards: candy for every job you beat.' : 'No candy in this mode. Play for your best score.'}</p><b class="tap">TAP TO ${then ? 'START' : 'CLOSE'}</b></div>`;
+  E.innerHTML = `<div class="xp"><small>${then ? 'BEFORE YOU START' : 'HOW IT WORKS'}</small><h2>${m.name}</h2><p class="what">${m.what}</p><h4>THE RULES</h4><ol>${m.how.map(x => `<li>${x}</li>`).join('')}</ol>
+    <p class="pay">${m.daily ? 'Pays cash for every job you finish.' : 'No pay in this mode. Only your record.'}</p><b class="tap">TAP TO ${then ? 'START' : 'CLOSE'}</b></div>`;
   E.classList.add('on'); E.classList.remove('ready');
   const t0 = performance.now();
   setTimeout(() => E.classList.add('ready'), 900);
@@ -178,7 +178,7 @@ function modeSetup() {
   if (M.id === 'duel') {
     G.policeIn = true; S.hunch = 6;
     const c = mkCop('police', G.door.x, G.door.y); c.gum = true; c.trait = 'normal'; c.look = Object.assign({}, GUM_LOOK); c.enterDelay = 1.2;
-    c.say = { txt: pick(['Detective Gumdrop. This time it\'s personal.', 'I know your tricks, thief.', 'Ready or not, here I come!']), t: 3 };
+    c.say = { txt: pick(['I know you are in here.', 'I know how you work.', 'You picked the wrong night.']), t: 3 };
     G.cops.push(c); newRoute(c);
   }
 }
@@ -190,48 +190,50 @@ function modeDarkness() {
 }
 function modeUpdate(dt) {
   const M = G.mode, S = G.ms, p = G.p; if (G.over) return;
-  if (M.id === 'ghost' && G.stat.chased > 0) return modeLose('A cop spotted you!');
-  if (M.id === 'speed') { S.clock -= dt; if (S.clock <= 0) { S.clock = 0; return modeLose('Time ran out!'); } }
+  if (M.id === 'ghost' && G.stat.chased > 0) return modeLose('A cop saw you.');
+  if (M.id === 'speed') { S.clock -= dt; if (S.clock <= 0) { S.clock = 0; return modeLose('Out of time.'); } }
   if (M.obj) { const o = OBJ[M.obj]; if (o.fail && o.fail(G)) return modeLose('Job failed: ' + o.txt); }
   if (M.id === 'duel') duelUpdate(dt);
 }
 function modeSteal(k) {
   const S = G.ms, M = G.mode;
-  if (M.id === 'speed') { S.clock += 5; popTxt({ x: G.p.x, y: G.p.y - 70, txt: '+5s', col: '#7dff8a', life: 1.1, big: 1 }); }
-  if (M.id === 'hot' && k.giant) { S.carry = true; HUD.banner('GIANT CANDY! TOO BIG TO HIDE', 2.4); }
+  if (M.id === 'speed') { S.clock += 5; popTxt({ x: G.p.x, y: G.p.y - 90, txt: '+5s', col: TAG_OK, life: 1.1, big: 1 }); }
+  if (M.id === 'hot' && k.giant) { S.carry = true; HUD.banner('TOO BIG TO HIDE WITH', 2.4); }
 }
-function modeLose(why) { if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why; G.cause = 'mode'; SFX.busted(); G.shake = .4; HUD.banner('FAILED!', 3); }
-// giant candy over your head while you carry it
-function modeWorld() {
-  if (!G.ms || !G.ms.carry || G.over === 'win') return; const p = G.p, t = G.t;
-  if (p.hidden || (p.crawl && p.crawl.phase === 'tunnel')) return;
-  drawCandy(ctx, 'wrap', p.x, p.y - 46 - Math.abs(Math.sin(t * 6)) * 3, 38, Math.sin(t * 3) * .15);
+function modeLose(why) { if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why; G.cause = 'mode'; SFX.busted(); G.shake = .4; HUD.banner('FAILED', 3); }
+// the big one, held in both arms: drawn with the thief (behind them when they face away)
+function modeLoad(behind) {
+  const p = G.p, f = Math.cos(p.face), away = Math.sin(p.face) < -.5; if (behind !== away) return;
+  drawCandy(ctx, 'wrap', p.x + f * 11, p.y - 37 - (p.moving ? Math.abs(Math.sin(G.t * 9)) * 1.4 : 0) - (away ? 3 : 0), 38, .55 + f * .15);
 }
-// darkness: a quarter-size overlay with holes for your torch, glowing candy and flashlight beams
+// darkness: a quarter-size overlay with holes for your torch, candy that catches the light, and their beams
 const DARK = { cv: null };
 function modeDark() {
   const a = modeDarkness(); if (a <= 0 || !G.camInfo) return;
   const W = VW, H = VH, s = .25, w = Math.max(8, Math.ceil(W * s)), h = Math.max(8, Math.ceil(H * s));
   const cv = DARK.cv || (DARK.cv = document.createElement('canvas')); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h);
-  c.fillStyle = `rgba(2,3,14,${a})`; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out';
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, w, h);
+  c.fillStyle = `rgba(3,5,12,${a})`; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out';
   const [cx, cy, Z] = G.camInfo; c.setTransform(Z * s, 0, 0, Z * s, (W / 2 - cx * Z) * s, (H / 2 - cy * Z) * s);
-  const hole = (x, y, r, k, poly) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(.55, `rgba(0,0,0,${k * .75})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); if (poly) { c.moveTo(poly[0][0], poly[0][1]); for (let i = 1; i < poly.length; i++) c.lineTo(poly[i][0], poly[i][1]); c.closePath(); } else c.arc(x, y, r, 0, 7); c.fill(); };
-  const p = G.p; hole(p.x, p.y - 6, p.hidden ? 70 : 135, 1);
-  for (const k of G.kids) if (!k.stolen && !k.noCandy) hole(k.x, k.y - 12, k.giant ? 70 : 44, .9);
+  const hole = (x, y, r, k, poly) => { if (poly) { c.save(); c.beginPath(); c.moveTo(poly[0][0], poly[0][1]); for (let i = 1; i < poly.length; i++) c.lineTo(poly[i][0], poly[i][1]); c.closePath(); c.clip(); } c.globalAlpha = k; c.drawImage(darkHole(), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; if (poly) c.restore(); };
+  const p = G.p; hole(p.x, p.y - 22, p.hidden ? 78 : 145, 1); // centred on the body: people are tall now
+  for (const k of G.kids) if (!k.stolen && !k.noCandy) hole(k.x, k.y - 20, k.giant ? 74 : 48, .9);
   for (const cop of G.cops) {
     if (cop.enterDelay > 0) continue;
-    hole(cop.x, cop.y, 34, .8);
+    hole(cop.x, cop.y - 26, 50, .8);
     if (cop.stun > 0 || cop.blind > 0) continue;
     const R = G.cop.viewR * G.mods.stealth * (G.blackT > 0 ? .4 : 1), L = cop.dkC;
     if (!L || Math.abs(L.x - cop.x) > 5 || Math.abs(L.y - cop.y) > 5 || Math.abs(L.f - cop.face) > .1 || L.R !== R) cop.dkC = { x: cop.x, y: cop.y, f: cop.face, R, poly: lightPoly(cop.x, cop.y - 4, R, cop.face, G.cop.viewA, 10) };
     hole(cop.x, cop.y, R, .85, cop.dkC.poly);
   }
-  if (G.dog && !(G.dog.wait > 0)) hole(G.dog.x, G.dog.y - 8, 34, .8);
+  if (G.dog && !(G.dog.wait > 0)) hole(G.dog.x, G.dog.y - 8, 36, .8);
   if (G.vanT >= 0 && G.vanArr > 0) hole(G.van.x, G.van.y, 110, .9);
   if (G.exit2 && G.vanT >= 0) hole(G.exit2.x, G.exit2.y, 70, .9);
   for (const v of G.vents) for (const e of [v.a, v.b]) if (dist(p.x, p.y, e[0], e[1]) < 220) hole(e[0], e[1], 28, .6);
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, 0, 0, W, H); ctx.restore();
+}
+function darkHole() { // one soft hole, painted once and stamped for every light
+  if (DARK.hole) return DARK.hole; const v = DARK.hole = document.createElement('canvas'); v.width = v.height = 128; const c = v.getContext('2d'), g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#000'); g.addColorStop(.55, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); return v;
 }
 // ----- Detective Duel: hunches + learning your favourite hiding spots -----
 function duelMem() { const S = modeSave(), id = G.map.id; return S.duel[id] || (S.duel[id] = {}); }
@@ -246,26 +248,26 @@ function duelRoute(c) {
 function duelUpdate(dt) {
   const S = G.ms, p = G.p, gum = G.cops.find(c => c.gum);
   if (p.hidden && S.lastHide !== p.hidden.h) { S.lastHide = p.hidden.h; const m = duelMem(), k = p.hidden.h.ty * MW + p.hidden.h.tx; m[k] = (m[k] || 0) + 1;
-    if (m[k] === 3) popTxt({ x: p.x, y: p.y - 60, txt: 'GUMDROP LEARNED THIS SPOT!', col: '#ff6fae', life: 1.8, big: 1 }); }
+    if (m[k] === 3) popTxt({ x: p.x, y: p.y - 86, txt: 'HE KNOWS THIS SPOT NOW', col: TAG_RED, life: 1.8, big: 1 }); }
   if (!p.hidden) S.lastHide = null;
   if (!gum || gum.enterDelay > 0) return;
-  if (gum.state !== 'chase' && gum.stun <= 0) { S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(9, 14); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(['I have a hunch...', 'My gut says... over there.', 'I can smell candy.', 'You can\'t hide forever!']), t: 2.4 }; } }
-  if (p.hidden && gum.stun <= 0 && dist(gum.x, gum.y, p.x, p.y) < 42 && duelKnows(p.hidden.h)) { gum.say = { txt: 'Your favourite spot. I KNEW it!', t: 2.6 }; busted('Gumdrop knew your favourite hiding spot!'); }
+  if (gum.state !== 'chase' && gum.stun <= 0) { S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(9, 14); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(['Over there. I know it.', 'They always go this way.', 'You are close.', 'I can wait all night.']), t: 2.4 }; } }
+  if (p.hidden && gum.stun <= 0 && dist(gum.x, gum.y, p.x, p.y) < 42 && duelKnows(p.hidden.h)) { gum.say = { txt: 'Same spot again. I knew it.', t: 2.6 }; busted('The detective knew your hiding spot.'); }
 }
 function modeTick(el) {
   const M = G.mode, S = G.ms || {}, def = MODE_BY[M.id];
   let small = def.name, txt = '';
   switch (M.id) {
-    case 'rush': small += ` · ROUND ${M.round + 1}`; txt = `Escape to start round ${M.round + 2}.${modeSave().best.rush ? ` Best: ${modeSave().best.rush}` : ''}`; break;
-    case 'ghost': txt = 'Don\'t get chased. One chase and you fail.'; break;
-    case 'lights': txt = 'Follow the pink glow to find the candy.'; break;
-    case 'speed': { const s = Math.max(0, Math.ceil(S.clock || 0)); txt = `Grab candy for +5s <b class="tm${s <= 10 ? ' low' : ''}">${fmtT(s)}</b>`; break; }
-    case 'hot': txt = S.carry ? 'Carrying the giant candy: slow, no hiding. Get to the van!' : 'Snatch the GIANT candy.'; break;
+    case 'rush': small += ` · ROUND ${M.round + 1}`; txt = `Get out to reach round ${M.round + 2}.${modeSave().best.rush ? ` Best: ${modeSave().best.rush}` : ''}`; break;
+    case 'ghost': txt = 'Do not get chased. Not once.'; break;
+    case 'lights': txt = 'Candy still catches the light. Follow the glow.'; break;
+    case 'speed': { const s = Math.max(0, Math.ceil(S.clock || 0)); txt = `Every candy adds 5s <b class="tm${s <= 10 ? ' low' : ''}">${fmtT(s)}</b>`; break; }
+    case 'hot': txt = S.carry ? 'You have it. Slow, and nowhere to hide. Reach the van.' : 'Find the big one and take it.'; break;
     case 'duel': { const n = Object.values(duelMem()).filter(v => v >= 3).length; txt = `Gumdrop knows ${n} of your hiding spot${n === 1 ? '' : 's'} here.`; break; }
     case 'mutator': txt = Object.keys(M.mut).map(u => MUT_BY[u].name).join(' · '); break;
     case 'daily': { small = `DAILY JOB ${M.task + 1}/3`; txt = ruleTxt(M.rule); const o = M.obj && OBJ[M.obj];
       if (o && o.timer) { const left = Math.max(0, Math.ceil(o.timer - G.t)); txt += ` <b class="tm${left <= 30 ? ' low' : ''}">${fmtT(left)}</b>`; }
-      if (o && o.done && o.done(G)) small = 'JOB RULE DONE ✓ NOW ESCAPE!';
+      if (o && o.done && o.done(G)) small = 'RULE MET. NOW GET OUT.';
       const b = SAVE.daily.tasks[M.task].bonus; if (b) txt += ` <i>Bonus: ${MUT_BY[b].name.toLowerCase()}</i>`; break; }
   }
   const key = small + txt; if (el.dataset.k === key) return; el.dataset.k = key;
@@ -275,32 +277,32 @@ function modeTick(el) {
 // ----- end of a run -----
 function modeEnd(o) {
   const M = G.mode, def = MODE_BY[M.id], S = modeSave(), B = S.best, win = o === 'win', why = G.why, look = G.ch.look;
-  const secs = Math.max(0, G.t - 3), rows = []; let ok = win, title = win ? 'YOU DID IT!' : 'FAILED!', pay = 0;
+  const secs = Math.max(0, G.t - 3), rows = []; let ok = win, title = win ? 'CLEAN EXIT' : 'IT ENDS HERE', pay = 0;
   if (M.id === 'rush') {
     if (win) { M.round++; B.rush = Math.max(B.rush || 0, M.round); persist(); return rushNext(look); }
-    title = 'RUSH OVER!'; rows.push(['Rounds cleared', M.round], ['Best', B.rush || 0]);
+    rows.push(['Rounds cleared', M.round], ['Record', B.rush || 0]);
   } else if (M.id === 'daily') {
     const D = SAVE.daily, t = D.tasks[M.task], o2 = M.obj && OBJ[M.obj], ruleOk = !o2 || o2.ok(G);
-    ok = win && ruleOk && D.date === dayKey(); title = ok ? 'JOB DONE!' : 'JOB FAILED!';
-    rows.push(['Rule', ruleTxt(M.rule)], ['Result', ok ? 'DONE' : win && !ruleOk ? 'Escaped, but broke the rule' : why || 'Caught']);
-    if (ok && !D.done[M.task]) { D.done[M.task] = true; pay += t.reward; rows.push(['Job reward', '+' + t.reward]);
-      if (!D.all && D.done.every(Boolean)) { D.all = true; pay += DAILY_ALL; rows.push(['All 3 jobs bonus', '+' + DAILY_ALL]); } }
-    else if (ok) rows.push(['Reward', 'already collected']);
-    if (win && !ok && D.date !== dayKey()) rows.push(['Note', 'A new day started, so this job expired']);
+    ok = win && ruleOk && D.date === dayKey(); title = ok ? 'JOB DONE' : 'JOB FAILED';
+    rows.push(['Rule', ruleTxt(M.rule)], ['Result', ok ? 'Done' : win && !ruleOk ? 'Got out, but broke the rule' : why || 'Arrested']);
+    if (ok && !D.done[M.task]) { D.done[M.task] = true; pay += t.reward; rows.push(['Job pay', '+' + money(t.reward)]);
+      if (!D.all && D.done.every(Boolean)) { D.all = true; pay += DAILY_ALL; rows.push(['All 3 jobs', '+' + money(DAILY_ALL)]); } }
+    else if (ok) rows.push(['Job pay', 'Already collected']);
+    if (win && !ok && D.date !== dayKey()) rows.push(['Note', 'Past midnight. The offer expired.']);
   } else if (win) {
     rows.push(['Time', fmtT(secs)]);
-    if (M.id === 'speed') { const left = G.ms.clock; rows.push(['Time left', left.toFixed(1) + 's']); if (B.speed == null || left > B.speed) { B.speed = left; rows.push(['', 'NEW BEST!']); } }
-    else if (M.id === 'mutator') { const red = Object.keys(M.mut).filter(u => !MUT_BY[u].easy).length; rows.push(['Red rules beaten', red]); if (B.mutator == null || red > B.mutator) { B.mutator = red; rows.push(['', 'NEW BEST!']); } }
+    if (M.id === 'speed') { const left = G.ms.clock; rows.push(['Time left', left.toFixed(1) + 's']); if (B.speed == null || left > B.speed) { B.speed = left; rows.push(['', 'NEW RECORD']); } }
+    else if (M.id === 'mutator') { const red = Object.keys(M.mut).filter(u => !MUT_BY[u].easy).length; rows.push(['Red rules beaten', red]); if (B.mutator == null || red > B.mutator) { B.mutator = red; rows.push(['', 'NEW RECORD']); } }
     else if (M.id === 'duel') { B.duel = (B.duel || 0) + 1; rows.push(['Duels won', B.duel]); }
-    else if (M.id === 'ghost') { const st = 1 + (G.stat.tattled === 0 ? 1 : 0) + (secs <= 150 ? 1 : 0); rows.push(['Stars', '★'.repeat(st) + '☆'.repeat(3 - st)]); if (B.ghost == null || st > (B.ghostS || 0) || (st === B.ghostS && secs < B.ghost)) { B.ghost = secs; B.ghostS = st; rows.push(['', 'NEW BEST!']); } }
-    else if (B[M.id] == null || secs < B[M.id]) { B[M.id] = secs; rows.push(['', 'NEW BEST!']); }
-  } else rows.push(['What happened', why || 'Caught']);
+    else if (M.id === 'ghost') { const st = 1 + (G.stat.tattled === 0 ? 1 : 0) + (secs <= 150 ? 1 : 0); rows.push(['Stars', '★'.repeat(st) + '☆'.repeat(3 - st)]); if (B.ghost == null || st > (B.ghostS || 0) || (st === B.ghostS && secs < B.ghost)) { B.ghost = secs; B.ghostS = st; rows.push(['', 'NEW RECORD']); } }
+    else if (B[M.id] == null || secs < B[M.id]) { B[M.id] = secs; rows.push(['', 'NEW RECORD']); }
+  } else rows.push(['Report', why || 'Arrested']);
   if (pay) SAVE.candy += pay;
   persist();
   const again = { ...M, round: 0 };
-  Scenes.run((c, W, H, t) => modeScene(c, W, H, t, ok, title, look, def.col),
-    `<div id="res"><div><span>${def.name}</span><span>${MAPS[M.mi].name}</span></div>${rows.map(([a, b]) => a ? `<div><span>${a}</span><span>${b}</span></div>` : `<div class="new">${b}</div>`).join('')}${pay ? `<div class="tot"><img src="${ICON}" alt=""><span data-n="${pay}">+${pay}</span></div>` : M.id === 'daily' ? '' : '<div><span>Candy</span><span>none in game modes</span></div>'}</div>
-    <div class="btns"><button class="btn yel" id="sAgain">${ICO.retry}${M.id === 'daily' && ok ? 'PLAY AGAIN' : 'TRY AGAIN'}</button><button class="btn" id="sModes">${ICO.map}MODES</button><button class="btn red" id="sMenu">${ICO.home}MENU</button></div>`, 1);
+  Scenes.run(modeScene(ok ? 'count' : 'stopped', title, look),
+    report(def.name, MAPS[M.mi].name.toUpperCase(), rows.map(([a, b]) => a ? [a, b] : [b, null, 'new']).concat(pay || M.id === 'daily' ? [] : [['Pay', 'None']]), pay ? `<div class="tot"><span data-n="${pay}">+${money(pay)}</span></div>` : '') + `
+    <div class="btns"><button class="btn yel" id="sAgain">${ICO.retry}${ok ? 'PLAY AGAIN' : 'TRY AGAIN'}</button><button class="btn" id="sModes">${ICO.map}MODES</button><button class="btn red" id="sMenu">${ICO.home}MENU</button></div>`, 1.5);
   $('sAgain').onclick = () => { SFX.click(); G = null; MODE_ON = again; launchMode(); };
   $('sModes').onclick = () => { G = null; MODE_ON = null; UI.go('modes'); };
   $('sMenu').onclick = () => { G = null; MODE_ON = null; UI.go('menu'); };
@@ -311,19 +313,20 @@ function rushNext(look) {
   if (M.round <= 1 && !pool.includes(M.mi)) M.mi = pool[0];
   M.diff = M.round < 2 ? 0 : M.round < 5 ? 1 : 2;
   const r = M.round;
-  Scenes.run((c, W, H, t) => modeScene(c, W, H, t, true, `ROUND ${r} CLEARED!`, look, MODE_BY.rush.col),
-    `<div id="res"><div><span>Next place</span><span>${MAPS[M.mi].name}</span></div><div><span>Round ${r + 1}</span><span>${DIFFS[M.diff]}${r + 1 >= 3 ? ' · darker, more cops' : ''}</span></div></div>
+  Scenes.run(modeScene('drive', `ROUND ${r} CLEARED`, look),
+    report('NEXT JOB', `ROUND ${r + 1}`, [['Place', MAPS[M.mi].name], ['Difficulty', DIFFS[M.diff][0] + DIFFS[M.diff].slice(1).toLowerCase()], r + 1 >= 3 ? ['Expect', 'More police, less light'] : 0]) + `
     <div class="btns"><button class="btn yel" id="sNext">${ICO.play}NEXT ROUND</button><button class="btn red" id="sQuit">${ICO.home}END RUN</button></div>`, .8);
   $('sNext').onclick = () => { SFX.click(); G = null; MODE_ON = M; launchMode(); };
   $('sQuit').onclick = () => { G = null; MODE_ON = null; UI.go('modes'); };
 }
-function modeScene(c, W, H, t, ok, title, look, col) {
-  const S = Math.min(W / 660, H / 470), cx = W / 2, fy = H * .58;
-  hideoutBG(c, W, H, t, S, fy);
-  const me = ok ? Object.assign({}, look, { cheer: Math.sin(t * 5) > -.3, sack: false }) : Object.assign({}, look, { cry: true, sack: false });
-  drawPerson(c, me, cx, fy - (ok ? Math.abs(Math.sin(t * 5)) * 12 * S : 0), t, Math.PI / 2, 3 * S, false);
-  if (ok) { const cols = ['#ffd21f', '#ff4f8b', '#29b6f6', '#7dff8a', '#b388ff', '#fff']; for (let i = 0; i < 50; i++) { const x = (hsh(i, 21) * W + Math.sin(t * 2 + i) * 30) % W, y = -20 + ((t * (90 + hsh(i, 22) * 120) + hsh(i, 23) * H * .3) % (H * .75)); c.save(); c.translate(x, y); c.rotate(t * 4 + i); c.fillStyle = cols[i % 6]; c.fillRect(-4 * S, -2 * S, 8 * S, 4 * S); c.restore(); } }
-  const k = clamp(t / .35, 0, 1); c.save(); c.translate(cx, H * .1 + 10); c.rotate(-.05); c.scale(2.2 - 1.2 * easeOut(k), 2.2 - 1.2 * easeOut(k)); c.globalAlpha = k; ransom(c, title, fitTitle(title, W, 52)); c.restore();
-  c.fillStyle = col; c.globalAlpha = .9; c.fillRect(0, H - 6, W, 6); c.globalAlpha = 1;
-  const g = c.createRadialGradient(cx, H / 2, Math.min(W, H) * .35, cx, H / 2, Math.max(W, H) * .8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+// three endings: the count at the table, the van on its way to the next job, or a police car in the rain
+function modeScene(kind, title, look) {
+  const me = Object.assign({}, look, { sack: false }, kind === 'stopped' ? { cuffed: true } : {}), off = Object.assign({ skin: '#b98a62', hair: '#1d1712', hs: 'short' }, COPSKINS[0].look, { torch: false });
+  return (c, W, H, t) => {
+    const V = kind === 'count' ? stage(W, H) : stage(W, H, true, .66), S = stage(W, H), K = V.K, cx = S.cx, u0 = (cx - V.cx) / K; // people stand left of the report on wide screens
+    if (kind === 'count') { hideoutBG(c, V, t); act(c, V, 'boss', BOSS, 26, -2, t, Math.PI / 2 + .5, 1, false, LAMP_L); act(c, V, 'me', me, -24, -2, t, Math.PI / 2 - .5, 1, false, LAMP_R); c.save(); c.translate(V.cx, V.fy - 24 * K); c.scale(K, K); paintTable(c, 90, 24, 11); duffelBag(c, -26, 8, .9, 1); for (let i = 0; i < 6; i++) lootPiece(c, i, -8 + (i % 3) * 7, 3.6 + Math.floor(i / 3) * 3.8, .84); cashStack(c, 24, 7, 3); c.restore(); }
+    else if (kind === 'drive') { drawStreet(c, V, t, 60 + t * 74, .5); inUnits(c, V, () => { c.save(); c.translate(u0, 12); drawVanNight(c, K, { spin: t * 6.7, drop: Math.sin(t * 31) * .14, brake: .1, pitch: -.004 }); c.restore(); }); rain(c, W, H, t, 80, .17); }
+    else { const L = { side: 1, dark: .55, rim: [120 + 100 * beacon(t, 1.2) | 0, 130, 120 + 135 * beacon(t, 2.9) | 0], edge: .8 }; drawStreet(c, V, t, 34, .8); inUnits(c, V, () => { carSide(c, u0 + 44, 11, .9, true); carLights(c, u0 + 44, 11, .9, t); }); act(c, V, 'off', off, u0 - 28, 13, t, .5, 1, false, L); act(c, V, 'me', me, u0 - 8, 15, t, Math.PI / 2 - .25, 1, false, L); rain(c, W, H, t, 80, .17); }
+    vignette(c, W, H); const T = fitTitle(title, S.wide ? W * .62 : W, 58), y = Math.max(H * .065 + T * .8, H * .11); fadeTop(c, W, y + T * 2, t * 2.4 - .6); filmTitle(c, title, cx, y, T, t - .35); letterbox(c, W, H, S.wide ? 1 : .6); cutBlack(c, W, H, 1 - t * 3);
+  };
 }
