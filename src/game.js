@@ -452,7 +452,7 @@ function busted(why) {
   if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why;
   G.cause = /van left/i.test(why) ? 'van' : /Pulled out|Found inside/.test(why) ? 'hide' : G.vanT > 0 ? 'vanrun' : G.alertT > 0 ? 'alert' : (G.cop.corner && G.cops.some(c => c.block)) ? 'corner' : G.stolen === 0 ? 'early' : 'chase';
   G.abReady = G.abCd <= 0; SFX.busted(); G.shake = .5; HUD.banner('BUSTED', 3); }
-function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win(); if (!G.tut) VOX.scene('you', pick(ME.win)); }
+function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win(); if (!G.tut) VOX.scene('you', pick(ME.win), 'YOU'); }
 
 // ---------- update ----------
 function update(dt) {
@@ -883,15 +883,14 @@ function render() {
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) copSign(c); dogSign();
   if (!hunted()) drawFloaters(t); vaultOver(t); lootOver(t); workOver(t);
   if (G.mode) modeDark();
-  { const placed = []; for (const c of (G.alertT > 0 || hunted() ? [] : G.cops).filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; const w = tagW(ctx, c.say.txt, 12); for (let k = 0; k < 6; k++) { const y = c.y - 104 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 104 - dy, w }); drawSay(c, dy); } }
   // hidden meter
   if (p.hidden) drawRustle(p.hidden);
   drawShadeEye(); drawClimbTag(p);
   if (G.swap && !G.floats.length) { const k = Math.min(1, G.swap.t / 5); ctx.save(); ctx.fillStyle = '#000c'; circ(ctx, p.x, p.y - 84, 15); ctx.fill(); ctx.strokeStyle = TAG_AMBER; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 84, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); drawTag(ctx, p.x, p.y - 112, G.swap.t < TUG_T ? 'TAKING IT' : 'CHANGING', TAG_AMBER, 12); }
   witOver(t);
   for (const c of G.cops) if (c.gum) drawGumTag(c);
-  const talk = G.kids.filter(k => k.say || k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); const quiet = (G.folk || []).some(f => f.say && onScreen(f.x, f.y, 60)); for (const k of hunted() ? talk.filter(k => k.tattle).slice(0, 1) : talk.slice(quiet ? 0 : 1)) if (k.tattle) drawMark(ctx, k.x, k.y - 60, '!', TAG_AMBER);
-  for (const k of talk.slice(0, quiet || hunted() ? 0 : 1)) drawTag(ctx, k.x + (G.swap && G.swap.k === k ? (G.swap.ux || 0) * 30 : 0), k.y - 64, k.say ? k.say.txt : LINES.kidRun[0], k.tattle ? TAG_RED : '#8b93a3', 12, 7);
+  { const T = G.kids.filter(k => k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); for (const k of hunted() ? T.slice(0, 1) : T) drawMark(ctx, k.x, k.y - 60, '!', TAG_AMBER); }
+  VOX.sign(); // the words themselves are in the subtitles
   // particles
   for (const q of G.parts) {
     const a = clamp(q.life / q.max, 0, 1);
@@ -968,9 +967,6 @@ function drawTag(c, x, y, txt, col = TAG_AMBER, s = 13, tail = 0) { // tail: a t
 function drawMark(c, x, y, k, col, fill = 0) { // the small sign over a head: ! has you, ? is looking. It fills up from the bottom
   c.save(); c.translate(x, y); c.fillStyle = 'rgba(8,9,14,.92)'; c.fillRect(-6.5, -9, 13, 17); if (fill > 0) { const h = 17 * Math.min(1, fill); c.globalAlpha = .5; c.fillStyle = col; c.fillRect(-6.5, 8 - h, 13, h); c.globalAlpha = 1; }
   c.strokeStyle = col; c.lineWidth = 1.1; c.strokeRect(-6.5, -9, 13, 17); c.beginPath(); c.moveTo(0, 8); c.lineTo(0, 13); c.stroke(); c.fillStyle = k === '!' ? '#ffd9d6' : '#f3e6c8'; c.font = '700 13px Oswald, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k, 0, .4); c.restore();
-}
-function drawSay(c, dy = 0) {
-  if (!c.say) return; ctx.save(); ctx.globalAlpha = Math.min(1, c.say.t * 3, Math.max(.05, (2.6 - c.say.t) * 9)); drawTag(ctx, c.x, c.y - 103 - dy, c.say.txt, TAG_AMBER, 12, 8 + dy); ctx.restore();
 }
 function drawStar(c, x, y, r, col) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr2 = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } c.closePath(); fs(c, col, '#000', 1); }
 function drawRustle(hd) {

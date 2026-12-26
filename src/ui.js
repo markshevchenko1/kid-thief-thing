@@ -228,7 +228,7 @@ const UI = {
     for (const b of Q('[data-tick]')) b.onclick = () => { const k = b.dataset.tick; SAVE[k] = !b.classList.contains('on'); SFX.init(); redo(); };
     for (const e of Q('.vol input')) { // you hear the change while you drag, and a sample when you let go
       e.oninput = () => { const v = SAVE[e.id] = +e.value; e.style.setProperty('--v', v + '%'); e.nextElementSibling.textContent = v ? v + '%' : 'OFF'; if (e.id === 'volSfx') { SAVE.snd = v > 0; if (SFX.ac) SFX.level(); } };
-      e.onchange = () => { persist(); SFX.init(); VOX.live(); if (e.id === 'volSfx') SFX.clunk(); if (e.id === 'volVoice') VOX.scene('cop1', pick(LINES.chase)); if (e.id === 'volCry') VOX.sample(); };
+      e.onchange = () => { persist(); SFX.init(); VOX.live(); if (e.id === 'volSfx') SFX.clunk(); if (e.id === 'volVoice') VOX.scene('cop1', pick(LINES.chase), 'POLICE'); if (e.id === 'volCry') VOX.sample(); };
     }
     if ($('abEditGo')) $('abEditGo').onclick = () => { SFX.click(); abEditor(); };
     if ($('abResetGo')) $('abResetGo').onclick = () => { SAVE.abBtn = null; persist(); SFX.click(); applyAbBtn(); this.renderSettings(); toast('Ability button reset.'); };
@@ -322,7 +322,7 @@ const UI = {
     }
   },
   buy(kind, id) {
-    if (kind === 'char') { const c = CHARS.find(x => x.id === id); if (SAVE.chars.includes(id)) { SAVE.eq.char = id; SFX.click(); VOX.scene('you', ME_PICK[id]); } else if (SAVE.candy >= c.cost) { SAVE.candy -= c.cost; SAVE.chars.push(id); SAVE.eq.char = id; SFX.buy(); toast(`${c.name} is on the crew.`); VOX.scene('you', ME_PICK[id]); } else return toast(`${money(c.cost - SAVE.candy)} short.`); }
+    if (kind === 'char') { const c = CHARS.find(x => x.id === id); if (SAVE.chars.includes(id)) { SAVE.eq.char = id; SFX.click(); VOX.scene('you', ME_PICK[id], c.name.toUpperCase()); } else if (SAVE.candy >= c.cost) { SAVE.candy -= c.cost; SAVE.chars.push(id); SAVE.eq.char = id; SFX.buy(); toast(`${c.name} is on the crew.`); VOX.scene('you', ME_PICK[id], c.name.toUpperCase()); } else return toast(`${money(c.cost - SAVE.candy)} short.`); }
     if (kind === 'cry') { const c = CRY.find(x => x.id === id); if (SAVE.cry.includes(id)) { SAVE.eq.cry = id; SFX.click(); } else if (SAVE.candy >= c.cost) { SAVE.candy -= c.cost; SAVE.cry.push(id); SAVE.eq.cry = id; SFX.buy(); toast(`${c.name} bought.`); } else return toast(`${money(c.cost - SAVE.candy)} short.`); }
     if (kind === 'skin') { const s = COPSKINS.find(x => x.id === id), eqs = SAVE.eqSkins;
       if (eqs.includes(id)) { if (eqs.length <= 1) return toast('At least one uniform has to stay in use.'); SAVE.eqSkins = eqs.filter(x => x !== id); SFX.click(); }

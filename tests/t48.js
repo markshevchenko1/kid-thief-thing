@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
     const r = await p.evaluate(() => {
       const $ = id => document.getElementById(id), up = id => { const q = $(id).getBoundingClientRect(); return q.width > 0 && getComputedStyle($(id)).display !== 'none'; }, box = id => $(id).getBoundingClientRect(), hit = (a, c) => !(a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top);
       KT.SAVE.tutDone = true; KT.start(2, 1); KT.UI.cur = 'game'; KT.HUD.paused = true; const G = KT.G, P = G.p, out = {}; G.intro = null; const run = n => { for (let i = 0; i < n; i++) { G.over = null; KT.step(1 / 60); KT.draw(); KT.HUD.tick(1 / 60); } };
-      const cops = G.cops; G.cops = []; run(5); out.before = ['hInfo', 'hVault', 'hCandy'].map(up); G.policeIn = true; G.alertT = 4; run(3); out.chase = ['hInfo', 'hVault', 'hAlarm', 'hint', 'radio', 'bSwap'].filter(up); out.keep = ['spot', 'hCandy', 'hPause', 'mini', 'bAbil'].filter(i => !up(i));
+      const cops = G.cops; G.cops = []; run(5); out.before = ['hInfo', 'hVault', 'hCandy'].map(up); G.policeIn = true; G.alertT = 4; run(3); out.chase = ['hInfo', 'hVault', 'hAlarm', 'hint', 'bSwap'].filter(up); out.keep = ['spot', 'hCandy', 'hPause', 'mini', 'bAbil'].filter(i => !up(i));
       out.over = ['hCandy', 'hLoot', 'hPause', 'mini'].filter(i => up(i) && hit(box('spot'), box(i))); out.inside = box('spot').left >= 0 && box('spot').right <= innerWidth;
       G.alertT = 0; run(120); out.after = up('hInfo') && !$('hud').classList.contains('hot');
       // walking: speed decides the step, and the distance walked decides how far through the stride somebody is

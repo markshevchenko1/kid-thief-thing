@@ -32,7 +32,7 @@ const mapWay = (vx, vy) => Math.hypot(vx, vy) < 30 ? '' : Math.abs(vx) > Math.ab
 const RADIO = {
   g: null, now: 0, wt: 0, calls: 0, cur: null, q: null, said: -99, len: 0, big: 0, last: {}, aired: {}, s: null,
   reset() {
-    this.g = G; this.now = this.wt = 0; this.cur = this.q = null; this.said = -99; this.big = 0; this.calls = 0; this.aired = {}; const A = G.alarm; this.hush();
+    this.g = G; this.now = this.wt = 0; this.cur = this.q = null; this.said = -99; this.len = this.big = 0; this.calls = 0; this.aired = {}; const A = G.alarm; this.hush();
     this.s = { police: G.policeIn, hot: false, hotT: 0, calm: 99, back: G.backupT >= 0, lv: A ? A.lv : 0, van: G.vanT >= 0, kid: G.stat.tattled, dog: '', prank: '', ever: false, lastT: 0, at: null, way: '', search: null, sealed: 0, crawl: null, gap: -99 };
   },
   hush() { const e = $('radio'); if (e.classList.contains('on')) e.classList.remove('on'); },
@@ -47,12 +47,15 @@ const RADIO = {
     const L = RADIO_LINES[kind], used = this.last[kind] || (this.last[kind] = []); let ok = L.filter(t => !(t.match(/\{(\w)\}/g) || []).some(k => k !== '{u}' && !v[k[1]])); const fresh = ok.filter(t => !used.includes(t)); if (fresh.length) ok = fresh; const t = pick(ok);
     used.push(t); if (used.length > 4) used.shift(); this.parts = radioParts(t, v); return t.replace(/\{(\w)\}/g, (_, k) => v[k] || (k === 'u' ? 'Unit 2' : ''));
   },
+  put(cap, big, len) { this.said = this.now; this.big = big; this.cur = cap; this.len = len; setTxt($('radioT'), cap); $('radio').classList.add('on'); }, // the subtitle stays up as long as the voice
+  free() { return this.now - this.said >= Math.max(RADIO_GAP, this.len + .5); },
   update(dt) {
     if (this.g !== G) this.reset(); if (G.tut) return; this.now += dt; if ((this.wt += dt) >= .1) { this.watch(this.wt); this.wt = 0; } // ten looks a second is plenty
     if (this.cur && this.now - this.said > Math.max(RADIO_SHOW, this.len)) { this.cur = null; this.hush(); }
     const q = this.q; if (!q || this.now < q.at) return; if (this.now > q.end) { this.q = null; return; }
-    if (this.now - this.said < Math.max(RADIO_GAP, this.len + .5) && !(q.big > 2 && this.big < 2)) return; // big news may cut off small talk, nothing else may
-    this.q = null; this.said = this.aired[q.kind] = this.now; this.big = q.big; this.cur = this.line(q.kind, q.v); setTxt($('radioT'), this.cur); $('radio').classList.add('on'); this.len = VOX.radio(this.parts, this.cur); if (!this.len) this.voice(this.cur);
+    if (G.call && !G.call.done) return; // the dispatcher is on the phone
+    if (!this.free() && !(q.big > 2 && this.big < 2)) return; // big news may cut off small talk, nothing else may
+    this.q = null; this.aired[q.kind] = this.now; const L = this.line(q.kind, q.v), len = VOX.radio(this.parts, L); this.put(L, q.big, len); if (!len) this.voice(L);
   },
   watch(dt) { // compares the level with how it was a moment ago
     const S = this.s, p = G.p, cops = G.cops, near = f => { let b = null, bd = 1e9; for (const c of cops) if (!(c.enterDelay > 0) && !(c.stun > 0) && (!f || f(c))) { const d = dist(c.x, c.y, p.x, p.y); if (d < bd) { bd = d; b = c; } } return b; };

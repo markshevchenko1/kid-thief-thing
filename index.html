@@ -102,7 +102,7 @@ button:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
 @keyframes abN{0%{opacity:0;transform:translate(-50%,-140%) skewX(-8deg)}14%,80%{opacity:1;transform:translate(-50%,0) skewX(-8deg)}100%{opacity:0;transform:translate(-50%,-60%) skewX(-8deg)}}
 @media (max-width:520px){#spot,#banner{top:calc(max(10px,env(safe-area-inset-top)) + 164px)}#abNote{font-size:15px;padding:5px 12px 5px 9px;top:calc(max(10px,env(safe-area-inset-top)) + 234px)}#abNote canvas{width:22px;height:22px}}
 /* while they are after you: one small sign on the top row, the candy, the money, the map and your buttons. The rest waits */
-#hud.hot :is(#hInfo,#hVault,#hAlarm,#hint,#radio,#abNote),#hud.hot #hObj:not(.fail,.ok,.mode,:has(.tm)){display:none!important}
+#hud.hot :is(#hInfo,#hVault,#hAlarm,#hint,#abNote),#hud.hot #hObj:not(.fail,.ok,.mode,:has(.tm)){display:none!important}
 #spot{top:max(10px,env(safe-area-inset-top));font-size:clamp(19px,3.4vw,25px);letter-spacing:1.6px;padding:5px 20px 8px 18px}#spot small{font-size:clamp(10px,2.1vw,12px);letter-spacing:.9px}#spot small:empty{display:none}#spot u{margin-top:4px}#spot::before,#spot::after{width:5px;box-shadow:none}#spot::before{left:-9px}#spot::after{right:-9px}
 #hud:not(.hot) #spot{top:calc(max(10px,env(safe-area-inset-top)) + 64px)}
 @media (max-width:700px){#spot{top:calc(max(10px,env(safe-area-inset-top)) + 54px)}#hud.hot #mini:not(.big){top:calc(max(10px,env(safe-area-inset-top)) + 116px)}#hud:not(.hot) #spot{top:calc(max(10px,env(safe-area-inset-top)) + 164px)}}
@@ -112,15 +112,19 @@ button:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
 #coach.danger{background:#3a0b10f2}#coach.danger small{color:#ffb0b3}#coach .dots{display:flex;gap:4px;margin-top:9px}#coach .dots i{flex:1;height:3px;background:#ebe5d82a}#coach .dots i.on{background:var(--red)}
 #hint{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 110px);transform:translateX(-50%);background:var(--g);box-shadow:inset 0 0 0 1px var(--e);padding:8px 16px;font:500 13px/1.35 Rubik;color:#c9d0db;text-align:center;width:max-content;max-width:calc(100% - 24px);transition:opacity .5s}
 /* a witness on the phone with 911: the talk, then only the countdown */
-#call{display:none;position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 112px);transform:translateX(-50%);width:min(430px,calc(100% - 24px));background:#070a11ed;box-shadow:inset 0 0 0 1px var(--e);border-left:4px solid var(--red)}
+/* subtitles: the countdown of a 911 call, the one person who talks, the dispatcher. Beside the buttons, on a narrow screen above them */
+#subs{position:absolute;left:calc(50% - 60px);bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;width:min(480px,calc(100% - 400px))}#coach.on~#subs{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 236px)}
+@media (max-width:760px) and (orientation:portrait){#subs{left:50%;width:calc(100% - 24px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 160px)}}
+#say,#film{display:none;width:max-content;max-width:100%;background:#070a11e0;border-left:2px solid var(--yel);padding:5px 13px 6px 10px;font:500 15px/1.3 Rubik;color:var(--bone)}#say.on,#film.on{display:block}
+#say b,#film b{font:500 12px Oswald;letter-spacing:1.4px;color:var(--yel);margin-right:9px}
+#film{position:fixed;z-index:60;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 70px);transform:translateX(-50%);max-width:calc(100% - 24px);pointer-events:none}
+#call{display:none;width:min(280px,100%);background:#070a11ed;box-shadow:inset 0 0 0 1px var(--e);border-left:4px solid var(--red)}
 #call.on{display:block}#call header{display:flex;align-items:center;gap:9px;padding:7px 13px 5px 11px;font:500 14px/1 Oswald;letter-spacing:1.3px}#call header b{font-weight:500;color:#ff8a8f}#call header em{margin-left:auto;font-style:normal;color:var(--bone)}
 #call header i{width:9px;height:9px;border-radius:50%;background:var(--red);animation:tmP .5s infinite alternate}
-#call p{margin:0;padding:3px 13px 10px 11px;min-height:50px;font:400 16px/1.35 'Special Elite',monospace;color:var(--bone)}#call p b{display:block;font:500 11px/1.4 Oswald;letter-spacing:1.6px;color:var(--yel)}#call p b.op{color:#8fb0f0}
 #call u{display:block;height:3px;background:#ffffff1c}#call s{display:block;height:100%;background:var(--red);transform-origin:left}
-#call.mini{width:min(280px,calc(100% - 24px))}#call.mini p{display:none}#call.on~#radio{display:none}#call.mini~#radio.on{display:flex}
 #fps{display:none;position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));font:500 14px/1 Oswald;letter-spacing:.8px;color:var(--bone);background:var(--g);padding:7px 10px}#fps.on{display:block}
-#radio{display:none;position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 160px);transform:translateX(-50%);align-items:center;gap:9px;width:max-content;max-width:min(460px,calc(100% - 24px));background:#070a11c9;border-left:2px solid #5b83d6;padding:5px 13px 5px 9px;font:400 13px/1.3 'Special Elite',monospace;color:#c3d2ee}
-#radio.on{display:flex;animation:radA .16s steps(3)}@keyframes radA{from{opacity:0}}#coach.on~#radio{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 236px)}
+#radio{display:none;align-items:center;gap:9px;width:max-content;max-width:100%;background:#070a11e0;border-left:2px solid #5b83d6;padding:6px 13px 5px 9px;font:400 14px/1.3 'Special Elite',monospace;color:#c3d2ee}
+#radio.on{display:flex;animation:radA .16s steps(3)}@keyframes radA{from{opacity:0}}
 #radio i{flex:none;width:17px;height:15px;background:linear-gradient(#7ea2ec,#7ea2ec) 0 100%/3px 5px no-repeat,linear-gradient(#7ea2ec,#7ea2ec) 7px 100%/3px 10px no-repeat,linear-gradient(#7ea2ec,#7ea2ec) 14px 100%/3px 15px no-repeat;animation:sigA .5s steps(1) infinite}@keyframes sigA{50%{background-size:3px 5px,3px 6px,3px 8px}}
 </style>
 <div id="hud">
@@ -139,9 +143,12 @@ button:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
   <div id="spot"><b>SPOTTED <i id="spN">5</i></b><small id="spS"></small><u><s id="spB"></s></u></div>
   <div id="coach"></div>
   <div id="hint">Tap to move. Drag to steer. Walk into cover to hide.</div>
-  <div id="call"><header><i></i><b id="callS"></b><em id="callT"></em></header><p><b id="callW"></b><span id="callL"></span></p><u><s id="callB"></s></u></div>
   <div id="fps"></div>
-  <div id="radio"><i></i><span id="radioT"></span></div>
+  <div id="subs">
+    <div id="call"><header><i></i><b id="callS"></b><em id="callT"></em></header><u><s id="callB"></s></u></div>
+    <div id="say"><b id="sayW"></b><span id="sayL"></span></div>
+    <div id="radio"><i></i><span id="radioT"></span></div>
+  </div>
   <div id="abNote"><canvas id="abNoteI" width="64" height="64"></canvas><span>ABILITY READY</span></div>
   <div id="hBtns">
     <button id="bPrank" aria-label="Set it off">RING<small>once</small></button>
@@ -586,6 +593,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
   <div id="ccBoss"><canvas id="ccBossC" width="174" height="174"></canvas><div><b>BRIEFING</b><span id="ccBossT"></span></div></div>
   <p id="ccG"></p><h4>WAY IN</h4><div id="ccEntry"></div>
   <div class="foot"><canvas class="seal" id="ccSeal" width="168" height="168"></canvas><div class="tap">TAP TO START</div></div></div></section>
+<div id="film"><b id="filmW"></b><span id="filmL"></span></div>
 <div id="abEdit"><div class="aeGhost"><i></i><i></i></div><div class="aeTop"><b>ABILITY BUTTON</b><span>Drag it where your thumb rests. Set the size below.</span><label>SIZE <input type="range" id="aeSize" min="60" max="160" step="5"></label><div class="aeB"><button class="btn" id="aeReset">RESET</button><button class="btn yel" id="aeDone">DONE</button></div></div><button id="aeBtn" aria-label="Ability button preview"><canvas width="104" height="104"></canvas></button></div>
 <div id="toast"></div>
 <div id="wipe"></div>
@@ -2594,7 +2602,7 @@ function busted(why) {
   if (G.over) return; G.over = 'caught'; G.overT = 0; G.why = why;
   G.cause = /van left/i.test(why) ? 'van' : /Pulled out|Found inside/.test(why) ? 'hide' : G.vanT > 0 ? 'vanrun' : G.alertT > 0 ? 'alert' : (G.cop.corner && G.cops.some(c => c.block)) ? 'corner' : G.stolen === 0 ? 'early' : 'chase';
   G.abReady = G.abCd <= 0; SFX.busted(); G.shake = .5; HUD.banner('BUSTED', 3); }
-function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win(); if (!G.tut) VOX.scene('you', pick(ME.win)); }
+function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win(); if (!G.tut) VOX.scene('you', pick(ME.win), 'YOU'); }
 
 // ---------- update ----------
 function update(dt) {
@@ -3025,15 +3033,14 @@ function render() {
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) copSign(c); dogSign();
   if (!hunted()) drawFloaters(t); vaultOver(t); lootOver(t); workOver(t);
   if (G.mode) modeDark();
-  { const placed = []; for (const c of (G.alertT > 0 || hunted() ? [] : G.cops).filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; const w = tagW(ctx, c.say.txt, 12); for (let k = 0; k < 6; k++) { const y = c.y - 104 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 104 - dy, w }); drawSay(c, dy); } }
   // hidden meter
   if (p.hidden) drawRustle(p.hidden);
   drawShadeEye(); drawClimbTag(p);
   if (G.swap && !G.floats.length) { const k = Math.min(1, G.swap.t / 5); ctx.save(); ctx.fillStyle = '#000c'; circ(ctx, p.x, p.y - 84, 15); ctx.fill(); ctx.strokeStyle = TAG_AMBER; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 84, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); drawTag(ctx, p.x, p.y - 112, G.swap.t < TUG_T ? 'TAKING IT' : 'CHANGING', TAG_AMBER, 12); }
   witOver(t);
   for (const c of G.cops) if (c.gum) drawGumTag(c);
-  const talk = G.kids.filter(k => k.say || k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); const quiet = (G.folk || []).some(f => f.say && onScreen(f.x, f.y, 60)); for (const k of hunted() ? talk.filter(k => k.tattle).slice(0, 1) : talk.slice(quiet ? 0 : 1)) if (k.tattle) drawMark(ctx, k.x, k.y - 60, '!', TAG_AMBER);
-  for (const k of talk.slice(0, quiet || hunted() ? 0 : 1)) drawTag(ctx, k.x + (G.swap && G.swap.k === k ? (G.swap.ux || 0) * 30 : 0), k.y - 64, k.say ? k.say.txt : LINES.kidRun[0], k.tattle ? TAG_RED : '#8b93a3', 12, 7);
+  { const T = G.kids.filter(k => k.tattle).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)); for (const k of hunted() ? T.slice(0, 1) : T) drawMark(ctx, k.x, k.y - 60, '!', TAG_AMBER); }
+  VOX.sign(); // the words themselves are in the subtitles
   // particles
   for (const q of G.parts) {
     const a = clamp(q.life / q.max, 0, 1);
@@ -3110,9 +3117,6 @@ function drawTag(c, x, y, txt, col = TAG_AMBER, s = 13, tail = 0) { // tail: a t
 function drawMark(c, x, y, k, col, fill = 0) { // the small sign over a head: ! has you, ? is looking. It fills up from the bottom
   c.save(); c.translate(x, y); c.fillStyle = 'rgba(8,9,14,.92)'; c.fillRect(-6.5, -9, 13, 17); if (fill > 0) { const h = 17 * Math.min(1, fill); c.globalAlpha = .5; c.fillStyle = col; c.fillRect(-6.5, 8 - h, 13, h); c.globalAlpha = 1; }
   c.strokeStyle = col; c.lineWidth = 1.1; c.strokeRect(-6.5, -9, 13, 17); c.beginPath(); c.moveTo(0, 8); c.lineTo(0, 13); c.stroke(); c.fillStyle = k === '!' ? '#ffd9d6' : '#f3e6c8'; c.font = '700 13px Oswald, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k, 0, .4); c.restore();
-}
-function drawSay(c, dy = 0) {
-  if (!c.say) return; ctx.save(); ctx.globalAlpha = Math.min(1, c.say.t * 3, Math.max(.05, (2.6 - c.say.t) * 9)); drawTag(ctx, c.x, c.y - 103 - dy, c.say.txt, TAG_AMBER, 12, 8 + dy); ctx.restore();
 }
 function drawStar(c, x, y, r, col) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr2 = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } c.closePath(); fs(c, col, '#000', 1); }
 function drawRustle(hd) {
@@ -4327,12 +4331,12 @@ function witRun(f, x, y, sp, dt) {
 // ---------- the 911 call ----------
 function callStart(f) {
   const D = witOf(f), p = G.p, [x, y] = f.wit.at, part = mapPart(x, y), who = f.n;
-  G.call = { f, t: 0, at: [x, y], n: -1, shown: '', done: false, L: [['911', CALL_SAY.hello], [who, pick(D.tell)], ['911', CALL_SAY.where], [who, `${G.map.name}. ${whereSay(part)}`], ['911', pick(CALL_SAY.bye)]] };
+  G.call = { f, t: 0, lag: 0, at: [x, y], n: -1, shown: '', done: false, L: [['911', CALL_SAY.hello], [who, pick(D.tell)], ['911', CALL_SAY.where], [who, `${G.map.name}. ${whereSay(part)}`], ['911', pick(CALL_SAY.bye)]] };
   for (let i = 0; i < 3; i++) SFX.tone([941, 697, 697][i], .07, 'sine', .07, 0, i * .11); for (const d of [.45, .5]) SFX.tone(d === .45 ? 440 : 480, .34, 'sine', .035, 0, d); // dials, rings once
 }
 function callUpdate(dt) {
-  const C = G.call; if (!C) return; C.t += dt; const n = Math.floor((C.t - .85) / LINE_T);
-  if (!C.done && n !== C.n && n >= 0) { C.n = n; if (n < C.L.length) VOX.has(C.f.vo, C.L[1][1]) && VOX_DATA.dispatch.ok ? VOX.call(C, n) : RADIO.voice(C.L[n][1], C.L[n][0] === '911' ? 1 : witOf(C.f).kind === 'old' ? 1.5 : 1.75); else { C.done = true; RADIO.say('nine', { a: mapPart(...C.at), m: G.map.name }, .4); } }
+  const C = G.call; if (!C) return; C.t += dt; if (C.n < 0 && C.t > .8 && C.lag < 6 && !RADIO.free()) C.lag += dt; /* the dispatcher finishes on the radio first */ const n = Math.floor((C.t - .85 - C.lag) / LINE_T);
+  if (!C.done && n !== C.n && n >= 0) { C.n = n; if (n < C.L.length) VOX.call(C, n); else { C.done = true; RADIO.say('nine', { a: mapPart(...C.at), m: G.map.name }, .4); } }
   if (!C.done && G.p && !G.p.hidden && G.p.invis <= 0 && C.n < 3 && dist(C.f.x, C.f.y, G.p.x, G.p.y) < WIT_R && los(C.f.x, C.f.y - 10, G.p.x, G.p.y - 10)) { C.at = [G.p.x, G.p.y]; const a = mapPart(...C.at); if (C.n < 2) C.L[3][1] = `${G.map.name}. ${whereSay(a)}`; } // they can still see you: the report follows you until they have said where
   if (C.t >= CALL_T) { // here they are, and they start where the caller said
     const [x, y] = C.at; G.call = null; if (G.cops.filter(c => c.type === 'police').length <= G.cop.maxPolice) spawnPolice(1, [x, y]);
@@ -4340,10 +4344,9 @@ function callUpdate(dt) {
     HUD.banner('911 UNIT ON SCENE|they are checking where you were seen', 2.4);
   }
 }
-function callHud() { // the call itself: who says what, then only the countdown
-  const C = G.call, e = $('call'); if (!C || G.over || G.intro) return setCls(e, ''); setCls(e, C.done || hunted() ? 'on mini' : 'on'); const left = Math.max(0, Math.ceil(CALL_T - C.t)); setTxt($('callT'), `POLICE IN ${left}`); setSty($('callB'), 'transform', `scaleX(${Math.round((1 - C.t / CALL_T) * 60) / 60})`); if (C.done) return setTxt($('callS'), '911 CALLED');
-  setTxt($('callS'), C.n < 0 ? 'DIALLING 911' : '911 ON THE LINE'); const L = C.L[C.n]; if (!L) { setTxt($('callW'), C.f.n.toUpperCase()); return setTxt($('callL'), '...'); }
-  const w = L[1].split(' '), k = Math.ceil((C.t - .85 - C.n * LINE_T) / .7 * w.length); setTxt($('callW'), L[0] === '911' ? 'DISPATCH' : L[0].toUpperCase()); setCls($('callW'), L[0] === '911' ? 'op' : ''); setTxt($('callL'), w.slice(0, Math.max(1, k)).join(' ')); // word by word
+function callHud() { // the countdown. Who says what is in the subtitles
+  const C = G.call, e = $('call'); if (!C || G.over || G.intro) return setCls(e, ''); setCls(e, 'on'); const left = Math.max(0, Math.ceil(CALL_T - C.t)); setTxt($('callT'), `POLICE IN ${left}`); setSty($('callB'), 'transform', `scaleX(${Math.round((1 - C.t / CALL_T) * 60) / 60})`); if (C.done) return setTxt($('callS'), '911 CALLED');
+  setTxt($('callS'), C.n < 0 ? 'DIALLING 911' : '911 ON THE LINE');
 }
 
 // ---------- draw ----------
@@ -4354,7 +4357,6 @@ function witOver(t) { // above the darkness: what people say, and the signal of 
   for (const f of G.folk) {
     if (!onScreen(f.x, f.y, 90)) continue; const W = f.wit;
     if (W && W.st === 'call') { const x = f.x + 9, y = f.y - 58; c.save(); c.lineWidth = 1.5; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { const q = (t * .9 + i / 3) % 1; c.strokeStyle = `rgba(127,196,234,${(1 - q) * .9})`; c.beginPath(); c.arc(x, y, 4 + q * 15, -.95, .5); c.stroke(); } c.restore(); if (!hunted()) drawTag(c, f.x, f.y - 86, 'CALLING 911', TAG_RED, 12, 8); }
-    else if (f.say && (!hunted() || (W && W.act))) { c.save(); c.globalAlpha = clamp(Math.min(f.say.t * 4, (f.say.t0 - f.say.t) * 9), 0, 1); drawTag(c, f.x, f.y - 86, f.say.txt, W && W.act ? TAG_RED : TAG_AMBER, 12, 8); c.restore(); }
     else if (W && W.act) drawMark(c, f.x, f.y - 82, '!', TAG_AMBER);
   }
 }
@@ -4784,7 +4786,7 @@ const mapWay = (vx, vy) => Math.hypot(vx, vy) < 30 ? '' : Math.abs(vx) > Math.ab
 const RADIO = {
   g: null, now: 0, wt: 0, calls: 0, cur: null, q: null, said: -99, len: 0, big: 0, last: {}, aired: {}, s: null,
   reset() {
-    this.g = G; this.now = this.wt = 0; this.cur = this.q = null; this.said = -99; this.big = 0; this.calls = 0; this.aired = {}; const A = G.alarm; this.hush();
+    this.g = G; this.now = this.wt = 0; this.cur = this.q = null; this.said = -99; this.len = this.big = 0; this.calls = 0; this.aired = {}; const A = G.alarm; this.hush();
     this.s = { police: G.policeIn, hot: false, hotT: 0, calm: 99, back: G.backupT >= 0, lv: A ? A.lv : 0, van: G.vanT >= 0, kid: G.stat.tattled, dog: '', prank: '', ever: false, lastT: 0, at: null, way: '', search: null, sealed: 0, crawl: null, gap: -99 };
   },
   hush() { const e = $('radio'); if (e.classList.contains('on')) e.classList.remove('on'); },
@@ -4799,12 +4801,15 @@ const RADIO = {
     const L = RADIO_LINES[kind], used = this.last[kind] || (this.last[kind] = []); let ok = L.filter(t => !(t.match(/\{(\w)\}/g) || []).some(k => k !== '{u}' && !v[k[1]])); const fresh = ok.filter(t => !used.includes(t)); if (fresh.length) ok = fresh; const t = pick(ok);
     used.push(t); if (used.length > 4) used.shift(); this.parts = radioParts(t, v); return t.replace(/\{(\w)\}/g, (_, k) => v[k] || (k === 'u' ? 'Unit 2' : ''));
   },
+  put(cap, big, len) { this.said = this.now; this.big = big; this.cur = cap; this.len = len; setTxt($('radioT'), cap); $('radio').classList.add('on'); }, // the subtitle stays up as long as the voice
+  free() { return this.now - this.said >= Math.max(RADIO_GAP, this.len + .5); },
   update(dt) {
     if (this.g !== G) this.reset(); if (G.tut) return; this.now += dt; if ((this.wt += dt) >= .1) { this.watch(this.wt); this.wt = 0; } // ten looks a second is plenty
     if (this.cur && this.now - this.said > Math.max(RADIO_SHOW, this.len)) { this.cur = null; this.hush(); }
     const q = this.q; if (!q || this.now < q.at) return; if (this.now > q.end) { this.q = null; return; }
-    if (this.now - this.said < Math.max(RADIO_GAP, this.len + .5) && !(q.big > 2 && this.big < 2)) return; // big news may cut off small talk, nothing else may
-    this.q = null; this.said = this.aired[q.kind] = this.now; this.big = q.big; this.cur = this.line(q.kind, q.v); setTxt($('radioT'), this.cur); $('radio').classList.add('on'); this.len = VOX.radio(this.parts, this.cur); if (!this.len) this.voice(this.cur);
+    if (G.call && !G.call.done) return; // the dispatcher is on the phone
+    if (!this.free() && !(q.big > 2 && this.big < 2)) return; // big news may cut off small talk, nothing else may
+    this.q = null; this.aired[q.kind] = this.now; const L = this.line(q.kind, q.v), len = VOX.radio(this.parts, L); this.put(L, q.big, len); if (!len) this.voice(L);
   },
   watch(dt) { // compares the level with how it was a moment ago
     const S = this.s, p = G.p, cops = G.cops, near = f => { let b = null, bd = 1e9; for (const c of cops) if (!(c.enterDelay > 0) && !(c.stun > 0) && (!f || f(c))) { const d = dist(c.x, c.y, p.x, p.y); if (d < bd) { bd = d; b = c; } } return b; };
@@ -5564,7 +5569,7 @@ function folkVoice(C) { // from the clothes of the part they play, so the same p
 const whereSay = a => a === 'center' ? 'Right in the middle!' : `The ${a}!`;
 const radioParts = (t, v) => t.replace(/^[^:]+: /, '').split(/(\{\w\})/).map(s => s[0] === '{' ? String(v[s[1]]) : s.replace(/^[\s.,]+/, '').trim()).filter(s => /\w/.test(s)); // "Contact, {a}. Heading {h}." is put together from four clips, like a real relay
 const VOX = {
-  raw: {}, bufs: new Map(), near: null, rad: null, film: null, cries: [], meAt: -99, chaseAt: -99, susAt: -99, n: 0, shown: null, heard: [],
+  raw: {}, bufs: new Map(), near: null, rad: null, film: null, cries: [], meAt: -99, chaseAt: -99, susAt: -99, n: 0, shown: null, heard: [], said: [],
   vol: k => clamp((SAVE['vol' + k] ?? 70) / 100, 0, 1),
   me: () => 'me_' + SAVE.eq.char,
   has(v, t) { const D = VOX_DATA[v]; return !!(D && D.i[t]); },
@@ -5583,19 +5588,26 @@ const VOX = {
   // ----- the ways a voice can reach you -----
   wire() {
     const a = SFX.ac; if (this.ac === a) return a; this.ac = a; const G1 = v => { const g = a.createGain(); g.gain.value = v; return g; }, F = (t, f, q = .7) => { const b = a.createBiquadFilter(); b.type = t; b.frequency.value = f; b.Q.value = q; return b; }, chain = (...n) => { n.reduce((x, y) => (x.connect(y), y)); return n[0]; };
-    this.out = G1(1); this.out.connect(master(a)); this.room = chain(F('highpass', 110), this.out); const sh = a.createWaveShaper(); sh.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 3.2) * .62);
+    this.out = G1(1); this.out.connect(master(a)); this.room = G1(1); chain(this.room, F('highpass', 110), this.out); const sh = a.createWaveShaper(); sh.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 3.2) * .62);
     this.air = chain(F('highpass', 430), F('peaking', 1700, .9), sh, F('lowpass', 2900), this.out); this.phone = chain(F('highpass', 330), F('lowpass', 3400), this.out); this.cryOut = G1(1); chain(this.cryOut, F('lowpass', 5200), master(a)); return a;
   },
   put(c, out, t, v, rate = 1) { const a = this.ac, s = a.createBufferSource(), g = a.createGain(); s.buffer = c.b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g); g.connect(out); s.kt = g; s.onended = SYN.off; s.start(t, c.at, c.len); return { s, g, end: t + c.len / rate }; },
   cut(p) { if (!p || !this.ac) return; const t = this.ac.currentTime; if (p.end > t) try { p.g.gain.setTargetAtTime(0, t, .025); p.s.stop(t + .15); } catch (e) { } },
   live0() { const a = SFX.ac; return !!a && a.state === 'running' && this.vol('Voice') > 0; },
   dist(x, y) { const p = G && G.p; return !p || x == null ? 1 : clamp(1.15 - dist(x, y, p.x, p.y) / 460, 0, 1) ** 1.4; }, // people further away than about two thirds of the screen are not heard
-  async say(v, t, o = {}) { // somebody in the level. One voice at a time: a more important one cuts in, the others keep quiet
-    if (!this.live0() || !this.has(v, t)) return false; const k = this.dist(o.x, o.y), pri = o.pri || 1; if (k < .05) return false; const now = SFX.ac.currentTime; if (this.near && this.near.end > now && this.near.pri >= pri) return false; const id = ++this.n, slot = { pri, end: now + .8 }; const old = this.near; this.near = slot; const c = await this.clip(v, t).catch(() => null);
-    if (!c || this.near !== slot || SFX.ac.currentTime > now + (o.wait || .8)) { if (this.near === slot) this.near = null; return false; } this.wire(); this.cut(old); const s = this.put(c, o.out ? this[o.out] : this.room, SFX.ac.currentTime + (o.at || .01), (o.vol || 1) * k, o.rate || 1); Object.assign(slot, s); this.heard.push([v, t]); if (this.heard.length > 80) this.heard.shift(); return id;
+  now: () => performance.now() / 1000,
+  // Never more than two people at once (Mark): the desk (dispatcher, police radio, 911 operator: RADIO keeps that to one line at a time and nothing
+  // else may cut it) and one other person (near). A more important line cuts in, otherwise whoever is talking finishes and the others say nothing.
+  // Every line has its subtitle, #radio for the desk and #say for the other one, also when the sound is off or not loaded yet.
+  say(v, t, o = {}) {
+    if (!G) return false; const L = [t].flat(), txt = o.txt || L.join(' '), k = Math.max(o.min || 0, this.dist(o.x, o.y)), pri = o.pri || 1, now = this.now(), old = this.near; if (k < .05 || (old && old.end > now && old.pri >= pri)) return false;
+    const len = L.reduce((n, l) => n + (this.ms(v, l) || 500 + l.length * 55) / 1000 + .06, 0) / (o.rate || 1), at = o.at || .01, slot = this.near = { pri, e: o.e, end: now + at + len, off: now + at + Math.max(len, 1.1) + .25, p: [] }; if (old) for (const p of old.p) this.cut(p);
+    setTxt($('sayW'), o.who || ''); setTxt($('sayL'), txt); setCls($('say'), 'on'); this.said.push([v, txt]); if (this.said.length > 80) this.said.shift();
+    if (this.live0() && L.every(l => this.has(v, l))) Promise.all(L.map(l => this.clip(v, l))).then(C => { if (this.near !== slot || !C.every(Boolean) || this.now() > now + at + .7 || HUD.paused) return; this.wire(); let t0 = SFX.ac.currentTime + Math.max(.01, now + at - this.now()); for (const c of C) { const s = this.put(c, k < .2 && o.min ? this.phone : this.room, t0, (o.vol || 1) * Math.max(k, o.min || 0), o.rate || 1); slot.p.push(s); t0 = s.end + .05; } this.heard.push([v, txt]); if (this.heard.length > 80) this.heard.shift(); }).catch(() => { });
+    return true;
   },
   mine(kind, chance = 1, pri = 1, at = 0) { // the thief you play
-    if (!G || G.tut || Math.random() > chance || !this.live0()) return; const t = SFX.ac.currentTime; if (t - this.meAt < (pri > 1 ? 3 : 7)) return; this.meAt = t; const L = ME[kind].filter(l => l !== this.meWas), l = this.meWas = pick(L); this.say(this.me(), l, { pri, vol: .72, at });
+    if (!G || G.tut || Math.random() > chance) return false; const t = this.now(); if (t - this.meAt < (pri > 1 ? 3 : 7)) return false; const l = pick(ME[kind].filter(l => l !== this.meWas)); if (!this.say(this.me(), l, { pri, vol: .8, at, who: 'YOU' })) return false; this.meAt = t; this.meWas = l; return true;
   },
   radio(parts, cap) { // the relay: key down, a bed of static, the clips of the sentence, squelch. Gives back how long it takes, or 0 without clips
     const who = cap.split(':')[0], v = who === 'Dispatch' ? 'dispatch' : who === 'Control' ? 'control' : unitVoice(who); if (!this.live0() || !parts) return 0; const L = v === 'dispatch' || v === 'control' ? parts : [who, ...parts]; if (!L.every(t => this.has('r_' + v, t)) || !VOX_DATA['r_' + v].ok) return 0;
@@ -5604,15 +5616,20 @@ const VOX = {
       SYN.hiss(a, this.air, t0, .1, 'bandpass', 2600, 1500, .3, .08, .9); SYN.play(a, this.air, 'tap', t0, .4, 2.4); SYN.hiss(a, this.air, t0 + .1, t - t0, 'bandpass', 1900, 1900, .016, .016, .5); SYN.hiss(a, this.air, t, .15, 'bandpass', 2300, 1700, .36, .16, .9); SYN.play(a, this.air, 'tap', t + .15, .4, 1.7); MUSIC.duck(t0, t - t0 + .1); this.heard.push(['r_' + v, cap]);
     }).catch(() => { }); return L.reduce((n, t) => n + this.ms('r_' + v, t) / 1000 + .05, .4);
   },
-  call(C, n) { // a 911 call: the operator on the phone, the witness in the room
-    const [who, txt] = C.L[n], op = who === '911', v = op ? 'dispatch' : C.f.vo; if (!v) return false; if (n !== 3) return this.say(v, txt, op ? { pri: 4, out: 'phone', vol: .6 } : { pri: 4, x: C.f.x, y: C.f.y }); const i = txt.indexOf('. '); this.say(v, txt.slice(0, i), { pri: 4, x: C.f.x, y: C.f.y }); const a = whereSay(mapPart(...C.at)); if (this.live0() && this.has(v, a)) this.clip(v, a).catch(() => { }); setTimeout(() => G && G.call === C && this.say(v, a, { pri: 5, x: C.f.x, y: C.f.y }), this.ms(v, txt.slice(0, i)) + 60);
+  desk: () => !!RADIO.cur && RADIO.g === G && RADIO.now - RADIO.said < (RADIO.len || 2), // somebody is talking on the radio right now
+  operator(t) { // 911, on the same line as the dispatcher
+    if (!this.live0() || !this.has('dispatch', t) || !VOX_DATA.dispatch.ok) return 0; const slot = this.rad = {}; this.clip('dispatch', t).then(c => { if (!c || this.rad !== slot || HUD.paused) return; this.wire(); slot.p = [this.put(c, this.phone, SFX.ac.currentTime + .02, .8)]; this.heard.push(['dispatch', t]); }).catch(() => { }); return this.ms('dispatch', t) / 1000 + .1;
   },
-  scene(who, t) { // story and film scenes: always close to the microphone, and a new line ends the old one. Gives back the length in ms, or 0
-    const v = who === 'you' ? this.me() : who; this.hush(); if (!this.live0() || !this.has(v, t)) return 0; const slot = this.film = {}, t0 = performance.now(); this.clip(v, t).then(c => { if (!c || this.film !== slot || performance.now() - t0 > 2500) return; this.wire(); slot.p = this.put(c, this.room, SFX.ac.currentTime + .02, 1); MUSIC.duck(SFX.ac.currentTime, c.len); this.heard.push([v, t]); }).catch(() => { }); return VOX_DATA[v].ok ? this.ms(v, t) : 0;
+  call(C, n) { // a 911 call: the operator at the desk, the witness is the other voice
+    const [who, txt] = C.L[n]; if (who === '911') return RADIO.put('Dispatch: ' + txt, 3, this.operator(txt)); const i = n === 3 ? txt.indexOf('. ') : -1; this.say(C.f.vo, i < 0 ? txt : [txt.slice(0, i), txt.slice(i + 2)], { txt, pri: 5, min: .4, x: C.f.x, y: C.f.y, e: C.f, who: C.f.n.toUpperCase() });
   },
-  hush() { if (this.film) { this.cut(this.film.p); this.film = null; } },
+  scene(who, t, cap) { // story and film scenes: always close to the microphone, and a new line ends the old one. Gives back the length in ms, or 0. cap: the scene has no words of its own on the screen
+    const v = who === 'you' ? this.me() : who; this.hush(); this.quiet(); const len = this.ms(v, t); if (cap) { const e = $('film'); setTxt($('filmW'), cap); setTxt($('filmL'), t); setCls(e, 'on'); clearTimeout(this.capT); this.capT = setTimeout(() => setCls(e, ''), Math.max(1500, len + 300)); }
+    if (!this.live0() || !this.has(v, t)) return 0; const slot = this.film = {}, t0 = performance.now(); this.clip(v, t).then(c => { if (!c || this.film !== slot || performance.now() - t0 > 2500) return; this.wire(); slot.p = this.put(c, this.room, SFX.ac.currentTime + .02, 1); MUSIC.duck(SFX.ac.currentTime, c.len); this.heard.push([v, t]); }).catch(() => { }); return VOX_DATA[v].ok ? len : 0;
+  },
+  hush() { setCls($('film'), ''); if (this.film) { this.cut(this.film.p); this.film = null; } },
   sub(who, t) { const n = performance.now(), nw = this.shown !== t || n - this.subAt > 1500; this.shown = t; this.subAt = n; if (nw) this.scene(who, t); }, // the subtitles are painted every frame, the line is said once
-  quiet() { this.cut(this.near); this.near = null; if (this.rad && this.rad.p) for (const p of this.rad.p) this.cut(p); this.rad = null; for (const p of this.cries) this.cut(p); this.cries = []; },
+  quiet() { if (this.near) for (const p of this.near.p) this.cut(p); this.near = null; setCls($('say'), ''); if (this.rad && this.rad.p) for (const p of this.rad.p) this.cut(p); this.rad = null; for (const p of this.cries) this.cut(p); this.cries = []; },
   // ----- crying -----
   async cry(k) { // a few seconds of a child crying, further away it gets quieter, two at the same time at most
     const V = this.vol('Cry'), a = SFX.ac; if (!a || a.state !== 'running' || !V) return; const D = VOX_DATA.cry; if (!D) return; const v = kidVoice(k) === 'kid2' ? 'girl' : 'boy', L = Object.keys(D.i).filter(n => n.startsWith('cry ' + v) && n !== this.cryWas), n = this.cryWas = pick(L), c = await this.clip('cry', n).catch(() => null); if (!c || !G || !G.kids.includes(k)) return;
@@ -5620,22 +5637,25 @@ const VOX = {
   },
   async sample() { const L = Object.keys(VOX_DATA.cry ? VOX_DATA.cry.i : {}).filter(n => n.startsWith('cry')); if (!L.length || !SFX.ac) return; const c = await this.clip('cry', pick(L)).catch(() => null); if (!c) return; this.wire(); this.cut(this.demo); this.demo = this.put(c, this.cryOut, SFX.ac.currentTime + .02, .5); }, // for the slider in the settings
   cryVol(p) { return .5 * clamp(1.1 - dist(p.k.x, p.k.y, G.p.x, G.p.y) / 520, .12, 1); },
-  stolen(k) { const v = kidVoice(k), t = pick(LINES.kidLost); if (Math.random() < .5) this.say(v, t, { pri: 2, x: k.x, y: k.y, vol: .8 }); else this.mine('take', .7, 1, .1); this.cry(k); },
+  stolen(k) { if (Math.random() < .5) this.say(kidVoice(k), pick(LINES.kidLost), { pri: 2, x: k.x, y: k.y, vol: .8, e: k, who: 'KID' }); else this.mine('take', .7, 1, .1); this.cry(k); },
   // ----- who has something new to say (20 times a second, from the music clock) -----
   live() {
-    const a = SFX.ac; if (!a || a.state !== 'running') return; const now = a.currentTime; if (this.ac === a) { this.out.gain.setTargetAtTime(this.vol('Voice') * 1.25, now, .05); this.cryOut.gain.setTargetAtTime(this.vol('Cry'), now, .05); }
-    if (this.warmed !== SAVE.eq.char) { this.warmed = SAVE.eq.char; this.warm(['music', 'cry', this.me(), 'kid1', 'kid2', ...COP_VOICES, 'r_dispatch', ...COP_VOICES.map(v => 'r_' + v), 'r_control', 'dispatch', 'boss', 'gum', 'r_gum', 'chair']); }
-    if (!G || !running || G.over || HUD.paused) { if (this.was) { this.was = false; this.quiet(); } return; } if (!this.was || this.g !== G) { this.was = true; this.g = G; this.meAt = -99; this.hotWas = false; this.warm([...new Set((G.folk || []).map(f => f.vo))]); } if (G.intro) return;
-    if (!this.g.vHi) { G.vHi = true; if (!G.mode) this.mine('start', .8, 1, .4); }
-    const say = (e, v, pri) => { if (e.say && e.say !== e.said) { e.said = e.say; this.say(v, e.say.txt, { pri, x: e.x, y: e.y }); } }, hot = hunted();
+    const a = SFX.ac, on = !!a && a.state === 'running', now = this.now(); if (on && this.ac === a) { const t = a.currentTime, d = this.desk() ? .55 : 1; this.out.gain.setTargetAtTime(this.vol('Voice') * 1.25, t, .05); this.cryOut.gain.setTargetAtTime(this.vol('Cry') * d, t, .08); this.room.gain.setTargetAtTime(d, t, .08); } // everybody else is quieter under the dispatcher
+    if (on && this.warmed !== SAVE.eq.char) { this.warmed = SAVE.eq.char; this.warm(['music', 'cry', this.me(), 'kid1', 'kid2', ...COP_VOICES, 'r_dispatch', ...COP_VOICES.map(v => 'r_' + v), 'r_control', 'dispatch', 'boss', 'gum', 'r_gum', 'chair']); }
+    if (!G || !running || G.over || HUD.paused) { if (this.was) { this.was = false; this.quiet(); } return; } this.was = true; if (this.g !== G) { this.quiet(); this.g = G; this.meAt = -99; this.hotWas = false; if (on) this.warm([...new Set((G.folk || []).map(f => f.vo))]); } if (G.intro) return;
+    if (this.near && now > this.near.off) { this.near = null; setCls($('say'), ''); } if (!G.vHi) { G.vHi = true; if (!G.mode) this.mine('start', .8, 1, .4); }
+    const say = (e, v, pri, who) => { if (e.say && e.say !== e.said) { e.said = e.say; this.say(v, e.say.txt, { pri, x: e.x, y: e.y, e, who }); } }, hot = hunted(), name = c => c.gum ? 'DET. GUMDROP' : c.type === 'police' ? 'POLICE' : 'GUARD';
+    if (hot && !this.hotWas) this.mine('spot', .4, 3, .5); else if (!hot && this.hotWas) this.mine('clear', .8); this.hotWas = hot; // sometimes you get the word, mostly the officer does
     for (const c of G.cops) {
-      if (c.enterDelay > 0) continue; say(c, copVoice(c), 2); if (c.state === c.stWas) continue; const from = c.stWas; c.stWas = c.state; if (c.decoy) continue;
-      if (c.state === 'chase' && now - this.chaseAt > 5 && this.dist(c.x, c.y) > .2) { this.chaseAt = now; this.say(copVoice(c), pick(LINES.chase), { pri: 3, x: c.x, y: c.y, at: .25 }); } else if (c.state === 'sus' && from && now - this.susAt > 7) { this.susAt = now; this.say(copVoice(c), pick(LINES.sus), { pri: 1, x: c.x, y: c.y }); }
+      if (c.enterDelay > 0) continue; say(c, copVoice(c), 2, name(c)); if (c.state === c.stWas) continue; const from = c.stWas; c.stWas = c.state; if (c.decoy) continue; const o = { x: c.x, y: c.y, e: c, who: name(c) };
+      if (c.state === 'chase' && now - this.chaseAt > 5 && this.dist(c.x, c.y) > .2) { if (this.say(copVoice(c), pick(LINES.chase), { ...o, pri: 3, at: .25 })) this.chaseAt = now; } else if (c.state === 'sus' && from && now - this.susAt > 7 && this.say(copVoice(c), pick(LINES.sus), { ...o, pri: 1 })) this.susAt = now;
     }
-    for (const k of G.kids) { if (k.tattle && !k.say && !k.toldV) { k.toldV = true; this.say(kidVoice(k), LINES.kidRun[0], { pri: 2, x: k.x, y: k.y }); } if (!hot || k.tattle || (G.swap && G.swap.k === k)) say(k, kidVoice(k), 2); }
-    for (const f of G.folk || []) if (!hot || (f.wit && f.wit.act)) say(f, f.vo, 3);
-    if (hot && !this.hotWas) this.mine('spot', .75, 2, .7); else if (!hot && this.hotWas) this.mine('clear', .8); this.hotWas = hot;
-    this.cries = this.cries.filter(p => p.end > now); for (const p of this.cries) p.g.gain.setTargetAtTime(G.kids.includes(p.k) ? this.cryVol(p) : 0, now, .1);
+    for (const f of G.folk || []) if (!hot || (f.wit && f.wit.act)) say(f, f.vo, f.wit && f.wit.act ? 4 : 2, f.n.toUpperCase());
+    for (const k of G.kids) { if (k.tattle && !k.say && !k.toldV) { k.toldV = true; this.say(kidVoice(k), LINES.kidRun[0], { pri: 2, x: k.x, y: k.y, e: k, who: 'KID' }); } if (!hot || k.tattle || (G.swap && G.swap.k === k)) say(k, kidVoice(k), k.tattle || (G.swap && G.swap.k === k) ? 3 : 2, 'KID'); }
+    if (on) { const t = a.currentTime; this.cries = this.cries.filter(p => p.end > t); for (const p of this.cries) p.g.gain.setTargetAtTime(G.kids.includes(p.k) ? this.cryVol(p) : 0, t, .1); }
+  },
+  sign() { // three small bars over whoever the subtitle belongs to
+    const s = this.near, e = s && s.e; if (!e || hunted() || G.over || this.now() > s.end || !onScreen(e.x, e.y, 60)) return; const c = ctx, x = e.x + 15, y = e.y - (G.kids.includes(e) ? 48 : 64), t = this.now() * 7; c.strokeStyle = '#ebe5d8'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < 3; i++) { const h = 2 + 3 * Math.abs(Math.sin(t + i * 1.9)); c.moveTo(x + i * 5, y - h); c.lineTo(x + i * 5, y + h); } c.stroke();
   },
   // ----- what has to be recorded: [voice, words] -----
   list() {
@@ -6194,7 +6214,7 @@ const UI = {
     for (const b of Q('[data-tick]')) b.onclick = () => { const k = b.dataset.tick; SAVE[k] = !b.classList.contains('on'); SFX.init(); redo(); };
     for (const e of Q('.vol input')) { // you hear the change while you drag, and a sample when you let go
       e.oninput = () => { const v = SAVE[e.id] = +e.value; e.style.setProperty('--v', v + '%'); e.nextElementSibling.textContent = v ? v + '%' : 'OFF'; if (e.id === 'volSfx') { SAVE.snd = v > 0; if (SFX.ac) SFX.level(); } };
-      e.onchange = () => { persist(); SFX.init(); VOX.live(); if (e.id === 'volSfx') SFX.clunk(); if (e.id === 'volVoice') VOX.scene('cop1', pick(LINES.chase)); if (e.id === 'volCry') VOX.sample(); };
+      e.onchange = () => { persist(); SFX.init(); VOX.live(); if (e.id === 'volSfx') SFX.clunk(); if (e.id === 'volVoice') VOX.scene('cop1', pick(LINES.chase), 'POLICE'); if (e.id === 'volCry') VOX.sample(); };
     }
     if ($('abEditGo')) $('abEditGo').onclick = () => { SFX.click(); abEditor(); };
     if ($('abResetGo')) $('abResetGo').onclick = () => { SAVE.abBtn = null; persist(); SFX.click(); applyAbBtn(); this.renderSettings(); toast('Ability button reset.'); };
@@ -6288,7 +6308,7 @@ const UI = {
     }
   },
   buy(kind, id) {
-    if (kind === 'char') { const c = CHARS.find(x => x.id === id); if (SAVE.chars.includes(id)) { SAVE.eq.char = id; SFX.click(); VOX.scene('you', ME_PICK[id]); } else if (SAVE.candy >= c.cost) { SAVE.candy -= c.cost; SAVE.chars.push(id); SAVE.eq.char = id; SFX.buy(); toast(`${c.name} is on the crew.`); VOX.scene('you', ME_PICK[id]); } else return toast(`${money(c.cost - SAVE.candy)} short.`); }
+    if (kind === 'char') { const c = CHARS.find(x => x.id === id); if (SAVE.chars.includes(id)) { SAVE.eq.char = id; SFX.click(); VOX.scene('you', ME_PICK[id], c.name.toUpperCase()); } else if (SAVE.candy >= c.cost) { SAVE.candy -= c.cost; SAVE.chars.push(id); SAVE.eq.char = id; SFX.buy(); toast(`${c.name} is on the crew.`); VOX.scene('you', ME_PICK[id], c.name.toUpperCase()); } else return toast(`${money(c.cost - SAVE.candy)} short.`); }
     if (kind === 'cry') { const c = CRY.find(x => x.id === id); if (SAVE.cry.includes(id)) { SAVE.eq.cry = id; SFX.click(); } else if (SAVE.candy >= c.cost) { SAVE.candy -= c.cost; SAVE.cry.push(id); SAVE.eq.cry = id; SFX.buy(); toast(`${c.name} bought.`); } else return toast(`${money(c.cost - SAVE.candy)} short.`); }
     if (kind === 'skin') { const s = COPSKINS.find(x => x.id === id), eqs = SAVE.eqSkins;
       if (eqs.includes(id)) { if (eqs.length <= 1) return toast('At least one uniform has to stay in use.'); SAVE.eqSkins = eqs.filter(x => x !== id); SFX.click(); }
