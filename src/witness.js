@@ -82,7 +82,8 @@ function callStart(f) {
 }
 function callUpdate(dt) {
   const C = G.call; if (!C) return; C.t += dt; if (C.n < 0 && C.t > .8 && C.lag < 6 && !RADIO.free()) C.lag += dt; /* the dispatcher finishes on the radio first */ const n = Math.floor((C.t - .85 - C.lag) / LINE_T);
-  if (!C.done && n !== C.n && n >= 0) { C.n = n; if (n < C.L.length) VOX.call(C, n); else { C.done = true; RADIO.say('nine', { a: mapPart(...C.at), m: G.map.name }, .4); askStart(); } }
+  if (!C.done && n !== C.n && n >= 0) { C.n = n; if (n < C.L.length) VOX.call(C, n); else { C.done = true; RADIO.say('nine', { a: mapPart(...C.at), m: G.map.name }, .4); } }
+  askStart(C);
   if (!C.done && G.p && !G.p.hidden && G.p.invis <= 0 && C.n < 3 && dist(C.f.x, C.f.y, G.p.x, G.p.y) < WIT_R && los(C.f.x, C.f.y - 10, G.p.x, G.p.y - 10)) { C.at = [G.p.x, G.p.y]; const a = mapPart(...C.at); if (C.n < 2) C.L[3][1] = `${G.map.name}. ${whereSay(a)}`; } // they can still see you: the report follows you until they have said where
   if (C.t >= CALL_T && !asking()) { // here they are, and they start where the caller said
     const [x, y] = C.at; G.call = null; if (G.cops.filter(c => c.type === 'police').length <= G.cop.maxPolice) spawnPolice(1, [x, y]);
@@ -91,7 +92,7 @@ function callUpdate(dt) {
   }
 }
 function callHud() { // the countdown. Who says what is in the subtitles
-  const C = G.call, e = $('call'); if (!C || G.over || G.intro) return setCls(e, ''); setCls(e, 'on'); const left = Math.max(0, Math.ceil(CALL_T - C.t)); setTxt($('callT'), `POLICE IN ${left}`); setSty($('callB'), 'transform', `scaleX(${Math.round((1 - C.t / CALL_T) * 60) / 60})`); if (C.done) return setTxt($('callS'), '911 CALLED');
+  const C = G.call, e = $('call'); if (!C || G.over || G.intro) return setCls(e, ''); setCls(e, 'on'); const left = Math.max(0, Math.ceil(Math.max(CALL_T - C.t, asking() ? ASK_T - G.rad.ask : 0))); setTxt($('callT'), `POLICE IN ${left}`); setSty($('callB'), 'transform', `scaleX(${Math.round((1 - C.t / CALL_T) * 60) / 60})`); if (C.done) return setTxt($('callS'), '911 CALLED');
   setTxt($('callS'), C.n < 0 ? 'DIALLING 911' : '911 ON THE LINE');
 }
 

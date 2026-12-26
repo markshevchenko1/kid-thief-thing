@@ -19,12 +19,13 @@ function maskPose(M, p, H) { // both hands to the top of the head, then down ove
 }
 
 // ---------- answer the radio ----------
-// When a 911 call goes through, the dispatcher asks on the police radio. For a moment you can answer instead of the police. Twice per heist.
-const ASK_T = 3.5, ASK_MAX = 2;
-function askStart() { const R = G.rad; if (!R || R.left <= 0) return; R.ask = 0; SFX.tone(1320, .06, 'square', .03); SFX.tone(1320, .06, 'square', .03, 0, .12); if (!SAVE.radTip) { SAVE.radTip = true; persist(); HUD.banner('THEIR RADIO IS CALLING|tap ANSWER and send the car away', 3, true); } }
+// Once a 911 caller has got through, you can answer on the police radio and send the car away. Twice per heist. The button is up for the last
+// ten seconds before the car arrives (Mark: 3.5 was way too hard), and the car never arrives while it is up.
+const ASK_T = 10, ASK_MAX = 2;
+function askStart(C) { const R = G.rad; if (!R || R.left <= 0 || C.asked || C.n < 1 || C.t < CALL_T - ASK_T) return; C.asked = true; R.ask = 0; SFX.tone(1320, .06, 'square', .03); SFX.tone(1320, .06, 'square', .03, 0, .12); if (!SAVE.radTip) { SAVE.radTip = true; persist(); HUD.banner('THEIR RADIO IS CALLING|tap ANSWER and send the car away', 3, true); } }
 const asking = () => !!G.rad && G.rad.ask >= 0;
 function answerRadio() {
-  if (!G || G.over || !asking()) return; const R = G.rad; R.ask = -1; R.left--; R.reply = 1.7; G.call = null; RADIO.q = null; if (VOX.rad && VOX.rad.p) for (const s of VOX.rad.p) VOX.cut(s); VOX.rad = null; // you talk over the dispatcher
+  if (!G || G.over || !asking()) return; const R = G.rad, f = G.call && G.call.f; R.ask = -1; R.left--; R.reply = 1.7; G.call = null; if (f && VOX.near && VOX.near.e === f) { for (const s of VOX.near.p) VOX.cut(s); VOX.near = null; setCls($('say'), ''); } RADIO.q = null; if (VOX.rad && VOX.rad.p) for (const s of VOX.rad.p) VOX.cut(s); VOX.rad = null; // you talk over the dispatcher
   RADIO.put('You: All clear here. False alarm.', 3, 1.6); SFX.sound('tap', .5, 1.4); SFX.noise(.12, .05); HUD.banner(`CAR CALLED OFF|${R.left ? 'you can do that once more' : 'they will not believe it again'}`, 2.4, true);
 }
 function askUpdate(dt) {

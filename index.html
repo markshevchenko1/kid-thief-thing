@@ -4343,7 +4343,8 @@ function callStart(f) {
 }
 function callUpdate(dt) {
   const C = G.call; if (!C) return; C.t += dt; if (C.n < 0 && C.t > .8 && C.lag < 6 && !RADIO.free()) C.lag += dt; /* the dispatcher finishes on the radio first */ const n = Math.floor((C.t - .85 - C.lag) / LINE_T);
-  if (!C.done && n !== C.n && n >= 0) { C.n = n; if (n < C.L.length) VOX.call(C, n); else { C.done = true; RADIO.say('nine', { a: mapPart(...C.at), m: G.map.name }, .4); askStart(); } }
+  if (!C.done && n !== C.n && n >= 0) { C.n = n; if (n < C.L.length) VOX.call(C, n); else { C.done = true; RADIO.say('nine', { a: mapPart(...C.at), m: G.map.name }, .4); } }
+  askStart(C);
   if (!C.done && G.p && !G.p.hidden && G.p.invis <= 0 && C.n < 3 && dist(C.f.x, C.f.y, G.p.x, G.p.y) < WIT_R && los(C.f.x, C.f.y - 10, G.p.x, G.p.y - 10)) { C.at = [G.p.x, G.p.y]; const a = mapPart(...C.at); if (C.n < 2) C.L[3][1] = `${G.map.name}. ${whereSay(a)}`; } // they can still see you: the report follows you until they have said where
   if (C.t >= CALL_T && !asking()) { // here they are, and they start where the caller said
     const [x, y] = C.at; G.call = null; if (G.cops.filter(c => c.type === 'police').length <= G.cop.maxPolice) spawnPolice(1, [x, y]);
@@ -4352,7 +4353,7 @@ function callUpdate(dt) {
   }
 }
 function callHud() { // the countdown. Who says what is in the subtitles
-  const C = G.call, e = $('call'); if (!C || G.over || G.intro) return setCls(e, ''); setCls(e, 'on'); const left = Math.max(0, Math.ceil(CALL_T - C.t)); setTxt($('callT'), `POLICE IN ${left}`); setSty($('callB'), 'transform', `scaleX(${Math.round((1 - C.t / CALL_T) * 60) / 60})`); if (C.done) return setTxt($('callS'), '911 CALLED');
+  const C = G.call, e = $('call'); if (!C || G.over || G.intro) return setCls(e, ''); setCls(e, 'on'); const left = Math.max(0, Math.ceil(Math.max(CALL_T - C.t, asking() ? ASK_T - G.rad.ask : 0))); setTxt($('callT'), `POLICE IN ${left}`); setSty($('callB'), 'transform', `scaleX(${Math.round((1 - C.t / CALL_T) * 60) / 60})`); if (C.done) return setTxt($('callS'), '911 CALLED');
   setTxt($('callS'), C.n < 0 ? 'DIALLING 911' : '911 ON THE LINE');
 }
 
@@ -5233,12 +5234,13 @@ function maskPose(M, p, H) { // both hands to the top of the head, then down ove
 }
 
 // ---------- answer the radio ----------
-// When a 911 call goes through, the dispatcher asks on the police radio. For a moment you can answer instead of the police. Twice per heist.
-const ASK_T = 3.5, ASK_MAX = 2;
-function askStart() { const R = G.rad; if (!R || R.left <= 0) return; R.ask = 0; SFX.tone(1320, .06, 'square', .03); SFX.tone(1320, .06, 'square', .03, 0, .12); if (!SAVE.radTip) { SAVE.radTip = true; persist(); HUD.banner('THEIR RADIO IS CALLING|tap ANSWER and send the car away', 3, true); } }
+// Once a 911 caller has got through, you can answer on the police radio and send the car away. Twice per heist. The button is up for the last
+// ten seconds before the car arrives (Mark: 3.5 was way too hard), and the car never arrives while it is up.
+const ASK_T = 10, ASK_MAX = 2;
+function askStart(C) { const R = G.rad; if (!R || R.left <= 0 || C.asked || C.n < 1 || C.t < CALL_T - ASK_T) return; C.asked = true; R.ask = 0; SFX.tone(1320, .06, 'square', .03); SFX.tone(1320, .06, 'square', .03, 0, .12); if (!SAVE.radTip) { SAVE.radTip = true; persist(); HUD.banner('THEIR RADIO IS CALLING|tap ANSWER and send the car away', 3, true); } }
 const asking = () => !!G.rad && G.rad.ask >= 0;
 function answerRadio() {
-  if (!G || G.over || !asking()) return; const R = G.rad; R.ask = -1; R.left--; R.reply = 1.7; G.call = null; RADIO.q = null; if (VOX.rad && VOX.rad.p) for (const s of VOX.rad.p) VOX.cut(s); VOX.rad = null; // you talk over the dispatcher
+  if (!G || G.over || !asking()) return; const R = G.rad, f = G.call && G.call.f; R.ask = -1; R.left--; R.reply = 1.7; G.call = null; if (f && VOX.near && VOX.near.e === f) { for (const s of VOX.near.p) VOX.cut(s); VOX.near = null; setCls($('say'), ''); } RADIO.q = null; if (VOX.rad && VOX.rad.p) for (const s of VOX.rad.p) VOX.cut(s); VOX.rad = null; // you talk over the dispatcher
   RADIO.put('You: All clear here. False alarm.', 3, 1.6); SFX.sound('tap', .5, 1.4); SFX.noise(.12, .05); HUD.banner(`CAR CALLED OFF|${R.left ? 'you can do that once more' : 'they will not believe it again'}`, 2.4, true);
 }
 function askUpdate(dt) {
