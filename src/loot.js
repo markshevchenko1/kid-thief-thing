@@ -1,14 +1,14 @@
 // ===== LOOT: cash to bag and a floor safe to drill =====
 // Candy is the job, this is the extra: cash lies around the place and one floor safe has to be drilled open. It only pays if you get away.
 // Normal heists and Story Mode only: not in the tutorial, and not in modes (modes never pay). Amounts are candy units, shown through money().
-const BAG_T = .5, RIG_T = 1, DRILL_T = 20, EMPTY_T = .8; // seconds next to it to bag cash / set the drill / clear the safe, and how long the drill runs
+const BAG_T = .66, RIG_T = 1, DRILL_T = 20, EMPTY_T = .8; // seconds next to it to bag cash / set the drill / clear the safe, and how long the drill runs
 const CASH_CUT = .4, HEAR_R = 420; // cash on a map is worth about this much of the heist pay, and the safe the same again; how far a guard hears the drill
 const CASH = { one: { w: 1, n: 3, r: 34 }, pile: { w: 1.8, n: 6, r: 38 }, box: { w: 2.6, n: 7, r: 40 }, bag: { w: 4, n: 10, r: 44 } }; // share of the money, notes that fly, glint
 const ON_TOP = { sdesk: 1, table: 1, odesk: 1, bench: 1, seat: 1, counter: 2, checkin: 2 }; // furniture you can put money on (2 = only from the front)
 
 // ---------- setup ----------
 function lootSetup() { // comes last: lamps, notes, pranks and people already have their places
-  const ch = G.ch; G.ch = { ...ch, look: { ...ch.look } }; if (ch.look.sack) { G.ch.look.sack = .06; G.ch.look.cash = false; } // looks are shared by the whole game: this level fills its own copy of the duffel
+  const ch = G.ch; G.ch = { ...ch, look: { ...ch.look } }; if (ch.look.sack) { G.ch.look.sack = .06; G.ch.look.cash = G.ch.look.loot = G.ch.look.gold = false; } // looks are shared by the whole game: this level fills its own copy of the duffel
   G.loot = null; G.lootPaid = 0; G.glints = G.glints || []; if (G.tut || G.mode) return;
   const p = G.p, I = G.intro, V = G.vault, end = I && (I.end || (I.pts && I.pts[I.pts.length - 1])) || [p.x, p.y], win = rewardFor(G.mi, G.diff).win * G.mods.reward;
   const L = G.loot = { cash: [], safe: null, got: 0, all: 1, shown: 0, bump: 0, paid: false };
@@ -42,6 +42,7 @@ function lootSetup() { // comes last: lamps, notes, pranks and people already ha
   spots.sort((a, b) => b.k - a.k); const want = 4 + Math.floor(Math.random() * 3), C = L.cash;
   for (const [gap, shy] of [[175, 100], [135, 100], [100, 84], [70, 64], [50, 50]]) for (const q of spots) { if (C.length >= want) break; if (far(q.sx, q.sy, shy, G.kids) && C.every(o => dist(o.x, o.y, q.x, q.y) > gap) && astar(p.x, p.y, q.sx, q.sy)) C.push(q); }
   const bag = C.filter(q => !q.top).sort((a, b) => dist(b.x, b.y, G.van.x, G.van.y) - dist(a.x, a.y, G.van.x, G.van.y))[0] || C[0], box = C.find(q => q !== bag && q.top !== 2) || null; // the full bag lies furthest from the van
+  for (const q of C) q.pose = q.top || q.y > q.sy + 10 ? { high: !!q.top, stand: [Math.abs(q.x - q.sx) < 12 ? q.sx + (hsh(q.sx, q.sy, 4) > .5 ? 10 : -10) : q.sx, q.sy], face: Math.atan2(q.top ? (q.y < q.sy - 12 ? -1 : q.y > q.sy + 12 ? 1 : .1) : .3, Math.abs(q.x - q.sx) < 12 ? (hsh(q.sx, q.sy, 4) > .5 ? -.8 : .8) : q.x < q.sx ? -1 : 1) } : {};
   C.forEach((q, i) => { q.k = q === bag ? 'bag' : q === box ? 'box' : i % 2 ? 'pile' : 'one'; });
   const sum = Math.round(win * rnd(CASH_CUT - .025, CASH_CUT + .025)), W = C.reduce((a, q) => a + CASH[q.k].w, 0); let left = sum;
   for (const q of C) if (q !== bag) left -= q.v = Math.max(1, Math.round(sum * CASH[q.k].w / W)); if (bag) bag.v = Math.max(1, left);
@@ -54,19 +55,19 @@ const glint = (x, y, r, k) => { const g = { x, y, r, k }; G.glints.push(g); retu
 
 // ---------- update ----------
 function lootUpdate(dt) {
-  const L = G.loot, p = G.p, look = G.ch.look; if (look.sack) look.sack += (.06 + .44 * G.stolen / Math.max(1, G.total) + (L ? .5 * L.got / L.all : 0) - look.sack) * Math.min(1, dt * 4); // candy fills half of the duffel, cash the other half
-  if (!L || G.over) return; const hands = !p.hidden && !p.crawl && !p.swim && !G.swap; let busy = null;
+  const L = G.loot, p = G.p, look = G.ch.look; if (look.sack) { look.sack += (sackFill() - look.sack) * Math.min(1, dt * 5); look.loot = G.stolen > 0 && !(p.snatch && !p.snatch.in); }
+  if (!L || G.over) return; const hands = handsFree() && standing();
   if (!SAVE.lootTip && !G.hot && G.alertT <= 0 && HUD.bT <= 0 && [...L.cash, ...(L.safe ? [L.safe] : [])].some(q => dist(q.x, q.y, p.x, p.y) < 130)) { SAVE.lootTip = true; persist(); HUD.banner('CASH ON SITE|stand next to it to bag it, a safe needs the drill', 3.4, true); }
   for (const q of L.cash) {
-    if (q.got) continue; const near = hands && (dist(p.x, p.y, q.sx, q.sy) < 23 || dist(p.x, p.y, q.x, q.y) < 27); q.t = near ? q.t + dt : Math.max(0, q.t - dt * 3); if (near) busy = q;
-    if (q.t >= BAG_T) { q.got = true; dropGlint(q.gl); takeCash(q.x, q.y, q.v, CASH[q.k].n); }
+    if (q.got) continue; const near = hands && (dist(p.x, p.y, q.sx, q.sy) < 23 || dist(p.x, p.y, q.x, q.y) < 27); q.t = near ? q.t + dt : 0; // walking off starts it again from zero
+    if (near) workOn('bag', q, q.t / BAG_T, q.x, q.y, q.pose);
+    if (q.t >= BAG_T) { q.got = true; dropGlint(q.gl); takeCash(q.x, q.y, q.v, CASH[q.k].n); break; }
   }
-  const S = L.safe; if (S && S.st !== 'empty') { if (safeUpdate(L, S, dt, hands && dist(p.x, p.y, S.x, S.y + 14) < 40)) busy = S; }
-  const low = !!busy && !p.moving; if (low) p.face = lerpA(p.face, Math.atan2(busy.y - p.y, busy.x - p.x), dt * 9); if (L.low !== low) { L.low = low; look.sneak = low; } // crouch over it while you work
+  const S = L.safe; if (S && S.st !== 'empty') { safeUpdate(L, S, dt, hands && !(G.work && G.work.on) && dist(p.x, p.y, S.x, S.y + 14) < 40); }
 }
 function safeUpdate(L, S, dt, near) { // shut > drill > jam > drill > open > empty. Returns whether your hands are on it
   const p = G.p, ear = Math.max(.06, 1 - dist(p.x, p.y, S.x, S.y) / 430) ** 1.6, was = S.w, work = S.st === 'shut' || S.st === 'jam' || S.st === 'open'; S.open = S.st === 'open' ? Math.min(1, S.open + dt * 2) : 0;
-  S.w = near && work ? S.w + dt : Math.max(0, S.w - dt * 2);
+  S.w = near && work ? S.w + dt : 0; if (S.w > 0) workOn(S.st === 'shut' ? 'drill' : S.st === 'jam' ? 'fix' : 'empty', S, S.w / (S.st === 'open' ? EMPTY_T : RIG_T), S.x, S.y, {});
   if (S.st === 'shut' || S.st === 'jam') {
     if (S.w > was && Math.floor(S.w * 7) !== Math.floor(was * 7)) SFX.tone(310 + Math.floor(S.w * 7) * 22, .03, 'square', .03); // ratchet
     if (S.st === 'jam' && (S.buzz -= dt) <= 0) { S.buzz = 1.1; SFX.tone(640, .09, 'square', .012 + .03 * ear); if (ear > .07) G.parts.push({ x: S.x + 2, y: S.y - 4, vx: rnd(-4, 8), vy: -26, life: 1, max: 1, col: '#3a3d44', s: 4, k: 'smoke' }); }
@@ -85,7 +86,7 @@ function safeUpdate(L, S, dt, near) { // shut > drill > jam > drill > open > emp
   return near && work;
 }
 function takeCash(x, y, v, n) { // notes fly into the duffel, the counter climbs
-  const L = G.loot, p = G.p; L.got += v; L.bump = .35; G.ch.look.cash = true; G.punch = Math.max(G.punch || 0, .35);
+  const L = G.loot, p = G.p; L.got += v; L.bump = .35; G.ch.look.cash = true; sackBump(); G.punch = Math.max(G.punch || 0, .35);
   for (let i = 0; i < n; i++) G.parts.push({ k: 'cash', x: x + rnd(-7, 7), y: y - rnd(2, 12), vx: 0, vy: 0, r: rnd(-1.2, 1.2), h: rnd(16, 40), tx: p, life: .36 + i * .035, max: .36 });
   for (let i = 0; i < 8; i++) SFX.noise(.022, .035 + i * .004, i * .02); SFX.tone(1150, .15, 'sawtooth', .012, 900); SFX.noise(.1, .05, .2); // zip
   popTxt({ x: p.x, y: p.y - 84, txt: '+' + money(v), col: '#a9cf9f', life: 1, big: 1 });
@@ -159,20 +160,19 @@ function lootDraw(t) { // on the floor, under people
   const S = L.safe, c = ctx; if (!S || !onScreen(S.x, S.y, 40)) return; const x = S.x, y = S.y + 13, run = S.st === 'drill';
   if (S.st === 'open' || S.st === 'empty') { putPic(S.st === 'open' ? 'in' : 'out', x, y); const k = easeOut(S.open), w = 22.4 * (1 - k) + 6 * k; c.beginPath(); c.moveTo(x - 11, y - 22.4); c.lineTo(x - 11 + (k < .5 ? w : -w), y - 22.4 + 5 * k); c.lineTo(x - 11 + (k < .5 ? w : -w), y - 2.6 + 5 * k); c.lineTo(x - 11, y - 2.6); c.closePath(); fs(c, shd(SAFE_COL, -.16), OL, 1.8); if (k >= .5) { circ(c, x - 11 - w * .5, y - 9, 1.6); fs(c, '#0b0c10', '#8b9099', .6); } } // the door swings round to the left, with a neat hole where the lock was
   else putPic('shut', x, y);
+  const rig = G.work && G.work.q === S && G.work.kind === 'drill' && !G.work.off; if (rig) { const [a, b] = drillAt(S); putPic('drill', a, b + (G.work.k > .4 ? Math.sin(t * 60) * .25 : 0)); }
   if (run || S.st === 'jam') {
-    const j = run ? Math.sin(t * 90) * .45 : 0; putPic('drill', x + j, y + (run ? Math.cos(t * 77) * .3 : 0));
+    const j = run ? Math.sin(t * 90) * .45 : 0; const hit = G.work && G.work.q === S && G.work.kind === 'fix' ? Math.max(0, -Math.sin(G.work.k * 18.85)) * 1.4 : 0; putPic('drill', x + j + hit * Math.sin(t * 80), y + (run ? Math.cos(t * 77) * .3 : 0));
     c.fillStyle = run ? '#8fd694' : Math.sin(t * 9) > 0 ? '#ff3b30' : '#4a1210'; circ(c, x + 5 + j, y - 15.6, 1.15); c.fill();
   }
 }
-function lootOver(t) { // above the darkness: small glints, progress rings and the bar over the drill
-  const L = G.loot; if (!L || G.over || G.intro) return; const c = ctx, S = L.safe, p = G.p;
-  const ring = (q, k, col) => { const x = p.x + (q.x < p.x ? 21 : -21), y = p.y - 56; c.save(); /* beside your head, so it never hides the loot */ circ(c, x, y, 9); c.fillStyle = 'rgba(6,7,12,.78)'; c.fill(); c.strokeStyle = '#ffffff30'; c.lineWidth = 2.4; circ(c, x, y, 6.6); c.stroke(); c.strokeStyle = col; c.beginPath(); c.arc(x, y, 6.6, -1.571, -1.571 + 6.283 * Math.min(1, k)); c.stroke(); c.restore(); };
+function lootOver(t) { // above the darkness: small glints and the bar over the drill
+  const L = G.loot; if (!L || G.over || G.intro) return; const c = ctx, S = L.safe;
   for (const q of L.cash) {
-    if (q.got || !onScreen(q.x, q.y, 30)) continue; if (q.t > 0) { ring(q, q.t / BAG_T, '#a9cf9f'); continue; }
+    if (q.got || !onScreen(q.x, q.y, 30)) continue; if (q.t > 0) continue;
     const k = hunted() ? 0 : (Math.sin(t * 1.6 + q.ph) - .86) * 7; if (k > 0) { const x = q.x - 3, y = q.y - (q.k === 'bag' ? 18 : 7), r = 6 * k; c.save(); c.globalAlpha = k * .8; c.translate(x, y); c.rotate(.5); c.fillStyle = '#eef3e2'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * .7854, d = i % 2 ? .55 : i % 4 ? r * .5 : r; c.lineTo(Math.cos(a) * d, Math.sin(a) * d); } c.fill(); c.restore(); }
   }
   if (!S || S.st === 'empty' || !onScreen(S.x, S.y, 50)) return;
-  if (S.w > 0) ring(S, S.w / (S.st === 'open' ? EMPTY_T : RIG_T), S.st === 'jam' ? '#ff6a5e' : S.st === 'open' ? '#a9cf9f' : '#e6e9ee');
   if (S.st === 'drill' || S.st === 'jam') { const x = S.x - 17, y = S.y - 26, jam = S.st === 'jam'; c.save(); if (jam) { if (Math.sin(t * 9) > 0) glow(c, S.x + 5, S.y - 2, 22, [255, 40, 30], .8); } else glow(c, S.x + 1, S.y - 1, 17, [255, 170, 80], .3 + .25 * Math.sin(t * 43) * Math.sin(t * 17)); c.restore(); c.fillStyle = 'rgba(6,7,12,.85)'; c.fillRect(x - 1.5, y - 1.5, 37, 6); c.fillStyle = '#ffffff26'; c.fillRect(x, y, 34, 3); c.fillStyle = jam ? (Math.sin(t * 9) > 0 ? '#ff3b30' : '#7d1d18') : '#d8dde4'; c.fillRect(x, y, 34 * S.t / DRILL_T, 3); }
 }
 function cashFly(q, a) { // one note on its way to the duffel (a: 1 = just left, 0 = there)

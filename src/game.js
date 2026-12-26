@@ -366,7 +366,7 @@ function goHide(h) { // walk straight into a spot from whichever side is quickes
 }
 function enterHide(h) {
   const p = G.p; if (!h || p.hidden || G.over) return; G.stat.hid++;
-  p.hidden = { h, t: 0, rustled: false }; p.x = h.x; p.y = h.y; p.svx = p.svy = 0; p.path = []; p.pendHide = null; p.steer = null; p.freezeT = .3; p.hideLock = true;
+  p.hidden = { h, t: 0, rustled: false, in: 0, dx: p.x - h.x, dy: p.y - h.y }; p.x = h.x; p.y = h.y; p.svx = p.svy = 0; p.path = []; p.pendHide = null; p.steer = null; p.freezeT = .3; p.hideLock = true;
   let searcher = null, bd = 1e9;
   for (const c of G.cops) {
     if (c.stun > 0 || c.enterDelay > 0) continue;
@@ -408,7 +408,7 @@ function steal(k) {
   SFX.steal(); HUD.hideHint(); G.shake = .18; G.hitStop = .07; G.punch = 1; k.jT = .4; HUD.bump();
   G.combo = G.t - (G.lastSteal ?? -9) < 5 ? (G.combo || 1) + 1 : 1; G.lastSteal = G.t;
   for (let i = 0; i < 7; i++) G.parts.push({ x: k.x, y: k.y - 18, vx: rnd(-60, 60), vy: rnd(-90, -20), g: 320, life: rnd(.3, .6), max: .6, col: pick(['#c9c3b4', '#8b8577', '#6f7685']), s: rnd(1, 2.2), k: 'dot' }); // a bit of dust and lint, no confetti
-  G.parts.push({ k: 'candy', type: k.type, x: k.x + 8, y: k.y - 14, tx: p, life: .45, max: .45 });
+  snatchStart(k);
   popTxt({ x: k.x, y: k.y - 58, txt: (G.combo > 1 ? `x${G.combo} CHAIN` : pick(['LIFTED', 'GOT IT', 'TAKEN', 'CLEAN'])) + (G.loot ? '  +' + money(candyCash() - candyCash(G.stolen - 1)) : ''), col: TAG_AMBER, life: .9, big: 1 });
   const seen = G.cops.filter(c => canSee(c, p.x, p.y, true));
   if (!G.policeIn) {
@@ -458,7 +458,7 @@ function escaped() { if (G.over) return; G.over = 'win'; G.overT = 0; SFX.win();
 function update(dt) {
   if (G.mode && G.mode.mut.turbo && !G.over) dt *= 1.5;
   const p = G.p, cop = G.cop; G.t += dt;
-  if (G.over) { G.overT += dt; G.slow = Math.max(.15, G.slow - dt * 2); dt *= G.slow; if (G.overT > 1.3) { const o = G.over; G.over = 'done'; HUD.stop(); if (G.mode) { modeEnd(o); return; } if (o === 'caught') Scenes.jail(); else if (!G.tut && SAVE.replay !== false && G.rec && G.rec.length > 8) Scenes.replay(); else Scenes.van(); return; } updateFx(dt); return; }
+  if (G.over) { G.overT += dt; if (G.over === 'win') vanUpdate(dt); G.slow = G.over === 'win' ? Math.max(.4, G.slow - dt) : Math.max(.15, G.slow - dt * 2); dt *= G.slow; if (G.overT > 1.3) { const o = G.over; G.over = 'done'; HUD.stop(); if (G.mode) { modeEnd(o); return; } if (o === 'caught') Scenes.jail(); else if (!G.tut && SAVE.replay !== false && G.rec && G.rec.length > 8) Scenes.replay(); else Scenes.van(); return; } updateFx(dt); return; }
   G.slow = 1;
   G.punch = Math.max(0, (G.punch || 0) - dt * 5);
   if (G.hitStop > 0) { G.hitStop -= dt; updateFx(dt * .2); return; }
@@ -469,7 +469,8 @@ function update(dt) {
   if (G.backupT >= 0) { G.backupT -= dt; if (G.backupT < 0) { spawnPolice(G.cop.backupN); HUD.banner('BACKUP ARRIVED|more cops on the scene', 1.8); G.backupT = -1; } }
   G.hot = (G.alertT > 0 && !p.hidden && p.invis <= 0) || G.cops.some(c => c.state === 'chase' && !c.decoy && c.stun <= 0 && !(c.enterDelay > 0) && c.lost < .6);
   folkUpdate(G.intro ? 0 : dt); callUpdate(dt);
-  if (G.vanT >= 0) { G.vanArr = Math.min(1, G.vanArr + dt / 1.2); if (!G.hot) G.vanT -= dt; if (G.tut) G.vanT = Math.max(G.vanT, 9); if (G.vanT <= 0) { G.vanT = 0; busted('The van left without you.'); } }
+  if (G.vanT >= 0) { G.vanArr = Math.min(1, G.vanArr + dt / VAN_IN); if (!G.hot) G.vanT -= dt; if (G.tut) G.vanT = Math.max(G.vanT, 9); if (G.vanT <= 0) { G.vanT = 0; busted('The van left without you.'); } }
+  vanUpdate(dt);
   if (G.intro && G.intro.mode === 'plan') { // blueprint fly-over
     const I = G.intro; I.t += dt; if (I.t >= 3.3) { G.intro = null; HUD.banner('GO', .8, true); SFX.go(); }
     updateFx(dt); HUD.tick(dt); return;
@@ -493,12 +494,7 @@ function update(dt) {
     if (R.length > 3000) G.rec = R.filter((_, i) => i % 2 === 0); } }
   // ----- vents: crawl through to the other end -----
   p.ventCd = Math.max(0, (p.ventCd || 0) - dt); for (const v of G.vents) if (v.sealed) v.sealT = (v.sealT || 0) + dt;
-  if (p.crawl && p.crawl.phase === 'in') { const C = p.crawl; C.t += dt; p.moving = false;
-    if (!C.seen && !G.tut && (G.policeIn || G.exposed)) { const wit = G.cops.find(c => c.stun <= 0 && !(c.enterDelay > 0) && !c.decoy && canSee(c, p.x, p.y, true)); if (wit) { C.seen = wit; ventSeen(wit, C.v, C.to); } }
-    if (Math.random() < dt * 5) SFX.creak();
-    if (C.t >= VENT_CLIMB) { C.phase = 'tunnel'; C.t = 0; G.stat.vent++; SFX.vent(); burst(C.from[0], C.from[1], '#9aa3b0', 8); }
-  } else if (p.crawl) { const C = p.crawl; C.t += dt; if (Math.random() < dt * 14) for (const e of [C.from, C.to]) G.parts.push({ x: e[0] + rnd(-8, 8), y: e[1] + rnd(-6, 6), vx: rnd(-20, 20), vy: rnd(-40, -10), life: .4, max: .4, col: '#9aa3b0', s: 2, k: 'dot' });
-    if (C.t >= .8) { p.x = C.to[0]; p.y = C.to[1]; p.crawl = null; p.ventCd = 3; p.svx = p.svy = 0; burst(p.x, p.y, '#cfd6de', 12); SFX.vent(); if (C.seen) { for (const c of G.cops) if (c.state === 'chase' || c === C.seen) { c.last = [p.x, p.y]; c.lost = 0; c.path = null; c.repath = 0; } } else for (const c of G.cops) if (c.state === 'chase') { c.lost = 99; copSay(c); } } }
+  ventUpdate(p, dt);
   // ----- player movement -----
   let mx = 0, my = 0;
   if (KEYS.a || KEYS.arrowleft) mx--; if (KEYS.d || KEYS.arrowright) mx++; if (KEYS.w || KEYS.arrowup) my--; if (KEYS.s || KEYS.arrowdown) my++;
@@ -555,14 +551,14 @@ function update(dt) {
     if (p.wetT > 0 && !p.swim) { p.wetT -= dt; if (p.lpx === undefined || p.lpx === null) { p.lpx = p.x; p.lpy = p.y; } const ox = p.lpx, oy = p.lpy; if (dist(ox, oy, p.x, p.y) > 18) { p.lpx = p.x; p.lpy = p.y; p.side = -(p.side || 1); G.prints.push({ x: p.x + Math.cos(p.face + Math.PI / 2) * 3 * p.side, y: p.y + Math.sin(p.face + Math.PI / 2) * 3 * p.side, a: p.face, t: G.t, w: p.wetT / 20 }); if (G.prints.length > 160) G.prints.shift(); } if (Math.random() < dt * 8) G.parts.push({ x: p.x + rnd(-6, 6), y: p.y - rnd(6, 24), vx: 0, vy: 40, life: .4, max: .4, col: '#8fd6ff', s: 1.6, k: 'dot' }); }
   }
   // step onto a vent grate to crawl through
-  if (!p.hidden && !p.crawl && !p.swim && p.ventCd <= 0 && !G.swap) for (const v of G.vents) if (!v.sealed) for (const [e, o] of [[v.a, v.b], [v.b, v.a]]) if (!p.crawl && dist(p.x, p.y, e[0], e[1]) < 12) { p.crawl = { from: e, to: o, t: 0, seen: null, v, phase: 'in' }; p.x = e[0]; p.y = e[1] + 2; p.svx = p.svy = 0; p.path = []; SFX.clunk();
+  if (!p.hidden && !p.crawl && !p.swim && p.ventCd <= 0 && !G.swap) for (const v of G.vents) if (!v.sealed) for (const [e, o] of [[v.a, v.b], [v.b, v.a]]) if (!p.crawl && p.ventOff !== e && dist(p.x, p.y, e[0], e[1]) < 12) { p.crawl = { from: e, to: o, t: 0, seen: null, v, phase: 'in', dir: KEYS.a || KEYS.d || KEYS.w || KEYS.s || p.steer ? steering() : null }; p.x = e[0]; p.y = e[1] + 2; p.svx = p.svy = 0; p.path = []; SFX.clunk();
   }
   // in a hiding spot? (based on where your feet are)
   { const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE), h = G.grid[ty] && G.grid[ty][tx] === 'H' ? hideAt(tx, ty) : null;
     if (h && p.hidden && p.hidden.h !== h) { leaveHide(); }
     if (h && !p.hidden && h.cd <= 0) enterHide(h); else if (!h && p.hidden) leaveHide(); }
   if (p.hidden) {
-    p.hidden.t += dt * (p.moving ? 1 : .25); const lim = 1.0 * G.mods.hide;
+    p.hidden.in = Math.min(1, p.hidden.in + dt * 6); p.hidden.t += dt * (p.moving ? 1 : .25); const lim = 1.0 * G.mods.hide;
     if (p.hidden.t > lim && !p.hidden.rustled) {
       p.hidden.rustled = true; G.rustleA = 1; SFX.alarm(); HUD.banner('YOU MADE A NOISE', 1.5);
       G.alertT = Math.max(G.alertT, 2.5);
@@ -598,7 +594,7 @@ function update(dt) {
   G.items = G.items.filter(i => i.life > 0);
   for (const d of G.decoys) { d.life -= dt; if (d.path && d.path.length) { const [tx, ty] = d.path[0], dd = dist(tx, ty, d.x, d.y); if (dd < 6) d.path.shift(); else { d.x += (tx - d.x) / dd * 165 * dt; d.y += (ty - d.y) / dd * 165 * dt; d.face = Math.atan2(ty - d.y, tx - d.x); } } if (d.life <= 0) { burst(d.x, d.y, '#fff', 16); for (const c of G.cops) if (c.decoy === d) { c.decoy = null; investigate(c, d.x, d.y); copSay(c, 'decoy'); } } }
   G.decoys = G.decoys.filter(d => d.life > 0);
-  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt); prankUpdate(dt); lootUpdate(dt);
+  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt); prankUpdate(dt); lootUpdate(dt); workUpdate(dt);
   // ----- cops -----
   let chased = false;
   for (const c of G.cops) { updateCop(c, dt); if (c.state === 'chase' && !c.decoy) chased = true; }
@@ -776,7 +772,7 @@ function burst(x, y, col, n) { for (let i = 0; i < n; i++) G.parts.push({ x, y, 
 const TAG_RED = '#e0383f', TAG_AMBER = '#e0a13a', TAG_OK = '#6fae7c'; // the only accents words in the level use
 function popTxt(o) { if (!o.big && (G.alertT > 0 || G.hot || hunted() || G.floats.length)) return; o.l0 = o.life; G.floats = [o]; }
 function updateFx(dt) {
-  for (const q of G.parts) { q.life -= dt; if (q.k === 'candy') continue; q.x += q.vx * dt; q.y += q.vy * dt; if (q.g) q.vy += q.g * dt; if (q.k === 'smoke') { q.vx *= .95; q.vy *= .95; } }
+  for (const q of G.parts) { q.life -= dt; if (q.k === 'candy' || q.tx) continue; q.x += q.vx * dt; q.y += q.vy * dt; if (q.g) q.vy += q.g * dt; if (q.k === 'smoke') { q.vx *= .95; q.vy *= .95; } }
   G.parts = G.parts.filter(q => q.life > 0);
   for (const f of G.floats) { f.life -= dt; f.y -= 22 * dt; } G.floats = G.floats.filter(f => f.life > 0);
   const p = G.p; p.vx = (p.x - (p.ox ?? p.x)) / Math.max(dt, 1e-3); p.vy = (p.y - (p.oy ?? p.y)) / Math.max(dt, 1e-3); p.ox = p.x; p.oy = p.y;
@@ -785,8 +781,8 @@ function updateFx(dt) {
 // ---------- camera / input ----------
 let FDT = 1 / 60; // real length of the last frame
 function cam() {
-  const p = G.p, vw = VW / ZOOM, vh = VH / ZOOM, W = MW * TILE, H = MH * TILE, vi = G.intro && G.intro.mode === 'enter' && G.intro.kind === 'van', m = vi ? 120 : 40;
-  const fx = vi ? p.x + G.van.dx * 60 : p.x, fy = vi ? p.y + G.van.dy * 60 : p.y; // van drop-off: frame the van too
+  const p = G.p, vw = VW / ZOOM, vh = VH / ZOOM, W = MW * TILE, H = MH * TILE, vi = G.intro && G.intro.mode === 'enter' && G.intro.kind === 'van', tun = p.crawl && p.crawl.phase === 'tunnel' ? ventSpot(p.crawl) : null, vn = (G.vanT >= 0 || G.over === 'win') && dist(p.x, p.y, G.van.x, G.van.y) < 330, m = vi ? 120 : vn ? 100 : 40;
+  const fx = vi ? p.x + G.van.dx * 60 : tun ? tun[0] : p.x, fy = vi ? p.y + G.van.dy * 60 : tun ? tun[1] : p.y; // van drop-off: frame the van too
   let cx = W <= vw - 2 * m ? W / 2 : clamp(fx, vw / 2 - m, W - vw / 2 + m);
   let cy = H <= vh - 2 * m ? H / 2 : clamp(fy, vh / 2 - m - 40, H - vh / 2 + m + 30 + (G.tut ? 170 / ZOOM : 0));
   const lk = 1 - Math.pow(.88, FDT * 60); // same speed at any frame rate
@@ -831,12 +827,12 @@ function render() {
   // animated water shimmer
   if (G.th.W === 'pool' || G.th.W === 'pond' || G.th.W === 'fountain') { ctx.save(); ctx.globalAlpha = .2; ctx.strokeStyle = '#cfe4f2'; ctx.lineWidth = .8; ctx.beginPath(); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.grid[y][x] === 'W' && (x + y) % 2 === 0 && onScreen(x * TILE + 16, y * TILE + 16, 30)) { const ox = Math.sin(t * 1.5 + x + y) * 4; ctx.moveTo(x * TILE + 6 + ox, y * TILE + 14); ctx.quadraticCurveTo(x * TILE + 12 + ox, y * TILE + 10, x * TILE + 18 + ox, y * TILE + 14); } ctx.stroke(); ctx.restore(); }
   drawPlants(t);
-  vaultDraw(t); lootDraw(t);
+  drawSkid(); vaultDraw(t); lootDraw(t); drawVentLight(t);
   // vents: pulse when you're near
   for (const c of G.cops) if (c.state === 'seal' && c.sealJob && c.sealJob.t >= 0) { const J = c.sealJob, k = Math.min(1, J.t / J.dur); drawTape(J.x, J.y, k); ctx.save(); ctx.fillStyle = '#000b'; circ(ctx, J.x, J.y - 52, 13); ctx.fill(); ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(J.x, J.y - 52, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); }
   for (const v of G.vents) for (const e of [v.a, v.b]) { if (v.sealed) { drawTape(e[0], e[1], 1); continue; } const d = dist(p.x, p.y, e[0], e[1]); if (d < 130 && !p.crawl) { ctx.save(); ctx.globalAlpha = (1 - d / 130) * (.5 + .3 * Math.sin(t * 5)); ctx.strokeStyle = p.ventCd > 0 ? '#888' : '#9fd0ff'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]); ctx.strokeRect(e[0] - 15, e[1] - 13, 30, 26); ctx.restore(); } }
   // side exit opens with the van
-  if (G.exit2 && (G.vanT >= 0 || G.over === 'win')) { const e = G.exit2; ctx.save(); ctx.globalAlpha = .55 + .3 * Math.sin(t * 8); ctx.fillStyle = G.hot ? '#ff4040' : '#7dff8a'; circ(ctx, e.x, e.y, 18 + Math.sin(t * 8) * 3); ctx.fill(); ctx.restore(); ctx.fillStyle = '#111'; circ(ctx, e.x, e.y + 2, 9); ctx.fill(); circ(ctx, e.x + 11, e.y - 4, 9); fs(ctx, '#55565e', OL, 2); }
+  if (G.exit2 && (G.vanT >= 0 || G.over === 'win')) { const e = G.exit2; if (!(G.over === 'win' && G.viaExit)) { gateMark(e.x, e.y, G.hot ? '#e0443c' : '#7fd39a', t); holeAt(e.x, e.y, true); drawGrate(e.x, e.y, 1, 0, true); } }
   // hide spots: hint ring & cooldown
   let near = null, nd = 150; for (const h of G.hides) { const d = dist(p.x, p.y, h.x, h.y); if (h.cd <= 0 && d < nd) { nd = d; near = h; } }
   for (const h of G.hides) {
@@ -854,10 +850,10 @@ function render() {
   // path preview
   if (p.path.length && !p.hidden) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.setLineDash([2, 8]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.moveTo(p.x, p.y); for (const [x, y] of p.path) ctx.lineTo(x, y); ctx.stroke(); ctx.restore(); }
   // van & police cars
-  if (G.vanT >= 0 || G.over === 'win') { const v = G.van, a = G.vanArr, ex = 220 * (1 - easeOut(a)); const vx = v.px + v.dx * ex + (v.dy ? ex * .0 : 0), vy = v.py + v.dy * ex;
-    ctx.save(); ctx.globalAlpha = .5 + .3 * Math.sin(t * 8); ctx.fillStyle = '#ffd21f'; circ(ctx, v.x, v.y, 18 + Math.sin(t * 8) * 3); ctx.fill(); ctx.restore();
-    drawVanTop(ctx, vx, vy, v.ang, t, a >= 1 && !G.hot);
-    if (a >= 1 && G.hot) { ctx.save(); ctx.translate(vx, vy - 30); const s = 1 + Math.sin(t * 8) * .06; ctx.scale(s, s); ctx.beginPath(); ctx.arc(0, -8, 8, Math.PI, 0); ctx.strokeStyle = '#000'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ddd'; ctx.lineWidth = 3.5; ctx.stroke(); rr(ctx, -12, -8, 24, 18, 3); fs(ctx, '#ff3b3b', '#000', 2.5); ctx.fillStyle = '#000'; circ(ctx, 0, 0, 2.6); ctx.fill(); drawTag(ctx, 0, 24, 'LOCKED', TAG_RED, 12); ctx.restore(); }
+  if (G.vanT >= 0 || G.over === 'win') { const v = G.van, a = G.vanArr, P = G.vanNow || vanPose(v, a), vx = P.x, vy = P.y, win = G.over === 'win';
+    if (!win) gateMark(v.x, v.y, a < 1 ? '#d9a441' : G.hot ? '#e0443c' : '#7fd39a', t); if (win) drawGetaway(t);
+    drawVanAt(P, t, a >= 1 && !G.hot && !(win && G.overT > VAN_BOARD));
+    if (a >= 1 && G.hot && !win) { ctx.save(); ctx.translate(vx, vy - 30); const s = 1 + Math.sin(t * 8) * .06; ctx.scale(s, s); ctx.beginPath(); ctx.arc(0, -8, 8, Math.PI, 0); ctx.strokeStyle = '#000'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ddd'; ctx.lineWidth = 3.5; ctx.stroke(); rr(ctx, -12, -8, 24, 18, 3); fs(ctx, '#ff3b3b', '#000', 2.5); ctx.fillStyle = '#000'; circ(ctx, 0, 0, 2.6); ctx.fill(); drawTag(ctx, 0, 24, 'LOCKED', TAG_RED, 12); ctx.restore(); }
   }
   if (G.intro && G.intro.mode === 'enter' && G.intro.kind === 'van') drawEnterVan(G.intro, t);
   if (onScreen(G.door.x, G.door.y, 300)) for (const car of G.cars) { const d = G.door, k = Math.max(0, 1 - car.t / 1.2); drawCopCarTop(ctx, d.x + d.dx * (56 + 200 * k * k) , d.y + d.dy * (50 + 200 * k * k), d.dx ? 0 : Math.PI / 2, t); }
@@ -875,16 +871,17 @@ function render() {
   for (const f of G.folk) if (onScreen(f.x, f.y, 60)) ents.push({ y: f.y, f: () => drawFolk(f) });
   if (G.dog && !(G.dog.wait > 0)) ents.push({ y: G.dog.y, f: () => drawDogEnt(G.dog) });
   for (const d of G.decoys) ents.push({ y: d.y, f: () => { ctx.save(); ctx.globalAlpha = .85; d.moving = true; const [gt, gm] = strideOf(d, d.look, 1.12); drawPerson(ctx, d.look, d.x, d.y, gt, d.face, 1.12, gm); ctx.restore(); } });
-  if (p.hidden && G.over !== 'win') ents.push({ y: p.hidden.h.y + 20, f: () => { const h = p.hidden.h; ctx.save(); ctx.globalAlpha = .5; const [gt, gm] = strideOf(p, G.ch.look, 1.12); drawPerson(ctx, posed(G.ch.look, 'sneak'), p.x, p.y, p.moving ? gt : t, p.face, 1.12, gm); ctx.restore(); ctx.save(); const w = p.moving || p.hidden.rustled ? Math.sin(t * 40) * 1.5 : 0; ctx.translate(w, 0); ctx.globalAlpha = .8; if (h.kind === 'bush') drawPlant(ctx, { kind: 'bush', x: h.tx * TILE, y: h.ty * TILE, s: hsh(h.tx, h.ty) }, t, Math.min(3, G.pr.scale), p.moving || p.hidden.rustled ? 1 : .15); else drawHide(ctx, h.kind, h.tx * TILE, h.ty * TILE, h.tx, h.ty); ctx.restore(); } });
-  if (p.crawl && p.crawl.phase === 'in' && G.over !== 'win') ents.push({ y: p.y, f: () => drawClimb(p, t) });
+  if (p.hidden && G.over !== 'win') ents.push({ y: p.hidden.h.y + 20, f: () => { const h = p.hidden.h, q = 1 - easeOut(p.hidden.in), hx = p.x + p.hidden.dx * q, hy = p.y + p.hidden.dy * q - Math.sin(q * 3.14) * 9; ctx.save(); ctx.globalAlpha = .5 + .5 * q; const [gt, gm] = strideOf(p, G.ch.look, 1.12); drawPerson(ctx, posed(p.disg || G.ch.look, 'sneak'), hx, hy, p.moving ? gt : t, p.face, 1.12, gm); ctx.restore(); ctx.save(); const w = p.moving || p.hidden.rustled || q > .05 ? Math.sin(t * 40) * 1.5 : 0; ctx.translate(w, 0); ctx.globalAlpha = .8; if (h.kind === 'bush') drawPlant(ctx, { kind: 'bush', x: h.tx * TILE, y: h.ty * TILE, s: hsh(h.tx, h.ty) }, t, Math.min(3, G.pr.scale), p.moving || p.hidden.rustled ? 1 : .15); else drawHide(ctx, h.kind, h.tx * TILE, h.ty * TILE, h.tx, h.ty); ctx.restore(); } });
+  if (p.crawl && p.crawl.phase !== 'tunnel' && G.over !== 'win') ents.push({ y: p.y, f: () => drawClimb(p, t) });
   const EI = G.intro && G.intro.mode === 'enter' ? G.intro : null;
   if (EI && EI.kind !== 'van') ents.push({ y: EI.at[1], f: () => drawEmerge(EI, t) });
   if (G.swap) { ents.push({ y: p.y, f: () => drawTugThief(p, t) }, { y: Math.max(p.y, G.swap.k.y) + .5, f: () => drawTugCloth(p, t) }); }
-  else if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look, big = G.ms && G.ms.carry && !up, sz = p.disg ? 1.08 : 1.12, [gt, gm] = strideOf(p, lk, sz); swimDraw(p, () => { if (big) modeLoad(true); drawPerson(ctx, up ? posed(lk, 'cheer') : big ? posed(lk, 'holding') : lk, p.x, p.y - hop(p), up ? 0 : p.moving ? gt : t, up ? Math.PI / 2 : p.face, sz, !up && gm); if (big) modeLoad(false); }); ctx.restore(); } });
+  else if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look, big = G.ms && G.ms.carry && !up, sz = p.disg ? 1.08 : 1.12, [gt, gm] = strideOf(p, lk, sz), B = !up && !big && !p.swim ? busy(p, lk, t, sz) : null, walk = B && G.work && G.work.step; swimDraw(p, () => { if (big) modeLoad(true); drawPerson(ctx, up ? posed(lk, 'cheer') : big ? posed(lk, 'holding') : B ? B.look : lk, p.x, p.y - hop(p), up ? 0 : p.moving ? gt : t, up ? Math.PI / 2 : p.face, sz, !up && (walk || gm), B ? B.extra : undefined); if (big) modeLoad(false); }); ctx.restore(); } });
+  { const B = !G.over && !p.hidden && workBag(t); if (B) ents.push({ y: Math.max(B.y, p.y + .5), f: () => drawBag(B, t) }); }
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   FX.frame(); // night falls over the world, under speech bubbles / UI text
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) copSign(c); dogSign();
-  if (!hunted()) drawFloaters(t); vaultOver(t); lootOver(t);
+  if (!hunted()) drawFloaters(t); vaultOver(t); lootOver(t); workOver(t);
   if (G.mode) modeDark();
   { const placed = []; for (const c of (G.alertT > 0 || hunted() ? [] : G.cops).filter(c => c.say && !(c.enterDelay > 0)).sort((a, b) => b.y - a.y)) { let dy = 0; const w = tagW(ctx, c.say.txt, 12); for (let k = 0; k < 6; k++) { const y = c.y - 104 - dy; const hit = placed.some(r => Math.abs(r.x - c.x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 28); if (!hit) break; dy += 28; } placed.push({ x: c.x, y: c.y - 104 - dy, w }); drawSay(c, dy); } }
   // hidden meter
@@ -900,6 +897,9 @@ function render() {
     const a = clamp(q.life / q.max, 0, 1);
     if (q.k === 'candy') { const k = 1 - a, x = q.x + (q.tx.x - q.x) * k, y = q.y + (q.tx.y - 20 - q.y) * k - Math.sin(k * Math.PI) * 40; drawCandy(ctx, q.type, x, y, 18, k * 8); continue; }
     if (q.k === 'cash') { cashFly(q, a); continue; }
+    if (q.k === 'gold') { flyTo(q, a, (c, s, k) => goldCandy(c, 0, 0, 24 * s, t)); continue; }
+    if (q.k === 'page') { flyTo(q, a, (c, s, k) => { c.rotate(q.r + k * 5); c.scale(s * (.3 + .7 * Math.abs(Math.cos(k * 6))), s); stamp(c, 'clue', 20, 22, cluePic); }); continue; }
+    if (q.soft) { ctx.save(); glow(ctx, q.x, q.y, q.s * (3.2 - a * 1.6), q.soft, a * .6); ctx.restore(); continue; }
     ctx.globalAlpha = q.k === 'smoke' ? a * .7 : a; ctx.fillStyle = q.col; circ(ctx, q.x, q.y, q.k === 'smoke' ? q.s * (1.6 - a * .6) : q.s); ctx.fill(); ctx.globalAlpha = 1;
   }
   if (G.intro && G.intro.mode === 'plan') drawPlan(G.intro.t);
@@ -991,6 +991,7 @@ function drawKid(c, k, t, fx) {
     drawActor(k, look, k.x, k.y, T, k.face, .92, k.moving, (cc, fl, back, st, A) => { drawCandy(cc, k.type, A.hand[0] + fl * .6, A.hand[1] - (k.type === 'lolly' || k.type === 'cone' ? 3.6 : 1.4), 13, fl * .25 + Math.sin(T * 2) * .08); });
         return;
   }
+  if (k.cryT < .42) { const g = Math.min(1, k.cryT / .42), a = k.face; drawActor(k, posed(look, 'pull'), k.x + Math.cos(a) * 4 * Math.sin(g * 3.14), k.y + Math.sin(a) * 4 * Math.sin(g * 3.14), T, a, .92, false); return; } // both hands after it, too late
   const jy = k.jT > 0 ? -Math.sin((1 - k.jT / .4) * Math.PI) * 12 : 0;
   drawCryFX(c, k, look, k.x, k.y + jy, k.cryT, fx, .92);
 }
@@ -1226,31 +1227,16 @@ function ventSeen(wit, v, o) {
 
 // a look with one pose switched on (cached, drawPerson runs every frame)
 const POSED = new WeakMap();
-function posed(look, pose) { let m = POSED.get(look); if (!m) POSED.set(look, m = {}); return m[pose] || (m[pose] = Object.assign({}, look, { [pose]: true })); }
-// climbing into a vent: crouch, pry the grate off, drop down the hole
-function drawClimb(p, t) {
-  const C = p.crawl, k = Math.min(1, C.t / VENT_CLIMB), [x, y] = C.from, look = p.disg || G.ch.look;
-  const pry = Math.min(1, k / .35), sink = Math.max(0, (k - .35) / .65);
-  ctx.save();
-  ctx.fillStyle = '#0b0c10'; rr(ctx, x - 13, y - 11, 26, 22, 3); ctx.fill(); ctx.strokeStyle = '#555c66'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.save(); ctx.translate(x + pry * 24, y - pry * 6); ctx.rotate(pry * .5); rr(ctx, -13, -11, 26, 22, 3); fs(ctx, '#8a93a0', OL, 2); ctx.fillStyle = '#2b2f36'; for (let i = 0; i < 4; i++) ctx.fillRect(-9, -7 + i * 4.6, 18, 2.4); ctx.restore();
-  const wob = Math.sin(t * 18) * (sink > 0 ? 1.5 : .6);
-  ctx.save();
-  if (sink > 0) { ctx.beginPath(); ctx.rect(x - 60, y - 120, 120, 124); ctx.clip(); }
-  ctx.translate(x + wob * .5, y + easeInOut(sink) * 86); ctx.translate(-x, -y);
-  drawPerson(ctx, posed(look, sink > 0 ? 'holding' : 'sneak'), x, y, t, sink > 0 ? Math.PI / 2 : p.face, p.disg ? 1.08 : 1.12, false);
-  ctx.restore();
-  ctx.restore();
-}
-
+const BAG_LIVE = ['sack', 'sackB', 'cash', 'loot', 'gold', 'packF']; // what is in the bag changes during a job, so a kept copy has to follow
+function posed(look, pose) { let m = POSED.get(look); if (!m) POSED.set(look, m = {}); const o = m[pose] || (m[pose] = Object.assign({}, look, { [pose]: true })); if (look.sack || look.packF) for (const k of BAG_LIVE) o[k] = look[k]; return o; }
 function drawClimbTag(p) { // a small dark plate with the progress under it, drawn over the night
-  const C = p.crawl; if (!C || C.phase !== 'in' || G.over) return; const c = ctx, k = Math.min(1, C.t / VENT_CLIMB), [x, y] = C.from, txt = C.seen ? 'SPOTTED' : k < .35 ? 'OPENING VENT' : 'CLIMBING IN', col = C.seen ? '#d8323c' : '#cfd6df'; c.save(); c.font = '700 12px Oswald'; const w = Math.max(64, c.measureText(txt).width + 18);
+  const C = p.crawl; if (!C || C.phase !== 'in' || G.over) return; const c = ctx, k = Math.min(1, C.t / VENT_CLIMB), [x, y] = C.from, txt = C.seen ? 'SPOTTED' : k < VENT_OPEN ? 'OPENING VENT' : 'CLIMBING IN', col = C.seen ? '#d8323c' : '#cfd6df'; c.save(); c.font = '700 12px Oswald'; const w = Math.max(64, c.measureText(txt).width + 18);
   c.translate(x, y - 92); c.fillStyle = 'rgba(8,10,16,.9)'; c.beginPath(); c.moveTo(-w / 2 + 3, -10); c.lineTo(w / 2 + 3, -10); c.lineTo(w / 2 - 3, 11); c.lineTo(-w / 2 - 3, 11); c.closePath(); c.fill(); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 0, -.5); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(-w / 2 + 5, 7, w - 10, 2); c.fillStyle = col; c.fillRect(-w / 2 + 5, 7, (w - 10) * k, 2); c.restore();
 }
 
 // ===== ENTRY ANIMATIONS (only when LEVEL INTRO is set to NONE) =====
 // van: drives up, you hop out and run to your spot while it drives off. manhole / vent: you climb out.
-const EN_VAN_IN = 1.0, EN_HOP = 1.12, EN_RUN = 1.3, EN_LEAVE = 1.35, EN_RISE = 1.85;
+const EN_VAN_IN = 1.1, EN_HOP = 1.4, EN_RUN = 1.45, EN_LEAVE = 1.55, EN_RISE = 1.85;
 function mkEnterIntro(entry, pth) {
   const p = G.p, kind = entry === 'vent' && G.vents.length ? 'vent' : entry === 'back' && G.exit2 ? 'hole' : 'van';
   if (kind === 'van') {
@@ -1267,8 +1253,7 @@ function mkEnterIntro(entry, pth) {
 function updateEnterIntro(I, dt) {
   const p = G.p, t0 = I.t; I.t += dt; const t = I.t, hit = x => t0 < x && t >= x; p.moving = false;
   if (I.kind === 'van') {
-    if (hit(.01)) { SFX.horn(); }
-    if (hit(EN_VAN_IN - .05)) { SFX.clunk(); }
+    vanTyres(enterVan(I), dt); if (hit(.01)) SFX.horn(); if (hit(EN_VAN_IN * .42)) vanScreech(); if (hit(EN_VAN_IN - .05)) SFX.clunk();
     if (hit(EN_HOP)) { I.hideP = false; burst(p.x, p.y, '#cfd6de', 8); SFX.sound('thud', .3); }
     if (hit(EN_LEAVE)) { SFX.horn(); }
     if (t >= EN_RUN && I.pts.length) { const [tx, ty] = I.pts[0], d = dist(tx, ty, p.x, p.y); if (d < 4) I.pts.shift(); else { const s = Math.min(d, I.spd * dt); p.x += (tx - p.x) / d * s; p.y += (ty - p.y) / d * s; p.face = lerpA(p.face, Math.atan2(ty - p.y, tx - p.x), dt * 12); p.moving = true; } }
@@ -1280,37 +1265,16 @@ function updateEnterIntro(I, dt) {
   }
   if (t >= I.dur && !(I.pts && I.pts.length)) { G.intro = null; p.moving = false; p.svx = p.svy = 0; HUD.banner('GO', 1, true); SFX.go(); }
 }
+const enterVan = I => I.t < EN_LEAVE ? vanPose(G.van, clamp(I.t / EN_VAN_IN, 0, 1), I.t - EN_VAN_IN) : vanGo(G.van, clamp((I.t - EN_LEAVE) / 1.05, 0, 1)); // the same van, the same way of driving
 function drawEnterVan(I, t) {
-  const v = G.van, T = I.t;
-  let off, ang;
-  if (T < EN_LEAVE) { const a = clamp(T / EN_VAN_IN, 0, 1); off = 240 * (1 - easeOut(a)); ang = I.out + Math.PI; }
-  else { const k = clamp((T - EN_LEAVE) / 1, 0, 1); off = 300 * k * k; ang = I.out + Math.PI + Math.PI * easeInOut(clamp(k * 2.2, 0, 1)); }
-  if (off > 380) return;
-  const bx = v.x + v.dx * 56, by = v.y + v.dy * 50, x = bx + v.dx * off, y = by + v.dy * off;
-  drawVanTop(ctx, x, y, ang, t, T > EN_VAN_IN - .05 && T < EN_LEAVE);
-  if (T > EN_VAN_IN - .1 && T < EN_HOP) { // you, mid-hop out of the side door
-    const k = clamp((T - (EN_VAN_IN - .1)) / (EN_HOP - EN_VAN_IN + .1), 0, 1), px = x + (v.x - x) * k, py = y + (v.y - y) * k - Math.sin(k * Math.PI) * 14;
-    drawPerson(ctx, posed(G.ch.look, 'sneak'), px, py, t, I.out + Math.PI, 1.12, true);
-  }
+  const v = G.van, T = I.t, P = enterVan(I), a0 = EN_VAN_IN - .02; if (T > EN_LEAVE + 1.05) return;
+  if (T > a0 && T < EN_HOP) { const k = clamp((T - a0) / (EN_HOP - a0), 0, 1), x = P.x - v.dx * 14, y = P.y - v.dy * 14; drawPerson(ctx, G.ch.look, x + (v.x - x) * k, y + (v.y - y) * k - Math.sin(k * Math.PI) * 13, T * 1.2, I.out + Math.PI, 1.12, 'run'); } // out of the back before it has stopped rocking
+  drawVanAt(P, t, T > EN_VAN_IN - .05 && T < EN_LEAVE);
 }
 function drawEmerge(I, t) {
   const [x, y] = I.at, T = I.t, look = G.ch.look, vent = I.kind === 'vent';
   const open = clamp((T - .45) / .25, 0, 1) * (1 - clamp((T - EN_RISE - .1) / .35, 0, 1)), rise = clamp((T - .6) / (EN_RISE - .6), 0, 1);
-  ctx.save();
-  // the dark hole
-  ctx.fillStyle = '#0b0c10'; if (vent) { rr(ctx, x - 13, y - 11, 26, 22, 3); ctx.fill(); ctx.strokeStyle = '#555c66'; ctx.lineWidth = 2; ctx.stroke(); } else { circ(ctx, x, y, 13); ctx.fill(); }
-  // you, rising out of it
-  if (I.hideP && rise > 0) {
-    ctx.save(); ctx.beginPath(); ctx.rect(x - 60, y - 120, 120, 124); ctx.clip();
-    ctx.translate(Math.sin(t * 9) * .8 * (1 - rise), (1 - easeInOut(rise)) * 86);
-    drawPerson(ctx, posed(look, rise < .9 ? 'holding' : 'sneak'), x, y, t, I.end[1] > y + 1 ? Math.PI / 2 : G.p.face, 1.12, false);
-    ctx.restore();
-  }
-  // grate / lid: rattles, pops off, then slides back once you're out
-  const sh = T < .45 ? Math.sin(t * 60) * 1.6 : 0;
-  ctx.save(); ctx.translate(x + open * 24 + sh, y - open * 6); ctx.rotate(open * .5);
-  if (vent) { rr(ctx, -13, -11, 26, 22, 3); fs(ctx, '#8a93a0', OL, 2); ctx.fillStyle = '#2b2f36'; for (let i = 0; i < 4; i++) ctx.fillRect(-9, -7 + i * 4.6, 18, 2.4); }
-  else { circ(ctx, 0, 0, 12); fs(ctx, '#55565e', OL, 2); ctx.strokeStyle = '#3a3b42'; ctx.lineWidth = 1.5; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(-8, i * 4.5); ctx.lineTo(8, i * 4.5); ctx.stroke(); } }
-  ctx.restore();
-  ctx.restore();
+  holeAt(x, y, !vent);
+  if (I.hideP && rise > 0) { const up = easeInOut(rise), h = 16 + 66 * (1 - up), w = 1 - clamp((rise - .75) / .25, 0, 1); sinkInto(x, y, 1 - up, Object.assign({}, look, { crouch: .5 * w }), t, 1.12, Math.PI / 2, { [-1]: [12, h, 4, w], 1: [-12, h, 4, w] }); } // hands on the rim, then up
+  drawGrate(x, y, open, T < .45 ? Math.abs(Math.sin(t * 40)) * .5 : 0, !vent);
 }

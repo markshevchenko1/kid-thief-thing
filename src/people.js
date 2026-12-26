@@ -5,6 +5,7 @@
 // look: skin, hair, hs (short spiky long pig bun pony twin afro bald), shirt, pants, shoe, jacket, tie, dress, apron, scarf, lanyard,
 //       backpack, vest, tac (police vest text), badge, belt, epaul, short (sleeves), shorts, glove, hat + hatC, glasses, shades, stache,
 //       mask (an id from MASKS below, or a colour for a plain balaclava), sack (duffel bag, 0..1 = how full), body (fat, fatty, skinny)
+//       hands ({1: right, -1: left} = a place to reach for), crouch (0..1), leanF (extra lean), sackOff (bag is on the floor), sackB (bag bounces), packF (full backpack), loot, gold (what sticks out of the bag)
 // poses: call (phone at the right ear), point (right arm out), pull (both arms out, leaning back), cheer, gasp, cry, cuffed, torch, holding, sneak, fast
 const TILT = .34, INK = '#07070c'; // TILT: how far something nearer to you moves down the screen
 const BODY = {
@@ -58,10 +59,10 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
   if (!o.noShadow) { ell(c, 0, 0, 9 * big, 3.4); c.fillStyle = 'rgba(0,0,0,.34)'; c.fill(); }
 
   // ----- skeleton -----
-  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], K = (B.th + B.shin) / 27.6, lean = ((moving ? (run ? 5 : 1.5) : 0) + sneak * 2.4) * K - (o.pull ? 3.4 : 0), GT = GAIT[run ? 'run' : 'walk'].keys;
-  const hip = (B.th + B.shin + 1.7) * (moving ? run ? .93 - .05 * Math.cos((U - .15) * 12.566) : .957 + .028 * Math.cos((U - .3) * 12.566) : .985) - sneak * 4.6 * K; // down on the landing leg, up between two steps
+  const sneak = o.sneak && !o.cheer ? 1 : 0, legs = [], K = (B.th + B.shin) / 27.6, crouch = o.crouch || 0, lean = ((moving ? (run ? 5 : 1.5) : 0) + sneak * 2.4 + crouch * 4 + (o.leanF || 0)) * K - (o.pull ? 3.4 : 0), GT = GAIT[run ? 'run' : 'walk'].keys;
+  const hip = (B.th + B.shin + 1.7) * (moving ? run ? .93 - .05 * Math.cos((U - .15) * 12.566) : .957 + .028 * Math.cos((U - .3) * 12.566) : .985) - (sneak * 4.6 + crouch * 12.5) * K; // down on the landing leg, up between two steps
   for (const d of [-1, 1]) {
-    const [f0, lift, pitch] = moving ? footAt(GT, U + (d > 0 ? 0 : .5)) : [d * (.5 + sneak * 4), 0, 0], R = d * B.pw * .56 * (fat ? 1.3 : 1), hf = moving ? beat(d) * (run ? 1.5 : 1) * K : 0; // hf: the hips turn with the legs
+    const [f0, lift, pitch] = moving ? footAt(GT, U + (d > 0 ? 0 : .5)) : [d * (.5 + sneak * 4 + crouch * 5.4), 0, 0], R = d * B.pw * .56 * (fat ? 1.3 : 1), hf = moving ? beat(d) * (run ? 1.5 : 1) * K : 0; // hf: the hips turn with the legs
     let f = f0 * K * (sneak && moving ? .8 : 1) - hf, u = 1.7 + lift * K - hip, l = Math.hypot(f, u); const max = B.th + B.shin - .06; if (l > max) { f *= max / l; u *= max / l; l = max; }
     const a = Math.atan2(f, -u) + Math.acos(clamp((B.th * B.th + l * l - B.shin * B.shin) / (2 * B.th * l), -1, 1)); // hip and foot are known, so the knee can only be in one place
     legs.push({ d, R, hf, kf: hf + Math.sin(a) * B.th, ku: -Math.cos(a) * B.th, af: hf + f, au: u, q: pitch });
@@ -101,6 +102,11 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
       if (sneak && !(o.torch && d === 1)) { a += .3; e += .75; }
       const ef = LA(sh) + tw + Math.sin(a) * B.ua, eu = sh - 2.7 - Math.cos(a) * B.ua; el = P(d * (B.sw * big + spread - 1), ef, eu); ha = P(d * (B.sw * big + spread * .5 - 1.4 - inn), ef + Math.sin(a + e) * B.fa, eu - Math.cos(a + e) * B.fa);
     }
+    const H = o.hands && o.hands[d]; if (H && H[3] > 0) { // the hand goes to a given place [right, up, towards you, how much]; the elbow follows, and an arm never gets longer
+      const U = q => q[2] * TILT - q[1], s0 = [S[0], U(S), S[2]], w = Math.min(1, H[3]), v = [ha[0] + (H[0] - ha[0]) * w - s0[0], U(ha) + (H[1] - U(ha)) * w - s0[1], ha[2] + (H[2] - ha[2]) * w - s0[2]]; let l = Math.hypot(...v) || 1; const m = clamp(l, 3, B.ua + B.fa - .15) / l; for (let i = 0; i < 3; i++) v[i] *= m; l *= m;
+      const n = v.map(q => q / l), a = (B.ua * B.ua - B.fa * B.fa + l * l) / (2 * l), h = Math.sqrt(Math.max(0, B.ua * B.ua - a * a)), out = [d * rx * .7 - fx * .3, -1, d * ry * .7 - fy * .3], dot = out[0] * n[0] + out[1] * n[1] + out[2] * n[2], b = out.map((q, i) => q - n[i] * dot), bl = Math.hypot(...b) || 1, at = q => [q[0], q[2] * TILT - q[1], q[2]];
+      el = at(s0.map((q, i) => q + n[i] * a + b[i] / bl * h)); ha = at(s0.map((q, i) => q + v[i]));
+    }
     return { d, S, el, ha, z: (el[2] + ha[2]) / 2 };
   };
   const holdD = side ? (ry > 0 ? 1 : -1) : (rx * fl > 0 ? 1 : -1), arms = [armOf(-1), armOf(1)]; for (const A of arms) hands[A.d] = A.ha;
@@ -118,16 +124,19 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
   for (const A of arms) if (A.z < 0) drawArm(A);
 
   // ----- things on the back -----
-  const pack = (col, w, h, d, u) => { const m = P(0, -B.sd * big - d * .5, u), hw = Math.hypot(w * rx, d * .62 * fx); rr(c, m[0] - hw, m[1] - h / 2, hw * 2, h, Math.min(2.6, hw)); fs(c, lg(c, m[0] - hw, 0, m[0] + hw, 0, shd(col, .16), col, shd(col, -.34)), INK, lw); return [m, hw]; };
+  const pf = (o.packF || 0) * (1 + Math.sin((o.sackB || 0) * 9) * (o.sackB || 0) * .15), pack = (col, w, h, d, u) => { const m = P(0, -B.sd * big - d * .5, u), hw = Math.hypot(w * rx, d * .62 * fx); rr(c, m[0] - hw, m[1] - h / 2, hw * 2, h, Math.min(2.6, hw)); fs(c, lg(c, m[0] - hw, 0, m[0] + hw, 0, shd(col, .16), col, shd(col, -.34)), INK, lw); return [m, hw]; };
   const duffel = () => { // the loot bag, slung across the back; it gets rounder as it fills up
-    const f = o.sack === true ? .55 : o.sack, m = P(-1.5, -B.sd * big - 2.6 - f * 1.2, sh - 9), a = 7.4 + f * 2.2, hw = Math.hypot(a * rx, (3.4 + f * 1.6) * fx) + .6, hh = 3.7 + f * 1.9, col = o.sackC || '#23262b';
-    c.save(); c.translate(m[0], m[1]); c.rotate(-.16 * (rx || 1) + st * .03); rr(c, -hw, -hh, hw * 2, hh * 2, hh * .8); fs(c, lg(c, 0, -hh, 0, hh, shd(col, .26), col, shd(col, -.45)), INK, lw);
+    const f = o.sack === true ? .35 : o.sack, b = o.sackB || 0, jig = Math.sin(b * 9) * b, m = P(-1.5, -B.sd * big - 2.4 - f * 3, sh - 9 - f * 1.4 - jig * .8), a = (6.6 + f * 7.2) * (1 + jig * .1), hw = Math.hypot(a * rx, (3.3 + f * 3.7) * fx) + .6, hh = (3.4 + f * 5.2) * (1 - jig * .1), col = o.sackC || '#23262b';
+    c.save(); c.translate(m[0], m[1]); c.rotate(-.16 * (rx || 1) + st * (.03 + f * .035)); rr(c, -hw, -hh, hw * 2, hh * 2, hh * .8); fs(c, lg(c, 0, -hh, 0, hh, shd(col, .26), col, shd(col, -.45)), INK, lw);
     c.strokeStyle = shd(col, -.5); c.lineWidth = .7; for (const q of [-.55, .55]) { c.beginPath(); c.moveTo(hw * q, -hh); c.quadraticCurveTo(hw * q * 1.12, 0, hw * q, hh); c.stroke(); } c.strokeStyle = '#8b8f98'; c.lineWidth = .5; c.beginPath(); c.moveTo(-hw * .8, -hh * .5); c.lineTo(hw * .8, -hh * .5); c.stroke();
+    if (f > .45) { c.strokeStyle = shd(col, .2); c.lineWidth = .8; for (const [q, v] of [[-.3, .35], [.24, .5]]) { c.beginPath(); c.arc(hw * q, hh * v, hh * .42, 3.5, 5.6); c.stroke(); } } // lumps
+    if (o.loot && hw > 4) for (const [q, l] of [[-.62, '#b0485e'], [.6, '#4f86a8']]) { c.save(); c.translate(hw * q, -hh + .5); c.rotate(q); ell(c, 0, -.6, 1.5, 1.1); fs(c, l, INK, .4); c.beginPath(); c.moveTo(1.3, -.6); c.lineTo(3, -1.8); c.lineTo(3, .4); c.closePath(); fs(c, l, INK, .4); c.restore(); } // a wrapper or two
+    if (o.gold) { circ(c, hw * .16, -hh - .6, 2.3); fs(c, lg(c, 0, -hh - 3, 0, -hh + 1.5, '#ffe9a0', '#e2a82c'), '#4a3208', .6); c.fillStyle = '#fff8dc'; circ(c, hw * .16 - .8, -hh - 1.4, .6); c.fill(); } // the golden candy doesn't quite fit
     if (f > .3 && hw > 4 && o.cash !== false) for (let i = 0; i < 3; i++) { c.save(); c.translate(-2.4 + i * 2.2, -hh + .2); c.rotate((i - 1) * .3); c.fillStyle = i % 2 ? '#7fa57a' : '#96b98c'; c.fillRect(-1.1, -1.8, 2.2, 2.6); c.restore(); } // notes sticking out
     c.restore();
   };
   const pony = o.hs === 'pony' || o.hs === 'twin' || o.hs === 'pig';
-  if (fy > -.25) { if (o.sack) duffel(); if (o.backpack) pack(o.backpack, B.sw * .8, B.sh - B.hip - 3, 5, (sh + hip) / 2 + 2); }
+  if (fy > -.25) { if (o.sack && !o.sackOff) duffel(); if (o.backpack && !o.sackOff) pack(o.backpack, B.sw * (.8 + pf * .34), B.sh - B.hip - 3 + pf * 3, 5 + pf * 5, (sh + hip) / 2 + 2); }
 
   // ----- body -----
   const prof = [[sh + 1.1, 2.6, 2.6], [sh - .3, B.sw * .8 * big, B.sd * .9], [sh - 2.4, B.sw * big, B.sd * big], [(sh + hip) / 2 + 1, (B.sw * .5 + B.ww * .5) * (big + bel) / 2, (B.wd + .3) * bel * (fat ? 1.15 : 1)], [hip + 3.4, B.ww * bel, B.wd * bel * (fat ? 1.2 : 1)], [hip - (o.jacket ? 4.6 : o.dress ? 0 : 1.2), (B.pw + (o.jacket ? .5 : 0)) * (fat ? 1.32 : big), B.pd * (fat ? 1.35 : big)]];
@@ -170,10 +179,10 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
   if (o.belt) { const u = hip + 1.6; poly([...arc(T, a0 - 1.57, a0 + 1.57, u + 1.2), ...arc(T, a0 + 1.57, a0 - 1.57, u - 1.1)], '#0d0e12', '#000', .5); if (sees(0) > .2) { const q = T(0, u); rr(c, q[0] - 1.3 * sees(0), q[1] - 1.1, 2.6 * sees(0), 2.2, .3); fs(c, '#9a9fa9', '#000', .35); } for (const a of [-1.3, 1.25, 2.4, -2.5]) if (sees(a) > .15) { const q = T(a, u - .4, 1.12); rr(c, q[0] - 1.1, q[1] - 1.3, 2.2, 3.6, .5); fs(c, '#1b1d24', '#000', .45); } }
   if (o.epaul) for (const d of [-1, 1]) { const a = P(d * B.sw * .5 * big, LA(sh), sh + .3), b = P(d * B.sw * .92 * big, LA(sh), sh - .9); c.strokeStyle = o.epaul; c.lineWidth = 1.3; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
   if (o.lanyard && sees(0) > .1) { c.strokeStyle = o.lanyard; c.lineWidth = .7; line([T(-.5, sh + .8, 1.03), T(0, sh - 8, 1.05), T(.5, sh + .8, 1.03)]); c.stroke(); const q = T(0, sh - 9.4, 1.06); rr(c, q[0] - 1.5 * sees(0), q[1] - 1.4, 3 * sees(0), 3.6, .4); fs(c, '#e9edf2', INK, .5); }
-  if ((o.sack || o.backpack) && sees(0) > -.2) { c.strokeStyle = shd(o.backpack || o.sackC || '#23262b', o.backpack ? -.2 : .2); c.lineWidth = o.backpack ? 1.5 : 1.9; if (o.backpack) for (const d of [-1, 1]) { line([T(d * .75, sh + .4, 1.04), T(d * .95, sh - 6, 1.05), T(d * 1.4, sh - 11, 1.04)]); c.stroke(); } else { line([T(.8, sh + .5, 1.04), T(.2, sh - 6, 1.06), T(-.9, hip + 5, 1.05)]); c.stroke(); } } // straps
+  if ((o.sack || o.backpack) && !o.sackOff && sees(0) > -.2) { c.strokeStyle = shd(o.backpack || o.sackC || '#23262b', o.backpack ? -.2 : .2); c.lineWidth = o.backpack ? 1.5 : 1.9; if (o.backpack) for (const d of [-1, 1]) { line([T(d * .75, sh + .4, 1.04), T(d * .95, sh - 6, 1.05), T(d * 1.4, sh - 11, 1.04)]); c.stroke(); } else { line([T(.8, sh + .5, 1.04), T(.2, sh - 6, 1.06), T(-.9, hip + 5, 1.05)]); c.stroke(); } } // straps
   if (o.scarf) { const q = P(0, LA(sh), sh + 1.3), w = Math.hypot(4.6 * rx, 4 * fx) + .4; ell(c, q[0], q[1], w, 2.1); fs(c, o.scarf, INK, .7); if (sees(.4) > .1) { const a = T(.35, sh, 1.08), b = T(.42, sh - 9, 1.08); c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.strokeStyle = o.scarf; c.lineWidth = 2; c.stroke(); } }
   if (o.cape && fy <= -.25) { const w = Math.hypot(B.sw * big * rx, 4 * fx) + 1.6; c.beginPath(); c.moveTo(-w * .7, -sh - .8); c.quadraticCurveTo(-w * 1.4 - st, -sh * .4, -w * 1.25 - st * 1.6, -4.4); c.quadraticCurveTo(0, -1.6, w * 1.25 - st * 1.6, -4.4); c.quadraticCurveTo(w * 1.4, -sh * .4, w * .7, -sh - .8); c.closePath(); fs(c, lg(c, -w, 0, w, 0, shd(o.cape, .1), o.cape, shd(o.cape, -.4)), INK, lw); }
-  if (fy <= -.25) { if (o.backpack) { const [m, hw] = pack(o.backpack, B.sw * .84, B.sh - B.hip - 2, 5, (sh + hip) / 2 + 2); c.strokeStyle = shd(o.backpack, -.5); c.lineWidth = .7; rr(c, m[0] - hw * .6, m[1] + .6, hw * 1.2, 4.4, 1); c.stroke(); } if (o.sack) duffel(); }
+  if (fy <= -.25 && !o.sackOff) { if (o.backpack) { const [m, hw] = pack(o.backpack, B.sw * (.84 + pf * .34), B.sh - B.hip - 2 + pf * 3, 5 + pf * 5, (sh + hip) / 2 + 2); c.strokeStyle = shd(o.backpack, -.5); c.lineWidth = .7; rr(c, m[0] - hw * .6, m[1] + .6, hw * 1.2, 4.4, 1); c.stroke(); } if (o.sack) duffel(); }
 
   // ----- head -----
   const HC = P(0, LA(HU) + .5, HU), hf = LA(HU) + .5, W0 = B.hw * (fat ? 1.12 : thin ? .94 : 1), D0 = B.hd * (fat ? 1.06 : 1), tuck = v => Math.sqrt(Math.max(.03, 1 - (v / (B.hh * 1.08)) ** 2)) * (v < 0 ? 1 - .26 * (v / B.hh) ** 2 : 1);
@@ -222,7 +231,7 @@ function drawPerson(c, o, x, y, t, face, s = 1, moving = false, extra) { // movi
   if (o.mask) (MASKS[o.mask] ? drawMask : drawBalaclava)(api);
   if (hat) drawHat(api, hat);
   for (const A of arms) if (A.z >= 0) drawArm(A);
-  if (extra) { const h = hands[holdD]; c.save(); extra(c, fl, back, st, { hand: h, other: hands[-holdD], right: hands[1], head: HC, u: HU }); c.restore(); }
+  if (extra) { const h = hands[holdD]; c.save(); extra(c, fl, back, st, { hand: h, other: hands[-holdD], right: hands[1], left: hands[-1], head: HC, u: HU }); c.restore(); }
   c.restore();
 }
 

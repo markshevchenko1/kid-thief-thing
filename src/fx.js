@@ -69,7 +69,7 @@ const FX = {
     // ----- colour -----
     c.globalCompositeOperation = 'lighter'; if (!off) { c.globalAlpha = fl; c.drawImage(G.tints, 0, 0, MW * TILE, MH * TILE); } for (const l of G.lamps) if (l.dead && l.on > .5 && !off) glow(c, l.x, l.y, l.r * .7, l.col, l.k * .2);
     for (const [o, b] of beams) { const col = b.hot ? '255,64,48' : b.sus ? '255,170,70' : '255,236,190'; torchFill(c, o, b, col, TORCH_TINT); }
-    if (G.vanT >= 0 && G.vanArr > 0) { const v = G.van; c.globalCompositeOperation = 'destination-out'; glow(c, v.x, v.y, 120, W1, .6 * G.vanArr); c.globalCompositeOperation = 'lighter'; glow(c, v.x, v.y, 130, G.hot ? [255, 50, 40] : [120, 255, 160], .3 * G.vanArr); }
+    if (G.vanT >= 0 && G.vanArr > 0) { const v = G.van, V = G.vanNow; c.globalCompositeOperation = 'destination-out'; if (V) glow(c, V.x + Math.cos(V.ang) * 34, V.y + Math.sin(V.ang) * 34, 110, W1, .8); glow(c, v.x, v.y, 120, W1, .6 * G.vanArr); c.globalCompositeOperation = 'lighter'; glow(c, v.x, v.y, 130, G.hot ? [255, 50, 40] : [120, 255, 160], .3 * G.vanArr); }
     // police lights: red and blue flashing from the door they came through, and washing over the edges of the screen in a chase
     if (G.policeIn && !G.tut) {
       const f = s => Math.pow(Math.max(0, Math.sin(t * 6.6 + s)), 2) * (.9 + .1 * Math.sin(t * 9)), rd = f(0), bl = f(Math.PI), d = G.door, dg = DANGER(), near = clamp(1.15 - dist(p.x, p.y, d.x, d.y) / 900, .25, 1);

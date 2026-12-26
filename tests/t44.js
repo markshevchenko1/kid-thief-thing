@@ -8,7 +8,7 @@ const { chromium } = require('playwright'), shots = process.argv[2];
     KT.start(m, 1); KT.UI.cur = 'game'; KT.HUD.paused = true; let G = KT.G; G.intro = null; const P = G.prank; ok(P, 'no prank'); if (!P) return out; const at = P.x + ',' + P.y;
     const step = (n, f) => { for (let i = 0; i < n; i++) { if (f) f(i); G.over = null; KT.step(1 / 60); } };
     ok(!KT.usePrank(), 'works from far away'); G.p.x = P.x; G.p.y = P.y + 6; for (const c of G.cops) { c.stun = 0; c.state = 'patrol'; }
-    step(1); KT.HUD.tick(1 / 60); ok(document.getElementById('bPrank').className === 'on', 'no button'); document.getElementById('bPrank').click(); ok(P.st === 'fuse', 'button does nothing');
+    step(1); KT.HUD.tick(1 / 60); ok(document.getElementById('bPrank').className === 'on', 'no button'); document.getElementById('bPrank').click(); ok(P.st === 'work', 'button does nothing');
     step(150, () => { G.p.invis = 5; }); ok(P.st === 'on', 'never went off'); const c = G.cops[0];
     if (P.D.k === 'dark') ok(G.blackT > 3, 'not dark'); if (P.D.k === 'noise') { ok(G.cops.some(o => o.state === 'invest'), 'nobody came'); const k = G.kids[0]; G.p.x = k.x; G.p.y = k.y; step(3); ok(G.kids.every(o => !o.tattle), 'kids tattled during the noise'); }
     if (P.D.k === 'spill') { ok(P.blobs.length > 8, 'tiny puddle ' + P.blobs.length); ok(P.blobs.every(q => !KT.solid(q.x, q.y)), 'puddle in a wall'); let slip = 0; const w = P.blobs[0]; for (let i = 0; i < 40 && !slip; i++) { c.x = w.x; c.y = w.y; c.moving = true; step(1); if (c.stun > 1) slip = 1; } ok(slip, 'cop did not slip'); }
