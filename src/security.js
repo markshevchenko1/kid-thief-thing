@@ -5,15 +5,17 @@ const CAM_FROM = 4, CAM = { range: 165, half: .3, swing: .95, see: .75, rest: 6 
 const ALARM_T = mi => mi <= 1 ? 75 : 50, ALARM_SAY = ['guards walk faster', 'one more guard is coming', 'cops see further'];
 function securitySetup() {
   G.cams = []; G.alarm = null; if (G.tut || G.mode) return; G.alarm = { v: 0, lv: 0 };
-  if (G.mi < CAM_FROM) return;
-  const want = (G.mi >= 8 ? 2 : 1) + (G.diff === 2 ? 1 : 0), spots = [], p = G.p, V = G.vault && G.vault.safe, ok = (x, y) => '.,'.includes(G.grid[y][x]);
+  runAlarm();
+  const usual = G.mi < CAM_FROM ? 0 : (G.mi >= 8 ? 2 : 1) + (G.diff === 2 ? 1 : 0), remix = G.run === 'remix', want = remix ? Math.max(1, usual) : usual + ((nightRule() || {}).cams || 0); if (!want) return;
+  const spots = [], p = G.p, V = G.vault && G.vault.safe, ok = (x, y) => '.,'.includes(G.grid[y][x]);
   for (let y = 0; y < MH - 3; y++) for (let x = 2; x < MW - 2; x++) {
-    if (G.grid[y][x] !== '#' || !ok(x, y + 1) || G.grid[y][x - 1] !== '#' || G.grid[y][x + 1] !== '#') continue;
+    const desk = remix && G.grid[y + 1][x] === 'T' && ok(x, y + 2); if (G.grid[y][x] !== '#' || !(ok(x, y + 1) || desk) || G.grid[y][x - 1] !== '#' || G.grid[y][x + 1] !== '#') continue;
     const X = x * TILE + 16, Y = (y + 1) * TILE + 3; if (dist(X, Y, p.x, p.y) < 230 || dist(X, Y, G.van.x, G.van.y) < 130 || (V && dist(X, Y, V.x, V.y) < 80)) continue;
-    let see = 0; for (let i = -6; i <= 6; i++) see += castRay(X, Y, Math.PI / 2 + i / 6 * (CAM.swing + CAM.half), CAM.range); spots.push({ x: X, y: Y, k: see * (.8 + hsh(x, y, 61) * .4) });
+    let see = 0; for (let i = -6; i <= 6; i++) see += castRay(X, Y, Math.PI / 2 + i / 6 * (CAM.swing + CAM.half), CAM.range); spots.push({ x: X, y: Y, desk, k: see * (.8 + hsh(x, y, 61) * .4) });
   }
   spots.sort((a, b) => b.k - a.k); // same places every time, so you can learn them
-  for (const gap of [220, 130]) for (const s of spots) { if (G.cams.length >= want) break; if (G.cams.every(c => dist(c.x, c.y, s.x, s.y) > gap)) G.cams.push({ x: s.x, y: s.y, a: Math.PI / 2, ph: G.cams.length * 2.1, t: 0, sus: 0, cd: 0 }); }
+  const choose = (n, not) => { const L = []; for (const desk of not.length ? [false, true] : [false]) for (const shy of not.length ? [90, 60, 30] : [0]) for (const gap of [220, 130]) for (const s of spots) { if (L.length >= n) break; if (!!s.desk !== desk) continue; if (L.every(c => dist(c.x, c.y, s.x, s.y) > gap) && not.every(c => dist(c.x, c.y, s.x, s.y) > shy)) L.push(s); } return L; }; // few free walls: closer to the old places, but never onto them, and then above a desk
+  G.cams = choose(want, remix && usual ? choose(3, []) : []).map((s, i) => ({ x: s.x, y: s.y, a: Math.PI / 2, ph: i * 2.1, t: 0, sus: 0, cd: 0 })); // a remix never uses the places of the normal job, on any difficulty
 }
 function camSees(c) {
   const p = G.p; if (c.off > 0 || p.hidden || p.crawl || p.invis > 0 || (p.disg && !G.exposed)) return false;
@@ -34,7 +36,7 @@ function securityUpdate(dt) {
     if (c.sus >= 1) camAlarm(c);
     if (!SAVE.camTip && G.alertT <= 0 && HUD.bT <= 0 && dist(c.x, c.y, p.x, p.y) < 210) { SAVE.camTip = true; persist(); HUD.banner('SECURITY CAMERA|slip past while it looks away', 3, true); }
   }
-  if (G.vanT < 0 && A.lv < 3) { A.v += dt / ALARM_T(G.mi); if (A.v >= 1) alarmUp(); }
+  if (G.vanT < 0 && A.lv < 3) { A.v += dt / ALARM_T(G.mi) * (G.run === 'night' ? 1.4 : 1); if (A.v >= 1) alarmUp(); }
 }
 function greedyGrab() { // called for every candy taken: keep grabbing while SPOTTED is up and the alarm climbs, faster each time
   const A = G.alarm; if (!A) return; if (!(G.alertT > 0)) { A.greed = 0; return; } // first one: this is what gets you spotted

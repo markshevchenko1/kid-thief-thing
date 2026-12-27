@@ -111,10 +111,10 @@ function renderModes() {
 
 // ----- "how to play" card: shown the first time you play a mode, and any time from the blue i button -----
 function showExplain(id, then) {
-  const m = MODE_BY[id], E = $('mxp');
+  const m = MODE_BY[id] || RUNS[id], E = $('mxp');
   E.style.setProperty('--c', m.col);
   E.innerHTML = `<div class="xp"><small>${then ? 'BEFORE YOU START' : 'HOW IT WORKS'}</small><h2>${m.name}</h2><p class="what">${m.what}</p><h4>THE RULES</h4><ol>${m.how.map(x => `<li>${x}</li>`).join('')}</ol>
-    <p class="pay">${m.daily ? 'Pays cash for every job you finish.' : 'No pay in this mode. Only your record.'}</p><b class="tap">TAP TO ${then ? 'START' : 'CLOSE'}</b></div>`;
+    <p class="pay">${m.pay || (m.daily ? 'Pays cash for every job you finish.' : 'No pay in this mode. Only your record.')}</p><b class="tap">TAP TO ${then ? 'START' : 'CLOSE'}</b></div>`;
   E.classList.add('on'); E.classList.remove('ready');
   const t0 = performance.now();
   setTimeout(() => E.classList.add('ready'), 900);
@@ -176,14 +176,20 @@ function modeSetup() {
     G.total = 1;
   }
   if (M.id === 'duel') {
-    G.policeIn = true; S.hunch = 6;
-    const c = mkCop('police', G.door.x, G.door.y); c.gum = true; c.trait = 'normal'; c.look = Object.assign({}, GUM_LOOK); c.enterDelay = 1.2;
-    c.say = { txt: pick(LINES.duel), t: 3 };
-    G.cops.push(c); newRoute(c);
+    S.hunch = 6; gumEnter();
   }
 }
+function gumEnter() { // the detective is there from the first second (this mode, and two of the nightmares)
+  G.policeIn = true; const c = mkCop('police', G.door.x, G.door.y); c.gum = true; c.trait = 'normal'; c.look = Object.assign({}, GUM_LOOK); c.enterDelay = 1.2;
+  c.say = { txt: pick(LINES.duel), t: 3 };
+  G.cops.push(c); newRoute(c);
+}
+function gumHunch(gum, lo, hi, dt) { // every so often he goes and looks near where you really are
+  const S = G.ms, p = G.p; if (!gum || gum.enterDelay > 0 || gum.state === 'chase' || gum.stun > 0) return;
+  S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(lo, hi); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(LINES.duelHunt), t: 2.4 }; }
+}
 function modeDarkness() {
-  if (!G || !G.mode) return 0; const M = G.mode;
+  if (!G) return 0; if (G.run) return (nightRule() || {}).dark ? .94 : 0; if (!G.mode) return 0; const M = G.mode;
   if (M.id === 'lights' || M.mut.dark) return .94;
   if (M.id === 'rush' && M.round >= 2) return Math.min(.82, .3 + (M.round - 2) * .1);
   return 0;
@@ -227,6 +233,7 @@ function modeDark() {
     hole(cop.x, cop.y, R, .85, cop.dkC.poly);
   }
   if (G.dog && !(G.dog.wait > 0)) hole(G.dog.x, G.dog.y - 8, 36, .8);
+  for (const m of G.cams || []) if (!(m.off > 0) && !(G.blackT > 0)) hole(m.x, m.y, 60, .8);
   if (G.vanT >= 0 && G.vanArr > 0) hole(G.van.x, G.van.y, 110, .9);
   if (G.exit2 && G.vanT >= 0) hole(G.exit2.x, G.exit2.y, 70, .9);
   for (const v of G.vents) for (const e of [v.a, v.b]) if (dist(p.x, p.y, e[0], e[1]) < 220) hole(e[0], e[1], 28, .6);
@@ -251,7 +258,7 @@ function duelUpdate(dt) {
     if (m[k] === 3) popTxt({ x: p.x, y: p.y - 86, txt: 'HE KNOWS THIS SPOT NOW', col: TAG_RED, life: 1.8, big: 1 }); }
   if (!p.hidden) S.lastHide = null;
   if (!gum || gum.enterDelay > 0) return;
-  if (gum.state !== 'chase' && gum.stun <= 0) { S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(9, 14); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(LINES.duelHunt), t: 2.4 }; } }
+  gumHunch(gum, 9, 14, dt);
   if (p.hidden && gum.stun <= 0 && dist(gum.x, gum.y, p.x, p.y) < 42 && duelKnows(p.hidden.h)) { gum.say = { txt: LINES.duelSpot[0], t: 2.6 }; busted('The detective knew your hiding spot.'); }
 }
 function modeTick(el) {

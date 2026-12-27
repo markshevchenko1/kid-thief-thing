@@ -42,7 +42,7 @@ function altSetup() {
   G.alt = null; const a = G.tut || G.mode ? null : ALT_GATE[G.map.id]; if (!a) return; const [tx, ty] = a, dx = tx === 0 ? -1 : tx === MW - 1 ? 1 : 0, dy = dx ? 0 : 1, x = tx * TILE + 16, y = ty * TILE + 16;
   G.alt = { tx, ty, x, y, dx, dy, px: x + dx * 56, py: y + dy * 50, ang: dx ? 0 : Math.PI / 2, st: 'shut', t: 0, use: G.story == null && !(G.mi === 0 && G.diff === 0) && Math.random() < ALT_ODDS };
 }
-const vanWait = () => VAN_WAIT + (G.help === 'driver' ? 8 : 0);
+const vanWait = () => ((nightRule() || {}).van || VAN_WAIT) + (G.help === 'driver' ? 8 : 0);
 function vanCall() { // the last pocket is empty
   G.vanT = vanWait(); G.vanArr = 0; if (G.alt && G.alt.use) { G.alt.st = 'wait'; G.alt.t = 0; }
 }
@@ -64,7 +64,7 @@ function drawAlt() { // drawn over the painted map: the shutter, or the gate beh
 const HELP = [
   { id: 'drill', n: 'GOOD DRILL', s: 'the safe drill does not jam', k: .2, ok: () => true },
   { id: 'driver', n: 'CALM DRIVER', s: 'the van waits 8 seconds more', k: .12, ok: () => true },
-  { id: 'camera', n: 'CAMERA GUY', s: 'one camera off for 60 seconds', k: .12, ok: mi => mi >= CAM_FROM },
+  { id: 'camera', n: 'CAMERA GUY', s: 'one camera off for 60 seconds', k: .12, ok: mi => camsHere(mi) },
 ];
 const helpCost = (h, mi, d) => Math.max(4, Math.round(rewardFor(mi, d).win * h.k));
 const helpFor = mi => STORY_ON == null ? HELP.filter(h => h.ok(mi)) : [];

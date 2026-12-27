@@ -1,0 +1,53 @@
+// Remix maps and nightmare mode: what opens when, what changes in a level, what it pays and, with `soak`, a careless thief playing all 24. `node t53.js [folder for screenshots]` and `node t53.js soak`
+const { chromium } = require('playwright'), only = process.argv[2] === 'soak', shots = only ? null : process.argv[2];
+(async () => {
+  const b = await chromium.launch(), errs = [], p = await b.newPage({ viewport: { width: 1180, height: 820 }, deviceScaleFactor: shots ? 2 : 1 }); p.on('pageerror', e => errs.push(e.message + (e.stack || '').split('\n')[1])); await p.route('**/fonts.g*/**', r => r.abort());
+  await p.goto('file://' + require('path').resolve(__dirname, '../index.html')); await p.waitForTimeout(400);
+  const open = n => p.evaluate(n => { const S = KT.SAVE; Object.assign(S, { tutDone: true, introStyle: 'plan', replay: false, ending: true, camTip: true, vaultTip: true, prankTip: true, shadeTip: true, lootTip: true, radTip: true, clears: {}, stars: {}, remix: undefined, night: undefined, vault: {} }); delete S.remix; delete S.night; KT.MAPS.slice(0, n).forEach(m => { S.clears[m.id] = [true, true, true]; }); }, n);
+  await open(12);
+  if (!only) {
+  errs.push(...await p.evaluate(() => {
+    const out = [], ok = (v, s) => { if (!v) out.push(s); }, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y); let G, n;
+    const go = (r, m, d = 2) => { r ? KT.run(r, m, d) : KT.start(m, d); KT.UI.cur = 'game'; KT.HUD.paused = true; G = KT.G; G.intro = null; n = `${r || 'job'} ${m + 1}: `; };
+    const openTiles = k => { let c = 0; for (const y of [-32, 0, 32]) for (const x of [-32, 0, 32]) if (!KT.solid(k.x + x, k.y + y)) c++; return c; };
+    for (let m = 0; m < 12; m++) {
+      const usual = []; for (const d of [0, 1, 2]) { go(null, m, d); ok(!G.run && !G.hides.some(h => h.lock), n + 'a normal job changed'); usual.push(...G.cams); } const pay = KT.rewardFor(m, 2), hard = { ...G.cop }, police = G.cop.maxPolice;
+      for (const d of [0, 1, 2]) {
+        go('remix', m, d); ok(G.cams.length >= (m < 4 ? 1 : m < 8 ? 1 : 2), n + 'cameras ' + G.cams.length); ok(G.cams.every(c => usual.every(o => D(c, o) > 30)), n + 'camera in an old place');
+        const L = G.hides.filter(h => h.lock), key = L.map(h => h.tx + ',' + h.ty).join(); ok(L.length >= 2 && G.hides.length - L.length >= 2, n + `locked ${L.length} of ${G.hides.length}`); ok(G.kids.filter(k => openTiles(k) < 6).length >= G.kids.length - 1, n + 'kids stand in the usual places'); ok(G.kids.every(k => KT.astar(G.p.x, G.p.y, k.x, k.y)), n + 'kid out of reach');
+        G.kids.forEach((a, i) => G.kids.slice(i + 1).forEach(c => ok(D(a, c) > 36, n + 'two kids on one spot')));
+        const h = L[0]; G.p.x = h.x; G.p.y = h.y + 34; ok(!KT.nearHide() || !KT.nearHide().lock, n + 'locked spot offers HIDE'); G.p.path = []; KT.goHide(h); ok(!G.p.path.length, n + 'walks into a locked spot'); go('remix', m, d); ok(G.hides.filter(h => h.lock).map(h => h.tx + ',' + h.ty).join() === key, n + 'locks moved'); }
+      const rp = KT.rewardFor(m, 2, 'remix'); ok(Math.abs(rp.win / pay.win - 1.25) < .01 && rp.first === 0, n + 'pay');
+      go('night', m); const N = KT.NIGHTS[m], np = KT.rewardFor(m, 2, 'night'); ok(Math.abs(np.win / pay.win - 1.5) < .01, n + 'pay'); ok(G.diff === 2 && G.cop.maxPolice > police && G.cop.detect > hard.detect && G.cop.viewR >= hard.viewR && G.cop.chaseSee >= hard.chaseSee && G.cop.chaseSee < 150, n + 'not harder than hard');
+      ok(!!N.gum === G.cops.some(c => c.gum), n + 'gumdrop'); if (N.vents) ok(G.vents.length && G.vents.every(v => v.sealed), n + 'vents open'); if (N.lock) ok(G.hides.filter(h => h.lock).length >= G.hides.length / 2, n + 'locks'); if (N.in) ok(G.cops.filter(c => c.type === 'police').length === N.in && G.policeIn, n + 'police not inside'); if (N.cams) ok(G.cams.length === 5, n + 'cameras ' + G.cams.length); if (N.alarm) ok(G.alarm.lv === 1, n + 'alarm');
+      if (N.dog) { KT.spawn(2); ok(G.dog, n + 'no dog'); } for (const k of G.kids.slice(1)) { k.stolen = true; G.stolen++; } G.cops = []; G.dog = null; const k = G.kids[0]; G.p.ventCd = 9; G.p.x = k.x; G.p.y = k.y; for (let i = 0; i < 20; i++) KT.step(1 / 60); ok(k.stolen && G.vanT > 0 && (!N.van || G.vanT <= N.van + 3), n + 'van ' + G.vanT);
+    }
+    go('night', 1); G.cops = []; const k = G.kids[0]; G.p.ventCd = 9; G.p.x = k.x; G.p.y = k.y; for (let i = 0; i < 20; i++) KT.step(1 / 60); ok(G.kids.filter(o => !o.stolen && !o.tattle).length <= G.stat.tattled, 'roll call: not everybody tattles'); // one who has already told an officer is done
+    KT.mode('ghost', 5); ok(!KT.G.run, 'modes have a run'); KT.story(0); ok(!KT.G.run, 'story has a run'); return out;
+  }).catch(e => ['crash ' + e.message.slice(0, 400)]));
+  // a full win of each kind goes into its own book, pays, and opens the next
+  const win = (r, m, d) => p.evaluate(([r, m, d]) => { r ? KT.run(r, m, d) : KT.start(m, d); KT.UI.cur = 'game'; const G = KT.G, c0 = KT.SAVE.candy; G.intro = null; G.cops = []; G.over = 'win'; G.overT = 0; for (let i = 0; i < 300 && KT.G.over !== 'done'; i++) KT.step(1 / 60); const S = KT.SAVE, id = G.map.id; return { paid: S.candy - c0, clears: S.clears[id], remix: ((S.remix || {}).clears || {})[id], night: ((S.night || {}).clears || {})[id], text: document.querySelector('#sceneUI').textContent }; }, [r, m, d]);
+  const board = b => p.evaluate(b => { KT.UI.goNow('sel'); document.querySelector(`[data-b=${b}]`).click(); return [...document.querySelectorAll('#mapRow .mcard[data-i]')].map(c => c.classList.contains('lock') ? 0 : 1).join(''); }, b);
+  const is = (a, w, s) => { if (JSON.stringify(a) !== JSON.stringify(w)) errs.push(`${s}: ${JSON.stringify(a)}, want ${JSON.stringify(w)}`); };
+  await open(0); is(await board('remix'), '000000000000', 'remix with nothing cleared'); is(await board('night'), '000000000000', 'nightmare with nothing cleared');
+  await open(3); is(await board('remix'), '111000000000', 'remix after 3'); is(await board('night'), '000000000000', 'nightmare after 3');
+  let r = await win('remix', 1, 0); is([r.remix, r.clears, r.paid > 0], [[true, false, false], [true, true, true], true], 'remix win'); if (/Medium|MEDIUM/.test(r.text) === false) errs.push('no next step after a remix');
+  await open(11); await p.evaluate(() => { KT.SAVE.clears.airport = [true, true, false]; }); is(await board('night'), '000000000000', 'nightmare one job early'); r = await win(null, 11, 2); if (!/NIGHTMARE MODE OPEN/.test(r.text) || !/REMIX OPEN/.test(r.text)) errs.push('nobody says that nightmare opened: ' + r.text);
+  is(await board('night'), '100000000000', 'nightmare open'); r = await win('night', 0, 2); is([r.night, r.paid > 0], [[false, false, true], true], 'night win'); if (!/NIGHT 2 IS OPEN/.test(r.text) || !/NEXT NIGHT/.test(r.text)) errs.push('night 2 not announced'); is(await board('night'), '110000000000', 'night 2');
+  is(await p.evaluate(() => { KT.start(2, 1); return [KT.G.run, KT.rewardFor(2, 1).win]; }), [null, 96], 'normal job after a night');
+  // by hand: board, explanation, briefing, job, arrest, try again
+  await open(12); await p.setViewportSize({ width: 1180, height: 820 }); await p.evaluate(() => { KT.SAVE.modes = {}; }); await board('night'); await p.waitForTimeout(700); if (shots) await p.screenshot({ path: shots + '/night-board.png' });
+  await p.click('.mcard[data-i="0"]'); await p.waitForTimeout(1100); if (shots) await p.screenshot({ path: shots + '/night-explain.png' }); await p.click('#mxp'); await p.waitForTimeout(1100); is(await p.isVisible('#card'), true, 'no briefing'); if (shots) await p.screenshot({ path: shots + '/night-card.png' });
+  await p.click('#ccP'); await p.waitForTimeout(500); is(await p.evaluate(() => [KT.G.run, KT.G.mi]), ['night', 0], 'night did not start'); await p.waitForTimeout(4600); if (shots) await p.screenshot({ path: shots + '/night-start.png' });
+  await p.evaluate(() => { KT.G.over = 'caught'; KT.G.overT = 0; KT.G.why = 'Caught.'; }); await p.waitForSelector('#sRetry', { state: 'visible', timeout: 15000 }); await p.waitForFunction(() => document.querySelector('#sceneUI').classList.contains('on'), null, { timeout: 15000 }); await p.click('#sRetry'); await p.waitForTimeout(1000); await p.click('#ccP'); await p.waitForTimeout(500); is(await p.evaluate(() => KT.G.run), 'night', 'retry is a normal job');
+  await board('remix'); await p.waitForTimeout(700); if (shots) await p.screenshot({ path: shots + '/remix-board.png' }); await p.click('.mcard[data-i="5"]'); await p.waitForTimeout(1100); await p.click('#mxp'); await p.waitForTimeout(500); if (shots) await p.screenshot({ path: shots + '/remix-diff.png' }); await p.click('.dopt[data-d="1"]'); await p.waitForTimeout(1100); await p.click('#ccP'); await p.waitForTimeout(500); is(await p.evaluate(() => [KT.G.run, KT.G.mi, KT.G.diff]), ['remix', 5, 1], 'remix did not start'); await p.waitForTimeout(1500); if (shots) await p.screenshot({ path: shots + '/remix-plan.png' });
+  if (shots) {
+    for (const [m, kind] of [[0, 'remix'], [1, 'remix'], [6, 'remix'], [7, 'night'], [10, 'night'], [4, 'night']]) { await p.evaluate(([m, kind]) => { KT.run(kind, m, 1); KT.UI.cur = 'game'; const G = KT.G; G.intro = null; const h = G.hides.find(h => h.lock) || G.hides[0]; G.p.x = h.x + 40; G.p.y = h.y; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!KT.solid(h.x + a * 34, h.y + c * 34)) { G.p.x = h.x + a * 34; G.p.y = h.y + c * 34; break; } G.cops.forEach(c => { c.stun = 9; }); }, [m, kind]); await p.waitForTimeout(700); await p.screenshot({ path: `${shots}/${kind}-${m + 1}.png` }); }
+    await p.setViewportSize({ width: 390, height: 844 }); for (const k of ['night', 'remix']) { await board(k); await p.waitForTimeout(600); await p.screenshot({ path: `${shots}/${k}-phone.png` }); }
+  }
+  } else // soak: a careless thief plays every one of them
+  for (const [kind, d] of [['remix', 0], ['remix', 2], ['night', 2]]) for (let i = 0; i < 12; i++) {
+    const r = await p.evaluate(([kind, i, d]) => { KT.run(kind, i, d); KT.UI.cur = 'game'; KT.HUD.paused = true; const G = KT.G; let f = 0, cops = 0; for (; f < 60 * 45; f++) { const p = G.p; if (!p.path.length && !p.hidden && f % 20 === 0) { const k = G.kids.filter(k => !k.stolen).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], t = k || G.van; p.path = KT.astar(p.x, p.y, t.x, t.y) || []; } KT.step(1 / 60); if (f % 30 === 0) KT.draw(); cops = Math.max(cops, G.cops.length); if (G.over) break; } return `${kind} ${d} ${G.map.id}: ${G.stolen}/${G.total} ${G.over || 'still in'} after ${Math.round(f / 60)}s, ${cops} police and guards`; }, [kind, i, d]); console.log(r);
+  }
+  console.log('errors', errs.slice(0, 40)); await b.close();
+})();
