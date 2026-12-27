@@ -273,7 +273,7 @@ function startLevel(mi, diff, entry = 'front') {
   altSetup(); folkSetup();
   if (G.mode) modeSetup();
   vaultSetup(); securitySetup(); prankSetup(); warmPlants(); warmPeople();
-  HUD.start(); FX.level(); lootSetup(); heistSetup(); FX.show(true);
+  HUD.start(); FX.level(); stormSetup(); lootSetup(); heistSetup(); FX.show(true);
 }
 const plainClothes = (me, k) => ({ skin: me.skin, hair: me.hair, hs: me.hs === 'bald' ? 'short' : me.hs, shirt: k.shirt, pants: '#2b303c', hat: 'cap', hatC: k.hatC || '#3a3f4a', backpack: '#3a3f4a', calm: true }); // your disguise: mask off, borrowed hoodie and cap
 function mkKid(x, y) {
@@ -409,15 +409,15 @@ function steal(k) {
   G.combo = G.t - (G.lastSteal ?? -9) < 5 ? (G.combo || 1) + 1 : 1; G.lastSteal = G.t;
   for (let i = 0; i < 7; i++) G.parts.push({ x: k.x, y: k.y - 18, vx: rnd(-60, 60), vy: rnd(-90, -20), g: 320, life: rnd(.3, .6), max: .6, col: pick(['#c9c3b4', '#8b8577', '#6f7685']), s: rnd(1, 2.2), k: 'dot' }); // a bit of dust and lint, no confetti
   snatchStart(k); maskStart();
-  popTxt({ x: k.x, y: k.y - 58, txt: (G.combo > 1 ? `x${G.combo} CHAIN` : pick(['LIFTED', 'GOT IT', 'TAKEN', 'CLEAN'])) + (G.loot ? '  +' + money(candyCash() - candyCash(G.stolen - 1)) : ''), col: TAG_AMBER, life: .9, big: 1 });
-  const seen = G.cops.filter(c => canSee(c, p.x, p.y, true));
-  if (!G.policeIn) {
+  const seen = G.cops.filter(c => canSee(c, p.x, p.y, true)), unheard = !seen.length && thunderLeft() > 0; // storm.js: the thunder was louder
+  popTxt({ x: k.x, y: k.y - 58, txt: (unheard ? 'UNHEARD' : G.combo > 1 ? `x${G.combo} CHAIN` : pick(['LIFTED', 'GOT IT', 'TAKEN', 'CLEAN'])) + (G.loot ? '  +' + money(candyCash() - candyCash(G.stolen - 1)) : ''), col: TAG_AMBER, life: .9, big: 1 });
+  if (unheard) { /* nobody calls anybody */ } else if (!G.policeIn) {
     G.policeIn = true; spawnPolice(G.cop.first); HUD.banner('POLICE INBOUND', 2.2);
   } else if (seen.length && G.backupT < 0 && G.cops.filter(c => c.type === 'police').length < G.cop.maxPolice) {
     G.backupT = G.mods.backup; HUD.banner('BACKUP CALLED', 2.2); shout(seen[0], '!', 2);
   }
-  const quiet = G.tut && p.disg && !seen.length; // tutorial: a disguised snatch nobody saw stays quiet
-  greedyGrab();
+  const quiet = unheard || G.tut && p.disg && !seen.length; // tutorial: a disguised snatch nobody saw stays quiet
+  if (!unheard) greedyGrab();
   if (!quiet) { G.alertT = 5; for (const c of G.cops) if (c.stun <= 0) { goChase(c, p.x, p.y); c.decoy = null; } }
   k.tattle = null;
   if (seen.length && p.disg) { p.disg = null; popTxt({ x: p.x, y: p.y - 88, txt: 'COVER BLOWN', col: TAG_RED, life: 1.4, big: 1 }); }
@@ -594,7 +594,7 @@ function update(dt) {
   G.items = G.items.filter(i => i.life > 0);
   for (const d of G.decoys) { d.life -= dt; if (d.path && d.path.length) { const [tx, ty] = d.path[0], dd = dist(tx, ty, d.x, d.y); if (dd < 6) d.path.shift(); else { d.x += (tx - d.x) / dd * 165 * dt; d.y += (ty - d.y) / dd * 165 * dt; d.face = Math.atan2(ty - d.y, tx - d.x); } } if (d.life <= 0) { burst(d.x, d.y, '#fff', 16); for (const c of G.cops) if (c.decoy === d) { c.decoy = null; investigate(c, d.x, d.y); copSay(c, 'decoy'); } } }
   G.decoys = G.decoys.filter(d => d.life > 0);
-  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt); prankUpdate(dt); lootUpdate(dt); workUpdate(dt); heistUpdate(dt);
+  shadeUpdate(dt); dogUpdate(dt); vaultUpdate(dt); securityUpdate(dt); prankUpdate(dt); lootUpdate(dt); workUpdate(dt); heistUpdate(dt); stormUpdate();
   // ----- cops -----
   let chased = false;
   for (const c of G.cops) { updateCop(c, dt); if (c.state === 'chase' && !c.decoy) chased = true; }
@@ -879,13 +879,13 @@ function render() {
   else if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look, big = G.ms && G.ms.carry && !up, sz = p.disg ? 1.08 : 1.12, [gt, gm] = strideOf(p, lk, sz), B = !up && !big && !p.swim ? busy(p, lk, t, sz) : null, walk = B && G.work && G.work.step; swimDraw(p, () => { if (big) modeLoad(true); drawPerson(ctx, up ? posed(lk, 'cheer') : big ? posed(lk, 'holding') : B ? B.look : lk, p.x, p.y - hop(p), up ? 0 : p.moving ? gt : t, up ? Math.PI / 2 : p.face, sz, !up && (walk || gm), B ? B.extra : undefined); if (big) modeLoad(false); }); ctx.restore(); } });
   { const B = !G.over && !p.hidden && workBag(t); if (B) ents.push({ y: Math.max(B.y, p.y + .5), f: () => drawBag(B, t) }); }
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
-  FX.frame(); // night falls over the world, under speech bubbles / UI text
+  FX.frame(); drawRain(t); // night falls over the world, under speech bubbles / UI text
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) copSign(c); dogSign();
   if (!hunted()) drawFloaters(t); vaultOver(t); lootOver(t); workOver(t);
   if (G.mode) modeDark();
   // hidden meter
   if (p.hidden) drawRustle(p.hidden);
-  drawShadeEye(); drawClimbTag(p); drawDuct(p, t);
+  drawShadeEye(); drawClimbTag(p); drawThunder(); drawDuct(p, t);
   if (G.swap && !G.floats.length) { const k = Math.min(1, G.swap.t / 5); ctx.save(); ctx.fillStyle = '#000c'; circ(ctx, p.x, p.y - 84, 15); ctx.fill(); ctx.strokeStyle = TAG_AMBER; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 84, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); ctx.restore(); drawTag(ctx, p.x, p.y - 112, G.swap.t < TUG_T ? 'TAKING IT' : 'CHANGING', TAG_AMBER, 12); }
   witOver(t);
   for (const c of G.cops) if (c.gum) drawGumTag(c);
@@ -1116,7 +1116,7 @@ const CLOCK = ['20:12', '20:47', '21:05', '21:40', '22:15', '22:31', '23:08', '2
 function drawArrival(t, k, how) { // letterbox, the place, and one typed line about how you got in
   const W = VW, H = VH, bh = H * .09 * k, s = Math.min(46, W / 11), y = H - bh - s * .75 - 34; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
   ctx.save(); ctx.globalAlpha = k; ctx.save(); ctx.translate(0, H - bh); ctx.scale(1, -1); fadeTop(ctx, W, s * 3.4, k * .8); ctx.restore(); const nm = G.map.name.toUpperCase();
-  filmTitle(ctx, nm, 26, y, fitTitle(nm, W - 30, s), t - .1, { align: 0 }); typeLine(ctx, `${CLOCK[G.mi] || '20:00'}. ${how}`, 26, y + s * .72 + 20, Math.min(19, W / 23), t - .35, { cps: 34, a: k }); ctx.restore();
+  filmTitle(ctx, nm, 26, y, fitTitle(nm, W - 30, s), t - .1, { align: 0 }); typeLine(ctx, `${CLOCK[G.mi] || '20:00'}. ${G.storm ? 'Storm. ' : ''}${how}`, 26, y + s * .72 + 20, Math.min(19, W / 23), t - .35, { cps: 34, a: k }); ctx.restore();
 }
 function drawIntro(I) {
   const W = VW, H = VH, t = I.t;
@@ -1195,7 +1195,7 @@ function drawPlan(t) { // the job on paper: what to take, who walks where, how t
 }
 function drawPlanTitle(t) {
   const a = planFade(t); if (a <= 0) return; const c = ctx, W = VW, H = VH, C = PLAN_COL, s = Math.min(40, W / 11), x = Math.max(16, W * .025); c.save(); c.globalAlpha = a; c.fillStyle = '#000'; c.fillRect(0, 0, W, 10 * a); c.fillRect(0, H - 10 * a, W, 10 * a);
-  fadeTop(c, W, s * 4.2, a); filmTitle(c, 'THE PLAN', x, 22 + s * .6, s, t, { align: 0 }); c.globalAlpha = a; typeLine(c, `${G.map.name}. ${G.tut ? 'Training' : DIFFS[G.diff][0] + DIFFS[G.diff].slice(1).toLowerCase()}. ${CLOCK[G.mi] || '20:00'}.`, x, 22 + s * 1.75, Math.min(17, W / 24), t - .25, { cps: 44, a });
+  fadeTop(c, W, s * 4.2, a); filmTitle(c, 'THE PLAN', x, 22 + s * .6, s, t, { align: 0 }); c.globalAlpha = a; typeLine(c, `${G.map.name}. ${G.tut ? 'Training' : DIFFS[G.diff][0] + DIFFS[G.diff].slice(1).toLowerCase()}. ${CLOCK[G.mi] || '20:00'}.${G.storm ? ' Storm.' : ''}`, x, 22 + s * 1.75, Math.min(17, W / 24), t - .25, { cps: 44, a });
   const n = G.cops.filter(o => !(o.enterDelay > 0)).length, L = [[C.loot, `${G.total} to take`], [C.law, `${n} on patrol`], [C.out, G.exit2 ? 'two ways out' : 'way out']], f = Math.min(17, W / 27); c.font = `500 ${f}px Oswald`; c.textBaseline = 'middle'; c.textAlign = 'left';
   const w = L.reduce((q, [, s2]) => q + c.measureText(s2).width + f * 3, 0), y = H - 22 - f * 1.3; let X = (W - w) / 2 + f * .4; c.globalAlpha = a * clamp((t - .6) * 4, 0, 1); c.fillStyle = 'rgba(5,8,14,.86)'; c.beginPath(); c.moveTo(X - f + 5, y - f * 1.25); c.lineTo(X + w - f * .6 + 5, y - f * 1.25); c.lineTo(X + w - f * .6 - 5, y + f * 1.25); c.lineTo(X - f - 5, y + f * 1.25); c.closePath(); c.fill();
   for (const [col, s2] of L) { c.fillStyle = col; c.fillRect(X, y - f * .4, f * .8, f * .8); c.fillStyle = '#dcdee3'; c.fillText(s2, X + f * 1.35, y + 1); X += c.measureText(s2).width + f * 3; } c.restore();
