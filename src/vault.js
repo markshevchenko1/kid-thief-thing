@@ -80,7 +80,7 @@ function vaultHud() { // the three code boxes next to the candy counter
 // ---------- fireflies outside, dust in the light inside ----------
 let GLOW = null; const glowSprite = () => GLOW || (GLOW = (() => { const v = document.createElement('canvas'); v.width = v.height = 48; const c = v.getContext('2d'), g = c.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, 'rgba(255,255,190,1)'); g.addColorStop(.14, 'rgba(250,255,120,.95)'); g.addColorStop(.32, 'rgba(225,255,80,.36)'); g.addColorStop(1, 'rgba(200,255,60,0)'); c.fillStyle = g; c.fillRect(0, 0, 48, 48); return v; })());
 function drawFloaters(t) { // positions come straight from the clock, so there is nothing to simulate
-  const c = ctx, out = OUTDOOR[G.map.theme], W = (MW - 2) * TILE, H = (MH - 2) * TILE, n = out ? 16 : 90; c.save();
+  if (G.storm) return; const c = ctx, out = OUTDOOR[G.map.theme], W = (MW - 2) * TILE, H = (MH - 2) * TILE, n = out ? 16 : 90; c.save();
   if (!out) { const f = parseInt(G.th.floor[1].slice(1), 16), pale = ((f >> 16) + (f >> 8 & 255) + (f & 255)) / 3 > 170; void pale; c.fillStyle = '#ffe7ab'; }
   for (let i = 0; i < n; i++) {
     const a = hsh(i, 1, 5) * 6.283, sp = out ? 1 : .45;
