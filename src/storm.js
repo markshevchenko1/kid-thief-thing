@@ -1,11 +1,11 @@
 // ===== STORMY NIGHTS: now and then it rains on the outdoor places, and thunder drowns out a snatch =====
-// Decided per job in stormSetup (STORM_ODDS, normal heists on OUTDOOR maps only: never in modes, Story Mode or the tutorial). Lightning always comes
+// Decided per job in stormSetup (STORM_ODDS, normal heists and remixes on OUTDOOR maps only: never in nightmare mode, modes, Story Mode or the tutorial). Lightning always comes
 // first, the thunder THUNDER_LAG seconds later. For COVER_T seconds from the first clap nobody hears a candy being taken: no SPOTTED, no police call.
 // It only hides the sound: an officer, a kid or a bystander who sees it reacts as always. All times are on the clock of the level (G.t).
 const STORM_ODDS = .4, THUNDER_LAG = 1.2, COVER_T = 2, BOLT_GAP = [12, 18];
 let STORM_FORCE = null; // tests: true or false instead of rolling the dice
 function stormSetup() {
-  G.storm = null; const roll = STORM_FORCE ?? Math.random() < STORM_ODDS; if (!roll || !OUTDOOR[G.map.theme] || G.tut || G.mode || G.story != null) return;
+  G.storm = null; const roll = STORM_FORCE ?? Math.random() < STORM_ODDS; if (!roll || !OUTDOOR[G.map.theme] || G.tut || G.mode || G.run === 'night' || G.story != null) return;
   G.storm = { at: null, clap: false }; wetGround(); // at: when the current (or next) lightning strikes
 }
 function stormUpdate() { // only runs once the job has started

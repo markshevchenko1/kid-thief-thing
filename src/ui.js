@@ -111,7 +111,7 @@ const HUD = {
   paused: false, bT: 0, hintGone: false,
   start() {
     show(null); $('hud').classList.add('on'); this.paused = false; running = true; this.bT = 0; this.wasSp = false; $('banner').className = ''; this.spot();
-    $('hMap').textContent = G.map.name; $('hDiff').textContent = G.tut ? 'Training run' : G.mode ? MODE_BY[G.mode.id].name + ' · ' + DIFFS[G.diff] : DIFFS[G.diff] + ' · ' + G.map.sub;
+    $('hMap').textContent = G.map.name; $('hDiff').textContent = G.tut ? 'Training run' : G.mode ? MODE_BY[G.mode.id].name + ' · ' + DIFFS[G.diff] : G.run === 'night' ? 'NIGHTMARE · ' + NIGHTS[G.mi].n : threat() + ' · ' + G.map.sub;
     $('coach').classList.toggle('on', !!G.tut); $('hint').style.display = G.tut ? 'none' : ''; if (G.tut) this.coach();
     $('abName').textContent = G.ch.abil.name; drawAbIcon($('abIcon'), G.ch.abil.id); drawAbIcon($('abNoteI'), G.ch.abil.id); applyAbBtn(); applyMini(false); this.abWas = 0;
     this.hintGone = false; $('hint').style.opacity = 1; setTimeout(() => this.hideHint(), 6000);
@@ -195,7 +195,7 @@ const UI = {
     this.cur = id; show(id); $('hud').classList.remove('on');
     if (id === 'saves') this.renderSaves();
     if (id === 'settings') this.renderSettings();
-    if (id === 'sel' || id === 'menu' || id === 'modes') { STORY_ON = null; MODE_ON = null; }
+    if (id === 'sel' || id === 'menu' || id === 'modes' || id === 'story') { STORY_ON = null; MODE_ON = null; RUN_ON = null; }
     if (id === 'modes') renderModes();
     if (id === 'story') renderStory();
     if (id === 'sel') this.renderMaps(); if (id === 'shop') this.renderShop(); this.wallet();
@@ -262,8 +262,9 @@ const UI = {
   renderMaps() {
     const rot = i => [-1.6, 1.2, -.7, 1.7, -1.3, .8, -1.5, 1.1, -.6, 1.6, -1, .7][i % 12];
     const nextI = MAPS.findIndex((m, i) => mapUnlocked(i) && !clearsOf(m.id).every(Boolean));
-    let h = `<button class="mcard tutc" id="tutCard" style="--r:-1.4deg"><i class="pin"></i><div class="ph"><img src="${modeThumb(TUT_MAP)}" alt=""><span class="mnum">00</span>${SAVE.tutDone ? '<b class="stamp ok">DONE</b>' : ''}</div><h3>${TUT_MAP.name}</h3><small>Training run${SAVE.tutDone ? '' : `, pays ${money(100)}`}</small>${SAVE.tutDone ? '' : '<b class="note">START HERE</b>'}</button>`;
-    h += MAPS.map((m, i) => {
+    boardTabs(); const run = UI.board === 'job' ? null : UI.board || null;
+    let h = run ? runCards(run, rot) : `<button class="mcard tutc" id="tutCard" style="--r:-1.4deg"><i class="pin"></i><div class="ph"><img src="${modeThumb(TUT_MAP)}" alt=""><span class="mnum">00</span>${SAVE.tutDone ? '<b class="stamp ok">DONE</b>' : ''}</div><h3>${TUT_MAP.name}</h3><small>Training run${SAVE.tutDone ? '' : `, pays ${money(100)}`}</small>${SAVE.tutDone ? '' : '<b class="note">START HERE</b>'}</button>`;
+    if (!run) h += MAPS.map((m, i) => {
       const un = mapUnlocked(i), cl = clearsOf(m.id), all = cl.every(Boolean), cur = i === nextI, go = un ? cl.indexOf(false) : -1;
       return `<button class="mcard ${un ? '' : 'lock'} ${cur ? 'cur' : ''}" data-i="${i}" style="--r:${rot(i)}deg"><i class="pin"></i>
         <div class="ph"><img src="${modeThumb(m)}" alt=""><span class="mnum">${String(i + 1).padStart(2, '0')}</span>${un ? '' : '<b class="tape">NO INTEL</b>'}${all ? '<b class="stamp ok">CLEARED</b>' : ''}</div>
@@ -272,26 +273,26 @@ const UI = {
         ${(SAVE.vault || {})[m.id] ? `<img class="mgold" src="${goldIcon()}" alt="Vault emptied" title="Vault emptied">` : ''}${cur && !all ? '<b class="note">NEXT JOB</b>' : ''}${un ? '' : `<span class="why">Clear ${String(i).padStart(2, '0')} on all 3 first</span>`}</button>`;
     }).join('');
     $('mapRow').innerHTML = h + '<svg id="yarnB"></svg><svg id="yarn" aria-hidden="true"></svg>';
-    $('tutCard').onclick = () => startTutorial();
-    for (const b of $('mapRow').querySelectorAll('.mcard[data-i]')) b.onclick = () => { const i = +b.dataset.i; if (!mapUnlocked(i)) { toast('No intel yet. Clear the location before it on Easy, Medium and Hard.'); b.animate([{ transform: 'rotate(var(--r)) translateX(-4px)' }, { transform: 'rotate(var(--r)) translateX(3px)' }, { transform: 'rotate(var(--r))' }], 180); return; } this.openDiff(i); };
+    if (!run) $('tutCard').onclick = () => startTutorial();
+    for (const b of $('mapRow').querySelectorAll('.mcard[data-i]')) b.onclick = () => { const i = +b.dataset.i; if (!runUnlocked(run, i)) { toast(run ? b.querySelector('.why').textContent + '.' : 'No intel yet. Clear the location before it on Easy, Medium and Hard.'); b.animate([{ transform: 'rotate(var(--r)) translateX(-4px)' }, { transform: 'rotate(var(--r)) translateX(3px)' }, { transform: 'rotate(var(--r))' }], 180); return; } run ? pickRun(run, i) : this.openDiff(i); };
     requestAnimationFrame(() => this.drawYarn());
     const cur = $('mapRow').querySelector('.mcard.cur'); if (cur) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: 'smooth' }), 450);
   },
   drawYarn() { // red string pinned from photo to photo, sagging between pins
     const row = $('mapRow'), svg = $('yarn'); if (!svg) return;
     const R = row.getBoundingClientRect(); for (const v of [svg, $('yarnB')]) { v.setAttribute('width', R.width); v.setAttribute('height', row.scrollHeight); v.style.height = row.scrollHeight + 'px'; }
-    const pts = [...row.querySelectorAll('.pin')].map(p => { const b = p.getBoundingClientRect(); return [b.left - R.left + b.width / 2, b.top - R.top + b.height / 2]; });
+    const cards = [...row.querySelectorAll('.mcard')], pts = [...row.querySelectorAll('.pin')].map(p => { const b = p.getBoundingClientRect(); return [b.left - R.left + b.width / 2, b.top - R.top + b.height / 2]; });
     let d = '', dl = '', back = ''; // from one row to the next it runs behind the photos, so it never crosses a name
-    for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c, e] = pts[i], sag = 12 + Math.abs(c - a) * .05; const seg = `M${a},${b} Q${(a + c) / 2},${Math.max(b, e) + sag} ${c},${e} `; if (i <= 1 || mapUnlocked(i - 1)) { if (Math.abs(e - b) > 60) back += seg; else d += seg; } else dl += seg; }
+    for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c, e] = pts[i], sag = 12 + Math.abs(c - a) * .05; const seg = `M${a},${b} Q${(a + c) / 2},${Math.max(b, e) + sag} ${c},${e} `; if (!cards[i].classList.contains('lock')) { if (Math.abs(e - b) > 60) back += seg; else d += seg; } else dl += seg; }
     svg.innerHTML = `<path d="${d}" class="y0"/><path d="${d}" class="y1"/>`; $('yarnB').innerHTML = `<path d="${back}" class="y0"/><path d="${dl}" class="y2"/><path d="${back}" class="y1"/>`;
   },
   openDiff(i) {
-    SFX.click(); const m = MAPS[i], cl = clearsOf(m.id);
-    $('dImg').src = modeThumb(m); $('dNum').textContent = `CASE FILE ${String(i + 1).padStart(3, '0')}`;
+    SFX.click(); const run = UI.board === 'remix' ? 'remix' : null, m = MAPS[i], cl = runClears(run, m.id);
+    $('dImg').src = modeThumb(m); $('dNum').textContent = `CASE FILE ${String(i + 1).padStart(3, '0')}${run ? ', REMIX' : ''}`;
     $('dName').textContent = m.name; $('dSub').innerHTML = `${m.sub}<br>Security: ${THEMES[m.theme].guard.name.toLowerCase()}s`;
-    $('dOpts').innerHTML = DIFFS.map((d, j) => { const r = rewardFor(i, j), un = diffUnlocked(i, j), st = ((SAVE.stars || {})[m.id] || [0, 0, 0])[j];
-      return `<button class="dopt ${cl[j] ? 'done' : ''}" data-d="${j}" ${un ? '' : 'disabled'}><i class="bars">${[0, 1, 2].map(k => `<i class="${k <= j ? 'on' : ''}"></i>`).join('')}</i><span>${d}<u>${['Low threat', 'High threat', 'Severe threat'][j]}</u></span>${cl[j] ? `<em class="dst">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></em>` : '<em></em>'}<small>${un ? `${money(r.win)}${cl[j] ? '' : `<u>first time +${money(r.first)}</u>`}` : `Clear ${DIFFS[j - 1].toLowerCase()} first`}</small></button>`; }).join('');
-    for (const b of $('dOpts').querySelectorAll('.dopt')) b.onclick = () => { if (b.disabled) return; $('diffBox').classList.remove('on'); callingCard(i, +b.dataset.d); };
+    $('dOpts').innerHTML = DIFFS.map((d, j) => { const r = rewardFor(i, j, run), un = diffUnlocked(i, j), st = ((runBook(run).stars || {})[m.id] || [0, 0, 0])[j];
+      return `<button class="dopt ${cl[j] ? 'done' : ''}" data-d="${j}" ${un ? '' : 'disabled'}><i class="bars">${[0, 1, 2].map(k => `<i class="${k <= j ? 'on' : ''}"></i>`).join('')}</i><span>${d}<u>${['Low threat', 'High threat', 'Severe threat'][j]}</u></span>${cl[j] ? `<em class="dst">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></em>` : '<em></em>'}<small>${un ? `${money(r.win)}${cl[j] || !r.first ? '' : `<u>first time +${money(r.first)}</u>`}` : `Clear ${DIFFS[j - 1].toLowerCase()} first`}</small></button>`; }).join('');
+    for (const b of $('dOpts').querySelectorAll('.dopt')) b.onclick = () => { if (b.disabled) return; $('diffBox').classList.remove('on'); RUN_ON = run; callingCard(i, +b.dataset.d); };
     $('diffBox').classList.add('on');
   },
   renderShop() {
@@ -472,14 +473,14 @@ function startTutorial() { SFX.init(); wipe(() => { startLevel(-1, 0); UI.cur = 
 function callingCard(i, d) {
   const m = MAPS[i], th = THEMES[m.theme], me = CHARS.find(c => c.id === SAVE.eq.char) || CHARS[0];
   $('ccImg').src = modeThumb(m); $('ccPl').textContent = m.name;
-  $('ccD').textContent = `Job ${String(i + 1).padStart(2, '0')} · ${m.sub} · ${DIFFS[d]}`;
+  $('ccD').textContent = `${RUN_ON === 'night' ? 'Night' : RUN_ON ? 'Remix' : 'Job'} ${String(i + 1).padStart(2, '0')} · ${m.sub} · ${RUN_ON === 'night' ? 'NIGHTMARE' : DIFFS[d]}`;
   $('ccP').textContent = `To the staff of ${m.name}. Count it now, while it is still there. We will not be long.`;
-  $('ccG').textContent = `Security: ${th.guard.name.toLowerCase()}s, on patrol from the start. Police answer the first snatch.${i >= 2 ? ' Here they predict, flank and search cover.' : ''}`;
-  $('ccBossT').textContent = STORY_ON != null ? 'Objective: ' + OBJ[CHAPTERS[STORY_ON].obj].txt : (STORY[i] || '');
+  $('ccG').textContent = `Security: ${th.guard.name.toLowerCase()}s, on patrol from the start. ${RUN_ON === 'night' && (NIGHTS[i].in || NIGHTS[i].gum) ? 'Police are already inside.' : 'Police answer the first snatch.'}${i >= 2 || RUN_ON === 'night' ? ' Here they predict, flank and search cover.' : ''}`;
+  $('ccBossT').textContent = STORY_ON != null ? 'Objective: ' + OBJ[CHAPTERS[STORY_ON].obj].txt : runNote(i) || STORY[i] || '';
   { const bc = $('ccBossC').getContext('2d'), s = 7.6; bc.clearRect(0, 0, 174, 174); drawPerson(bc, Object.assign({}, BOSS, { noShadow: true }), 87, 98 + 50 * s, 0, Math.PI / 2 - .35, s, false); }
   { const q = $('ccSeal').getContext('2d'), r = 84; q.clearRect(0, 0, 168, 168); q.save(); circ(q, r, r, r); q.clip(); q.fillStyle = '#12161e'; q.fillRect(0, 0, 168, 168); drawGear(q, me.id, ...GEAR_MASK, 0, 0, 168, 168); q.restore(); } // signed with the mask you wear
-  let entry = SAVE.entry || 'front'; if (!m.vents && entry === 'vent') entry = 'front';
-  const opts = [['front', 'FRONT GATE', 'beside the van'], ['back', 'BACK ALLEY', 'by the manhole'], ['vent', 'VENT', 'already inside']];
+  const vents = m.vents && !(RUN_ON === 'night' && NIGHTS[i].vents); let entry = SAVE.entry || 'front'; if (!vents && entry === 'vent') entry = 'front';
+  const opts = [['front', 'FRONT GATE', 'beside the van'], ['back', 'BACK ALLEY', 'by the manhole'], ['vent', 'VENT', 'already inside']].filter(([k]) => k !== 'vent' || vents);
   const drawE = () => { $('ccEntry').innerHTML = opts.map(([k, n, s]) => `<button data-e="${k}" class="${k === entry ? 'on' : ''}">${n}<small>${s}</small></button>`).join(''); $('ccEntry').querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation(); entry = SAVE.entry = b.dataset.e; persist(); SFX.click && SFX.click(); drawE(); }); };
   drawE(); const help = helpCard(i, d);
   wipe(() => { UI.cur = 'card'; show('card'); }); SFX.horn();
@@ -664,16 +665,17 @@ const Scenes = {
   },
   van() {
     if (G.tut) return this.tutDone();
-    const mi = G.mi, d = G.diff, m = MAPS[mi], cl = clearsOf(m.id).slice(), first = !cl[d], r = rewardFor(mi, d);
+    const mi = G.mi, d = G.diff, m = MAPS[mi], run = G.run, book = runBook(run), wasDone = cleared(mi), cl = runClears(run, m.id).slice(), first = !cl[d], r = rewardFor(mi, d);
     const per = G.total * 5, base = r.win + per + (first ? r.first : 0), bonus = Math.round(base * (G.mods.reward - 1)), gold = G.vault && G.vault.gold ? VAULT_PAY(mi) : 0, cash = lootPay(), total = base + bonus + gold + cash;
     const wasNextLocked = mi + 1 < MAPS.length && !mapUnlocked(mi + 1);
     // star rating: escaped / never chased / no tattles
     const stars = [true, G.stat.chased === 0, G.stat.tattled === 0], nStars = stars.filter(Boolean).length;
-    SAVE.stars = SAVE.stars || {}; const best = (SAVE.stars[m.id] || [0, 0, 0]).slice(), newBest = nStars > best[d]; best[d] = Math.max(best[d], nStars); SAVE.stars[m.id] = best;
+    book.stars = book.stars || {}; const best = (book.stars[m.id] || [0, 0, 0]).slice(), newBest = nStars > best[d]; best[d] = Math.max(best[d], nStars); book.stars[m.id] = best;
     const stash0 = SAVE.haul || 0; SAVE.haul = stash0 + G.total;
     if (gold) SAVE.vault = Object.assign({}, SAVE.vault, { [m.id]: true });
-    cl[d] = true; SAVE.clears[m.id] = cl; SAVE.candy += total; persist();
-    const unlocked = wasNextLocked && mapUnlocked(mi + 1) ? `NEW TARGET: ${MAPS[mi + 1].name.toUpperCase()}` : (d < 2 && first ? `${DIFFS[d + 1]} UNLOCKED` : '');
+    cl[d] = true; book.clears[m.id] = cl; SAVE.candy += total; persist();
+    const opened = run ? [run === 'night' && first ? nightsN() === MAPS.length ? 'ALL 12 NIGHTS SURVIVED' : `NIGHT ${mi + 2} IS OPEN` : ''] : runOpened(mi, wasDone);
+    const unlocked = run ? '' : wasNextLocked && mapUnlocked(mi + 1) ? `NEW TARGET: ${MAPS[mi + 1].name.toUpperCase()}` : (d < 2 && first ? `${DIFFS[d + 1]} UNLOCKED` : '');
     const ch = G.ch, n = G.total, viaExit = !!G.viaExit, lootPaid = G.lootPaid || 0, num = fileNo(), clock = `02:${String(Math.floor(G.t / 60) % 60).padStart(2, '0')}:${String(Math.floor(G.t % 60)).padStart(2, '0')}`;
     const me = Object.assign({}, ch.look, { sack: ch.look.sack ? .9 : false, fast: true }), light = Object.assign({}, ch.look, { sack: false });
     const praise = pick(LINES.bossGood);
@@ -717,11 +719,11 @@ const Scenes = {
         for (let i = 0; i < 3; i++) { const ts = T_END + .25 + i * .2; if (t < ts) continue; const on = stars[i]; once('star' + i, () => on ? SFX.tone(660 + i * 110, .07, 'triangle', .06) : SFX.tone(150, .1, 'sine', .08)); const w = c.measureText(labs[i]).width + f * 1.9, x = V.cx + (i - 1) * sw - w / 2, y = ty + TS * .72 + f * 2; c.globalAlpha = clamp((t - ts) / .2, 0, 1); c.fillStyle = 'rgba(5,7,11,.6)'; c.fillRect(x - 7, y - f, w + 14, f * 2); plainStar(c, x + f * .7, y, f * .78, on ? '#e0ab3f' : '#4b505a'); c.fillStyle = on ? '#eceae4' : '#7f858f'; c.fillText(labs[i], x + f * 1.9, y + 1); } c.restore(); }
       if (done && V.wide) typeLine(c, `STASH TO DATE: ${(stash0 + n).toLocaleString('en-US')} PIECES`, V.cx - 58 * K, H - Math.max(24, H * .075) - 16, clamp(W / 84, 11, 15), t - T_END - .6, { col: '#8f8b80' });
       letterbox(c, W, H, V.wide ? 1 : .6); cutBlack(c, W, H, 1 - (t - T_CUT) * 4);
-    }, report('HEIST REPORT', `NO. ${num}`, [['Job pay', '+' + money(r.win)], [`Candy × ${G.total}`, '+' + money(per)], lootPaid ? ['Cash and safes', '+' + money(lootPaid), 'cash'] : 0, viaExit ? ['Exit', 'Manhole'] : 0, first ? ['First clear', '+' + money(r.first)] : 0, bonus ? ['Crew bonus', '+' + money(bonus)] : 0, gold ? [`<img src="${goldIcon()}" alt="">Golden candy`, '+' + money(gold), 'gold'] : 0, ['Rating', `<span class="stars">${'★'.repeat(nStars)}<i>${'★'.repeat(3 - nStars)}</i></span>`], newBest && best[d] > 1 ? [`Best rating here: ${best[d]} of 3`, null, 'new'] : 0], `<div class="tot"><span data-n="${total}">+${money(total)}</span></div>${unlocked ? `<div class="new">${unlocked}</div>` : ''}`) + `
-      <div class="btns">${d < 2 ? `<button class="btn yel" id="sNext">${ICO.play}PLAY ${DIFFS[d + 1]}</button>` : (mi + 1 < MAPS.length && mapUnlocked(mi + 1) ? `<button class="btn yel" id="sNext">${ICO.play}NEXT PLACE</button>` : '')}<button class="btn" id="sMaps">${ICO.map}MAPS</button><button class="btn red" id="sShop">${ICO.shop}SPEND CASH</button></div>`, T_END + .6);
-    const nx = $('sNext'); if (nx) nx.onclick = () => { if (d < 2) callingCard(mi, d + 1); else callingCard(mi + 1, 0); };
+    }, report('HEIST REPORT', `NO. ${num}`, [[run === 'night' ? 'Nightmare pay' : run ? 'Remix pay' : 'Job pay', '+' + money(r.win)], [`Candy × ${G.total}`, '+' + money(per)], lootPaid ? ['Cash and safes', '+' + money(lootPaid), 'cash'] : 0, viaExit ? ['Exit', 'Manhole'] : 0, first && r.first ? ['First clear', '+' + money(r.first)] : 0, bonus ? ['Crew bonus', '+' + money(bonus)] : 0, gold ? [`<img src="${goldIcon()}" alt="">Golden candy`, '+' + money(gold), 'gold'] : 0, ['Rating', `<span class="stars">${'★'.repeat(nStars)}<i>${'★'.repeat(3 - nStars)}</i></span>`], newBest && best[d] > 1 ? [`Best rating here: ${best[d]} of 3`, null, 'new'] : 0], `<div class="tot"><span data-n="${total}">+${money(total)}</span></div>${[unlocked, ...opened].filter(Boolean).map(x => `<div class="new">${x}</div>`).join('')}`) + `
+      <div class="btns">${run === 'night' ? (mi + 1 < MAPS.length ? `<button class="btn yel" id="sNext">${ICO.play}NEXT NIGHT</button>` : '') : d < 2 ? `<button class="btn yel" id="sNext">${ICO.play}PLAY ${DIFFS[d + 1]}</button>` : (!run && mi + 1 < MAPS.length && mapUnlocked(mi + 1) ? `<button class="btn yel" id="sNext">${ICO.play}NEXT PLACE</button>` : '')}<button class="btn" id="sMaps">${ICO.map}MAPS</button><button class="btn red" id="sShop">${ICO.shop}SPEND CASH</button></div>`, T_END + .6);
+    const nx = $('sNext'); if (nx) nx.onclick = () => { if (run === 'night') callingCard(mi + 1, 2); else if (d < 2) callingCard(mi, d + 1); else callingCard(mi + 1, 0); };
     if (G.story != null) { storyWin(); return; }
-    if (mi === MAPS.length - 1 && !SAVE.ending) { SAVE.ending = true; persist(); const h = $('res'); setTimeout(() => { if (UI.cur === 'scene' && document.contains(h)) Scenes.ending(); }, (T_END + 6) * 1000); } // time to read the report first
+    if (!run && mi === MAPS.length - 1 && !SAVE.ending) { SAVE.ending = true; persist(); const h = $('res'); setTimeout(() => { if (UI.cur === 'scene' && document.contains(h)) Scenes.ending(); }, (T_END + 6) * 1000); } // time to read the report first
     $('sMaps').onclick = () => { G = null; UI.go('sel'); };
     $('sShop').onclick = () => { G = null; UI.go('thieves'); };
   },
@@ -737,8 +739,8 @@ function boot(hot) {
   Promise.all(['Anton', 'Oswald', "'Special Elite'"].map(f => document.fonts?.load(`20px ${f}`))).then(() => { MS.w = 0; }, () => { }); // paint the menu again once its lettering is here
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { answer: () => answerRadio(), helpBuy: id => helpBuy(id), altSetup: () => altSetup(), GEAR, vs: C => ventSpot(C), PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e, storm = false) => { STORM_FORCE = storm; startLevel(i, d, e); STORM_FORCE = null; }, // the weather only changes when a test asks for it
-  thunder: () => thunderLeft(), bolt: () => boltLight(), RAIN, swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
+window.KT = { answer: () => answerRadio(), helpBuy: id => helpBuy(id), altSetup: () => altSetup(), GEAR, vs: C => ventSpot(C), PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e, storm = false) => { RUN_ON = null; STORM_FORCE = storm; startLevel(i, d, e); STORM_FORCE = null; }, // the weather only changes when a test asks for it
+  run: (r, i, d = 2, e, storm = false) => { RUN_ON = r; STORM_FORCE = storm; startLevel(i, r === 'night' ? 2 : d, e); STORM_FORCE = null; }, thunder: () => thunderLeft(), bolt: () => boltLight(), RAIN, NIGHTS, MAPS, nearHide: () => nearHide(), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====
 function abEditor() {

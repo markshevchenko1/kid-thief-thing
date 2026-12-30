@@ -293,6 +293,14 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 .why{display:block;margin-top:6px;font:500 12px Rubik;color:#7c1119}
 .mcard .mgold{position:absolute;right:4px;bottom:6px;width:32px;height:32px;aspect-ratio:auto;z-index:2}
 @media (max-width:600px){#mapRow{grid-template-columns:1fr 1fr;gap:28px 14px;padding:16px 2px 50px}.mcard{padding:7px 7px 9px}.mcard h3{font-size:15px;margin-top:8px;min-height:17px}.mcard small{font-size:11px}.mnum{font-size:12px;padding:4px 8px 4px 6px}.stars{gap:3px;margin-top:7px}.stars em{display:none}.stars b{width:24px;height:18px;font-size:11px}.stamp{font-size:14px;border-width:2px;padding:4px 7px 3px;right:7px}.note{font-size:11px;padding:6px 9px 6px 12px;right:-4px;bottom:10px}.tape{font-size:11px;letter-spacing:2px;padding:5px 8px}.why{font-size:11px}.mcard .mgold{width:26px;height:26px}}
+/* three boards: jobs, remix, nightmare */
+#boards{position:relative;z-index:4;max-width:1180px;margin:0 auto;padding:0 10px}.btabs{display:flex;gap:6px}
+.btab{flex:0 1 190px;min-height:48px;padding:0 10px;font:500 clamp(14px,3.6vw,17px) Oswald;letter-spacing:1.4px;color:#b6bfcd;background:#0f1622;box-shadow:inset 0 0 0 1px #ebe5d82e,0 6px 12px #0008;transform:skewX(-10deg)}.btab.on{background:var(--red);color:#fff;box-shadow:0 6px 12px #0008}
+.binfo{display:flex;align-items:center;gap:8px;margin-top:14px;padding:10px 16px 10px 8px;max-width:760px;background:#0a0e16f0;border-left:3px solid var(--red);box-shadow:0 8px 16px #0008}.binfo .mdi{margin:0}.binfo p{margin:0;font:500 14px/1.42 Rubik;color:#c3cad6}.binfo b{color:var(--bone)}
+.nst{margin-top:9px;min-height:20px;font:500 16px/20px Oswald;letter-spacing:.6px;color:#7d5608}.nst i{font-style:normal;color:#6d645366}
+#sel.b-night .sbody{background:linear-gradient(#05080fb8,#05080fd9),var(--cork) #0b0c10;background-attachment:local}#sel.b-night .mcard img{filter:grayscale(.8) brightness(.62) contrast(1.2)}#sel.b-night .mcard{background:linear-gradient(#0a0d1452,#0a0d1452),var(--paper) var(--sheet)}#sel.b-night .mcard small,#sel.b-night .mcard .nst{color:#2f2a20}
+#sel.b-remix .mcard:not(.lock) img{filter:sepia(.55) hue-rotate(-12deg)}
+@media (max-width:600px){.btab{letter-spacing:.7px;padding:0 6px}.binfo p{font-size:13px}.nst{font-size:14px;margin-top:6px}}
 /* ===== case file: pick how hard ===== */
 #diffBox{position:fixed;inset:0;background:#04060bdd;display:none;place-items:center;z-index:6;padding:16px}
 #diffBox.on{display:grid}
@@ -350,7 +358,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 </style>
 <section id="sel" class="screen sub">
   <div class="shead"><button class="back">BACK</button><h2 class="stitle">PICK A TARGET</h2><div class="wallet"><img class="cico" alt=""><span class="wv">0</span></div></div>
-  <div class="sbody"><div id="mapRow"></div></div>
+  <div class="sbody"><div id="boards"></div><div id="mapRow"></div></div>
   <div id="diffBox"><div class="dpanel"><div class="dhead"><img id="dImg" alt=""><div><div class="dnum" id="dNum"></div><h2 id="dName"></h2><p id="dSub"></p></div></div><div class="dopts" id="dOpts"></div><button class="btn" id="dClose">CANCEL</button></div></div>
 </section>
 <section id="shop" class="screen sub">
@@ -423,6 +431,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
     <div><b>Police dog</b>From location 8 there is a dog. It follows your trail and finds you in cover and in the dark. A vent or a disguise breaks the trail.</div>
     <div><b>Getting out</b>When every pocket is empty, the van waits 20 seconds. It will not open while police are on you, and its clock stops until you lose them. The manhole works too. Sometimes the van can not stop at the usual gate: then a shutter opens somewhere else, and the map shows where.</div>
     <div><b>Moving up</b>Clear a location on Easy, Medium and Hard to open the next. From location 3 the police predict where you run, flank you and check your cover.</div>
+    <div><b>Remix and nightmare</b>A location you cleared on all three opens its remix: new spots, moved cameras, some cover locked, 25% more pay. Clear all twelve and nightmare opens: the same places again above Hard, each night with a rule of its own.</div>
   </div></div>
 </section>
 

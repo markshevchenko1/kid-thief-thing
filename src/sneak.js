@@ -32,7 +32,7 @@ function drawShadeEye() { // closed eye over your head = hard to see; hidden whi
 // It never catches you itself. Hiding spots and shadows don't fool it; vents, swimming and a swapped outfit do.
 const DOG_FROM = 7, SCENT_LIFE = 24, SCENT_STEP = 20;
 function dogArrive() {
-  if (G.dog || G.tut || G.mi < DOG_FROM) return;
+  if (G.dog || G.tut || !dogHere()) return;
   const pol = G.cops.filter(c => c.type === 'police'), h = pol.find(c => !isFat(c)) || pol[0]; if (!h) return;
   G.dog = { x: h.x, y: h.y, face: 0, side: 1, h, state: 'heel', wait: (h.enterDelay || 0) + .3, cd: 4, floor: -1, sniff: 0, bark: 0, stun: 0, stunK: '', path: null, rp: 0, moving: false, ph: Math.random() * 9, spd: 98 + G.diff * 8 };
   G.dogTip = 2.4;
@@ -57,7 +57,7 @@ function dogStep(D, tx, ty, spd, dt) {
 }
 function dogUpdate(dt) {
   if (G.dogTip > 0) { G.dogTip -= dt; if (G.dogTip <= 0) HUD.banner('POLICE DOG|vents and new clothes break your scent', 3); }
-  if (G.tut || G.mi < DOG_FROM) return;
+  if (G.tut || !dogHere()) return;
   const p = G.p, D = G.dog; scentUpdate(); if (!D) return;
   if (p.disg && p.disg !== D.disg) { G.scent.length = 0; if (D.state === 'track') { dogLose(D, 'LOST THE SCENT'); D.cd = 8; } } D.disg = p.disg;
   D.moving = false; if (D.wait > 0) { D.wait -= dt; D.x = D.h.x; D.y = D.h.y; return; }

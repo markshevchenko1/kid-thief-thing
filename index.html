@@ -293,6 +293,14 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 .why{display:block;margin-top:6px;font:500 12px Rubik;color:#7c1119}
 .mcard .mgold{position:absolute;right:4px;bottom:6px;width:32px;height:32px;aspect-ratio:auto;z-index:2}
 @media (max-width:600px){#mapRow{grid-template-columns:1fr 1fr;gap:28px 14px;padding:16px 2px 50px}.mcard{padding:7px 7px 9px}.mcard h3{font-size:15px;margin-top:8px;min-height:17px}.mcard small{font-size:11px}.mnum{font-size:12px;padding:4px 8px 4px 6px}.stars{gap:3px;margin-top:7px}.stars em{display:none}.stars b{width:24px;height:18px;font-size:11px}.stamp{font-size:14px;border-width:2px;padding:4px 7px 3px;right:7px}.note{font-size:11px;padding:6px 9px 6px 12px;right:-4px;bottom:10px}.tape{font-size:11px;letter-spacing:2px;padding:5px 8px}.why{font-size:11px}.mcard .mgold{width:26px;height:26px}}
+/* three boards: jobs, remix, nightmare */
+#boards{position:relative;z-index:4;max-width:1180px;margin:0 auto;padding:0 10px}.btabs{display:flex;gap:6px}
+.btab{flex:0 1 190px;min-height:48px;padding:0 10px;font:500 clamp(14px,3.6vw,17px) Oswald;letter-spacing:1.4px;color:#b6bfcd;background:#0f1622;box-shadow:inset 0 0 0 1px #ebe5d82e,0 6px 12px #0008;transform:skewX(-10deg)}.btab.on{background:var(--red);color:#fff;box-shadow:0 6px 12px #0008}
+.binfo{display:flex;align-items:center;gap:8px;margin-top:14px;padding:10px 16px 10px 8px;max-width:760px;background:#0a0e16f0;border-left:3px solid var(--red);box-shadow:0 8px 16px #0008}.binfo .mdi{margin:0}.binfo p{margin:0;font:500 14px/1.42 Rubik;color:#c3cad6}.binfo b{color:var(--bone)}
+.nst{margin-top:9px;min-height:20px;font:500 16px/20px Oswald;letter-spacing:.6px;color:#7d5608}.nst i{font-style:normal;color:#6d645366}
+#sel.b-night .sbody{background:linear-gradient(#05080fb8,#05080fd9),var(--cork) #0b0c10;background-attachment:local}#sel.b-night .mcard img{filter:grayscale(.8) brightness(.62) contrast(1.2)}#sel.b-night .mcard{background:linear-gradient(#0a0d1452,#0a0d1452),var(--paper) var(--sheet)}#sel.b-night .mcard small,#sel.b-night .mcard .nst{color:#2f2a20}
+#sel.b-remix .mcard:not(.lock) img{filter:sepia(.55) hue-rotate(-12deg)}
+@media (max-width:600px){.btab{letter-spacing:.7px;padding:0 6px}.binfo p{font-size:13px}.nst{font-size:14px;margin-top:6px}}
 /* ===== case file: pick how hard ===== */
 #diffBox{position:fixed;inset:0;background:#04060bdd;display:none;place-items:center;z-index:6;padding:16px}
 #diffBox.on{display:grid}
@@ -350,7 +358,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
 </style>
 <section id="sel" class="screen sub">
   <div class="shead"><button class="back">BACK</button><h2 class="stitle">PICK A TARGET</h2><div class="wallet"><img class="cico" alt=""><span class="wv">0</span></div></div>
-  <div class="sbody"><div id="mapRow"></div></div>
+  <div class="sbody"><div id="boards"></div><div id="mapRow"></div></div>
   <div id="diffBox"><div class="dpanel"><div class="dhead"><img id="dImg" alt=""><div><div class="dnum" id="dNum"></div><h2 id="dName"></h2><p id="dSub"></p></div></div><div class="dopts" id="dOpts"></div><button class="btn" id="dClose">CANCEL</button></div></div>
 </section>
 <section id="shop" class="screen sub">
@@ -423,6 +431,7 @@ button,.btn,.tab,.dopt,.mcard{touch-action:manipulation}
     <div><b>Police dog</b>From location 8 there is a dog. It follows your trail and finds you in cover and in the dark. A vent or a disguise breaks the trail.</div>
     <div><b>Getting out</b>When every pocket is empty, the van waits 20 seconds. It will not open while police are on you, and its clock stops until you lose them. The manhole works too. Sometimes the van can not stop at the usual gate: then a shutter opens somewhere else, and the map shows where.</div>
     <div><b>Moving up</b>Clear a location on Easy, Medium and Hard to open the next. From location 3 the police predict where you run, flank you and check your cover.</div>
+    <div><b>Remix and nightmare</b>A location you cleared on all three opens its remix: new spots, moved cameras, some cover locked, 25% more pay. Clear all twelve and nightmare opens: the same places again above Hard, each night with a rule of its own.</div>
   </div></div>
 </section>
 
@@ -2236,7 +2245,7 @@ function copSay(c, kind) {
 const TRAITS = { normal: { spd: 1, label: '' }, fat: { spd: .88, label: 'HEAVY: SLOWER' }, skinny: { spd: 1.02, label: 'RUNNER: FASTER' }, fatty: { spd: .85, label: 'TIRED: GUARDS ONE SPOT' } };
 const DIFFS = ['EASY', 'MEDIUM', 'HARD'], DM = [1, 1.5, 2.2];
 const HIDE_NAMES = { bush: 'bush', locker: 'locker', trash: 'dumpster', box: 'pallet box', cabin: 'changing cabin', bookcart: 'covered cart', cabinet: 'supply cabinet', popcorn: 'curtain booth', armor: 'shipping crate', luggage: 'cargo container' };
-const rewardFor = (mi, d) => ({ win: Math.round((40 + 12 * mi) * DM[d]), first: Math.round((120 + 40 * mi) * DM[d]) });
+const rewardFor = (mi, d, run = RUN_ON) => ({ win: Math.round((40 + 12 * mi) * DM[d] * (RUN_PAY[run] || 1)), first: run === 'remix' ? 0 : Math.round((120 + 40 * mi) * DM[d]) }); // run: remix and nightmare jobs, see rerun.js
 
 // ===== ENGINE =====
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -2337,11 +2346,12 @@ const VENT_CLIMB = 2;
 function startLevel(mi, diff, entry = 'front') {
   const tut = mi < 0, map = tut ? TUT_MAP : MAPS[mi], th = THEMES[map.theme];
   const ch = CHARS.find(c => c.id === SAVE.eq.char) || CHARS[0];
-  const up = SAVE.up, S = diff * .6 + Math.max(0, mi - 1) * .35;
+  const run = tut || MODE_ON || STORY_ON != null ? null : RUN_ON, night = run === 'night'; // rerun.js
+  const up = SAVE.up, S = diff * .6 + Math.max(0, mi - 1) * .35 + (night ? .8 : 0);
   const g = map.grid.map(r => [...r]);
   const plants = [];
   G = {
-    plants, shade: null, mi, diff, map, th, grid: g, S, ch, t: 0, over: null, overT: 0, stolen: 0, kids: [], cops: [], hides: [], wps: [], parts: [], floats: [], items: [], decoys: [],
+    plants, shade: null, run, mi, diff, map, th, grid: g, S, ch, t: 0, over: null, overT: 0, stolen: 0, kids: [], cops: [], hides: [], wps: [], parts: [], floats: [], items: [], decoys: [],
     policeIn: false, alertT: 0, backupT: -1, vanT: -1, vanArr: 0, blackT: 0, shake: 0, flash: 0, slow: 1, chasedT: 0, rustleA: 0,
     abCd: 0, pr: drawMapCanvas(map, Math.min(3, Math.max(2, Math.ceil(ZOOM * DPR))), plants),
     mods: {
@@ -2358,10 +2368,10 @@ function startLevel(mi, diff, entry = 'front') {
     chase: 150 * Math.min(.86, .7 + S * .03 + diff * .03), chaseSee: 150 * Math.min(.98, .87 + S * .022 + diff * .03), detect: .7 + S * .26, memory: .35 + S * .14 + diff * .1, near: 26 + S * 7,
     maxPolice: mi <= 1 ? 1 + diff : 2 + (diff >= 1 ? 1 : 0) + (S > 3.5 ? 1 : 0), first: mi < 0 ? 1 : mi <= 1 ? (diff === 2 ? 2 : 1) : 2, backupN: 1,
     predict: S >= 1 || diff >= 1, searchHides: S >= 1.5, pullOut: S >= 2, flank: S >= 2.5 || diff === 2, radio: 120 + S * 70,
-    repath: Math.max(.12, .3 - diff * .08 - S * .02), corner: mi >= 2, cornerR: 100 + Math.min(60, S * 12),
+    repath: Math.max(.12, .3 - diff * .08 - S * .02), corner: mi >= 2 || night, cornerR: 100 + Math.min(60, S * 12),
   };
-  if (map.ease) { const e = map.ease; G.cop.chase *= e.spd; G.cop.chaseSee *= e.spd; G.cop.viewR *= e.view; G.cop.maxPolice = Math.max(1, G.cop.maxPolice + e.pol); G.cop.first = Math.max(1, G.cop.first + e.pol); if (e.corner === false) G.cop.corner = false; }
-  if (mi <= 1) { const k = mi < 0 ? .72 : .88; /* the first two places are beginner-friendly */ G.cop.chase *= k; G.cop.chaseSee *= k; G.cop.viewR *= k; G.cop.patrol *= k; G.cop.detect *= .7; G.mods.hide *= mi < 0 ? 6 : 1.6; }
+  if (map.ease && !night) { const e = map.ease; G.cop.chase *= e.spd; G.cop.chaseSee *= e.spd; G.cop.viewR *= e.view; G.cop.maxPolice = Math.max(1, G.cop.maxPolice + e.pol); G.cop.first = Math.max(1, G.cop.first + e.pol); if (e.corner === false) G.cop.corner = false; }
+  if (mi <= 1 && !night) { const k = mi < 0 ? .72 : .88; /* the first two places are beginner-friendly */ G.cop.chase *= k; G.cop.chaseSee *= k; G.cop.viewR *= k; G.cop.patrol *= k; G.cop.detect *= .7; G.mods.hide *= mi < 0 ? 6 : 1.6; }
   G.tut = tut ? { step: 0, t: 0, caught: 0 } : null;
   const guardsWanted = tut ? 0 : diff === 2 ? 2 : 1;
   let gc = 0;
@@ -2391,7 +2401,7 @@ function startLevel(mi, diff, entry = 'front') {
     for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) {
       if (solidAt(x, y)) continue; let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!solidAt(x + dx, y + dy)) n++;
       const px = x * TILE + 16, py = y * TILE + 16;
-      if (n >= 6 && dist(px, py, p.x, p.y) > 190 && dist(px, py, G.van.x, G.van.y) > 90 && dist(px, py, G.door.x, G.door.y) > 110 && !G.hides.some(h => dist(h.x, h.y, px, py) < 40) && astar(p.x, p.y, px, py)) open.push([px, py]);
+      if (newKidSpot(n) && dist(px, py, p.x, p.y) > 190 && dist(px, py, G.van.x, G.van.y) > 90 && dist(px, py, G.door.x, G.door.y) > 110 && !G.hides.some(h => dist(h.x, h.y, px, py) < 40) && astar(p.x, p.y, px, py)) open.push([px, py]);
     }
     const spots = []; let minD = 150;
     while (spots.length < G.kids.length && minD > 40) {
@@ -2428,7 +2438,7 @@ function startLevel(mi, diff, entry = 'front') {
     else { const [sx, sy] = pts.shift(); G.intro = { mode: 'walk', t: 0, pts, end: [G.p.x, G.p.y] }; G.p.x = sx; G.p.y = sy; }
   }
   altSetup(); folkSetup();
-  if (G.mode) modeSetup();
+  if (G.mode) modeSetup(); else if (G.run) runSetup();
   vaultSetup(); securitySetup(); prankSetup(); warmPlants(); warmPeople();
   HUD.start(); FX.level(); stormSetup(); lootSetup(); heistSetup(); FX.show(true);
 }
@@ -2490,7 +2500,7 @@ function investigate(c, x, y) {
   if (solidPx(x, y) || !astar(c.x, c.y, x, y)) { const r = randomFloorNear(x, y, 90); if (astar(c.x, c.y, r[0], r[1])) [x, y] = r; else [x, y] = randomFloorNear(c.x, c.y, 120); }
   c.state = 'invest'; c.last = [x, y]; c.path = null; c.repath = 0; c.prog = null;
   const pts = [], nS = 1 + Math.floor(G.S / 2);
-  if (G.cop.searchHides) { const hs = G.hides.filter(h => dist(h.x, h.y, x, y) < 170).sort((a, b) => dist(a.x, a.y, x, y) - dist(b.x, b.y, x, y)).slice(0, 2); for (const h of hs) pts.push({ x: h.x, y: h.y, hide: h }); }
+  if (G.cop.searchHides) { const hs = G.hides.filter(h => !h.lock && dist(h.x, h.y, x, y) < 170).sort((a, b) => dist(a.x, a.y, x, y) - dist(b.x, b.y, x, y)).slice(0, 2); for (const h of hs) pts.push({ x: h.x, y: h.y, hide: h }); }
   while (pts.length < nS) { const [a, b] = randomFloorNear(x, y, 140); if (astar(x, y, a, b)) pts.push({ x: a, y: b }); else if (Math.random() < .3) break; }
   c.search = pts;
 }
@@ -2578,7 +2588,7 @@ function steal(k) {
   if (!quiet) { G.alertT = 5; for (const c of G.cops) if (c.stun <= 0) { goChase(c, p.x, p.y); c.decoy = null; } }
   k.tattle = null;
   if (seen.length && p.disg) { p.disg = null; popTxt({ x: p.x, y: p.y - 88, txt: 'COVER BLOWN', col: TAG_RED, life: 1.4, big: 1 }); }
-  if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && !(G.noiseT > 0) && ((G.mode && G.mode.mut.tattle) || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(LINES.kidSaw), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} WITNESSES GOING FOR THE POLICE` : 'A WITNESS IS GOING FOR THE POLICE', 2.2); }
+  if (!G.tut) { let n = 0; for (const o of G.kids) if (o !== k && !o.stolen && !o.tattle && !(G.noiseT > 0) && ((G.mode && G.mode.mut.tattle) || (nightRule() || {}).tattle || (dist(o.x, o.y, p.x, p.y) < 230 && los(o.x, o.y - 10, p.x, p.y - 10)))) { o.tattle = { t: 0 }; o.say = { txt: pick(LINES.kidSaw), t: 1.6 }; n++; } if (n) HUD.banner(n > 1 ? `${n} WITNESSES GOING FOR THE POLICE` : 'A WITNESS IS GOING FOR THE POLICE', 2.2); }
   if (G.loot) G.loot.bump = .35; witnessSteal();
   if (G.mode) modeSteal(k);
   if (G.stolen >= G.total) { vanCall(); HUD.banner(G.exit2 ? 'GET OUT: VAN OR MANHOLE' : 'GET TO THE VAN', 2.5, true); SFX.horn(); }
@@ -2772,7 +2782,7 @@ function update(dt) {
     }
   }
   if (G.tut) tutUpdate(dt);
-  if (G.mode) modeUpdate(dt);
+  if (G.mode) modeUpdate(dt); else if (G.run) runUpdate(dt);
   HEAT.update(dt); RADIO.update(dt);
   updateFx(dt);
   HUD.tick(dt);
@@ -2958,6 +2968,7 @@ const ptrUp = e => { if (!PT.down || e.pointerId !== PT.id) return; PT.down = fa
     if (G.prank && dist(wx, wy, G.prank.wx, G.prank.wy) < 24 && usePrank()) return;
     const h = G.hides.find(h => (h.tx === tx && h.ty === ty) || dist(h.x, h.y, wx, wy) < 20);
     if (h && h.cd <= 0 && (!p.hidden || p.hidden.h !== h)) { goHide(h); G.tapFx = { x: h.x, y: h.y, t: .5 }; return; }
+    if (h && h.lock) lockTap(h);
     p.pendHide = null; G.waterOK = POOL(); p.path = !solidPx(wx, wy) && clearPath(p.x, p.y, wx, wy, 9) ? [[wx, wy]] : astar(p.x, p.y, wx, wy) || []; G.waterOK = false; G.tapFx = { x: wx, y: wy, t: .5 };
   } };
 cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', ptrUp);
@@ -2994,7 +3005,8 @@ function render() {
   let near = null, nd = 150; for (const h of G.hides) { const d = dist(p.x, p.y, h.x, h.y); if (h.cd <= 0 && d < nd) { nd = d; near = h; } }
   for (const h of G.hides) {
     const d = dist(p.x, p.y, h.x, h.y);
-    if (h.cd > 0) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.arc(h.x, h.y, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.cd / G.mods.hideCd); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 11px Rubik'; ctx.textAlign = 'center'; ctx.fillText(Math.ceil(h.cd), h.x, h.y + 4); ctx.restore(); }
+    if (h.lock) drawLock(h);
+    else if (h.cd > 0) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.arc(h.x, h.y, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.cd / G.mods.hideCd); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 11px Rubik'; ctx.textAlign = 'center'; ctx.fillText(Math.ceil(h.cd), h.x, h.y + 4); ctx.restore(); }
     else if (h === near && !p.hidden) { ctx.save(); ctx.globalAlpha = (1 - d / 150) * (.5 + .3 * Math.sin(t * 5)); ctx.strokeStyle = '#7dff8a'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]); circ(ctx, h.x, h.y, 19); ctx.stroke(); ctx.restore(); }
   }
   // items
@@ -3039,7 +3051,7 @@ function render() {
   FX.frame(); drawRain(t); // night falls over the world, under speech bubbles / UI text
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) copSign(c); dogSign();
   if (!hunted()) drawFloaters(t); vaultOver(t); lootOver(t); workOver(t);
-  if (G.mode) modeDark();
+  if (G.mode || G.run) modeDark();
   // hidden meter
   if (p.hidden) drawRustle(p.hidden);
   drawShadeEye(); drawClimbTag(p); drawThunder(); drawDuct(p, t);
@@ -3309,7 +3321,7 @@ function drawStandoff(t, a) { // you against whoever is on shift
   half(1, 'vslaw', law, wide ? W * .76 : W * .67, H * (wide ? .085 : .075) + 68 * K, Math.PI / 2 + .55, { side: 1, dark: .62, rim: [120 + 90 * b2 | 0, 150, 255], w: .6, edge: .75, box: DLG_BOX }, gum ? 'DET. GUMDROP' : 'THE POLICE', gum ? 'He asked for this shift.' : n ? `${n} on shift. More on call.` : 'On call. Two minutes away.', wide ? W - m : m, wide ? base : H * .395, wide ? 1 : 0);
   half(-1, 'vsme', G.unmasked ? Object.assign({}, G.ch.look, G.unmasked) : G.ch.look, wide ? W * .24 : W * .44, wide ? H * .085 + 66 * K : H * .5 + 64 * K, Math.PI / 2 - .55, { side: -1, dark: .6, rim: [255, 196, 122], w: .6, edge: .75, box: DLG_BOX }, G.ch.name.toUpperCase(), `${G.total} to take. No second try.`, m, base, 0);
   c.strokeStyle = '#030408'; c.lineWidth = Math.max(8, W * .012); c.beginPath(); if (wide) { c.moveTo(W * .56, -4); c.lineTo(W * .44, H + 4); } else { c.moveTo(-4, H * .53); c.lineTo(W + 4, H * .43); } c.stroke(); c.strokeStyle = '#b3141f'; c.lineWidth = 2; c.stroke();
-  letterbox(c, W, H, 1); c.textBaseline = 'middle'; c.fillStyle = '#c9ccd3'; c.font = `700 ${Math.round(f * .74)}px Oswald`; const cap = `${G.map.name.toUpperCase()}  /  ${G.tut ? 'TRAINING' : DIFFS[G.diff]}`, lb = Math.max(20, H * .065); spaced(c, cap, W / 2, lb * .54, 3, .5); c.restore();
+  letterbox(c, W, H, 1); c.textBaseline = 'middle'; c.fillStyle = '#c9ccd3'; c.font = `700 ${Math.round(f * .74)}px Oswald`; const cap = `${G.map.name.toUpperCase()}  /  ${G.tut ? 'TRAINING' : threat()}`, lb = Math.max(20, H * .065); spaced(c, cap, W / 2, lb * .54, 3, .5); c.restore();
 }
 
 // ===== SWIMMING VISUALS =====
@@ -3346,14 +3358,15 @@ function drawPlan(t) { // the job on paper: what to take, who walks where, how t
   c.lineJoin = 'round';
   G.cops.forEach((o, i) => { const d = clamp((t - .55 - i * .1) * 3, 0, 1); if (o.enterDelay > 0 || !d) return; c.globalAlpha = a * d; c.setLineDash([7 * u, 6 * u]); c.lineDashOffset = -t * 26 * u; c.strokeStyle = C.law; c.lineWidth = 2 * u; c.beginPath(); c.moveTo(o.x, o.y); for (const [x, y] of o.planPath || (o.planPath = planPath(o))) c.lineTo(x, y); c.stroke(); c.setLineDash([]); c.fillStyle = C.law; circ(c, o.x, o.y, 6 * u); c.fill(); c.strokeStyle = 'rgba(5,9,16,.9)'; c.lineWidth = 1.5 * u; c.stroke(); });
   G.kids.forEach((k, i) => { const d = clamp((t - .8 - i * .09) * 5, 0, 1); if (!d) return; const r = (13 + 14 * (1 - easeOut(d))) * u; c.globalAlpha = a * d; mark(k.x, k.y - 6, r, C.loot); c.fillStyle = C.loot; circ(c, k.x, k.y - 6, 3 * u); c.fill(); });
+  runPlan(c, a * clamp((t - 1) * 4, 0, 1), u);
   c.globalAlpha = a * clamp((t - 1.2) * 4, 0, 1); c.strokeStyle = C.out; c.lineWidth = 2.4 * u; for (const [e, s] of [[G.van, 'VAN'], ...(G.exit2 ? [[G.exit2, 'DRAINS']] : [])]) { c.strokeRect(e.x - 14, e.y - 14, 28, 28); tag(e.x, e.y + (e.y > H / 2 ? -28 * u : 28 * u) , s, C.out); }
   c.globalAlpha = a; c.fillStyle = C.you; c.beginPath(); c.moveTo(p.x, p.y - 9 * u); c.lineTo(p.x + 7 * u, p.y + 6 * u); c.lineTo(p.x - 7 * u, p.y + 6 * u); c.closePath(); c.fill(); c.strokeStyle = 'rgba(240,238,232,.6)'; c.lineWidth = 1.5 * u; circ(c, p.x, p.y, (13 + (t * 14) % 14) * u); c.globalAlpha = a * (1 - (t % 1)); c.stroke(); c.globalAlpha = a; tag(p.x, p.y + (p.y > H / 2 ? -24 * u : 24 * u), 'YOU', C.you);
   c.restore();
 }
 function drawPlanTitle(t) {
   const a = planFade(t); if (a <= 0) return; const c = ctx, W = VW, H = VH, C = PLAN_COL, s = Math.min(40, W / 11), x = Math.max(16, W * .025); c.save(); c.globalAlpha = a; c.fillStyle = '#000'; c.fillRect(0, 0, W, 10 * a); c.fillRect(0, H - 10 * a, W, 10 * a);
-  fadeTop(c, W, s * 4.2, a); filmTitle(c, 'THE PLAN', x, 22 + s * .6, s, t, { align: 0 }); c.globalAlpha = a; typeLine(c, `${G.map.name}. ${G.tut ? 'Training' : DIFFS[G.diff][0] + DIFFS[G.diff].slice(1).toLowerCase()}. ${CLOCK[G.mi] || '20:00'}.${G.storm ? ' Storm.' : ''}`, x, 22 + s * 1.75, Math.min(17, W / 24), t - .25, { cps: 44, a });
-  const n = G.cops.filter(o => !(o.enterDelay > 0)).length, L = [[C.loot, `${G.total} to take`], [C.law, `${n} on patrol`], [C.out, G.exit2 ? 'two ways out' : 'way out']], f = Math.min(17, W / 27); c.font = `500 ${f}px Oswald`; c.textBaseline = 'middle'; c.textAlign = 'left';
+  fadeTop(c, W, s * 4.2, a); filmTitle(c, 'THE PLAN', x, 22 + s * .6, s, t, { align: 0 }); c.globalAlpha = a; typeLine(c, `${G.map.name}. ${G.tut ? 'Training' : threat()[0] + threat().slice(1).toLowerCase()}. ${CLOCK[G.mi] || '20:00'}.${G.storm ? ' Storm.' : ''}`, x, 22 + s * 1.75, Math.min(17, W / 24), t - .25, { cps: 44, a });
+  const n = G.cops.filter(o => !(o.enterDelay > 0)).length, L = [[C.loot, `${G.total} to take`], [C.law, `${n} on patrol`], [C.out, G.exit2 ? 'two ways out' : 'way out'], ...runPlanKey()], f = Math.min(17, W / 27); c.font = `500 ${f}px Oswald`; c.textBaseline = 'middle'; c.textAlign = 'left';
   const w = L.reduce((q, [, s2]) => q + c.measureText(s2).width + f * 3, 0), y = H - 22 - f * 1.3; let X = (W - w) / 2 + f * .4; c.globalAlpha = a * clamp((t - .6) * 4, 0, 1); c.fillStyle = 'rgba(5,8,14,.86)'; c.beginPath(); c.moveTo(X - f + 5, y - f * 1.25); c.lineTo(X + w - f * .6 + 5, y - f * 1.25); c.lineTo(X + w - f * .6 - 5, y + f * 1.25); c.lineTo(X - f - 5, y + f * 1.25); c.closePath(); c.fill();
   for (const [col, s2] of L) { c.fillStyle = col; c.fillRect(X, y - f * .4, f * .8, f * .8); c.fillStyle = '#dcdee3'; c.fillText(s2, X + f * 1.35, y + 1); X += c.measureText(s2).width + f * 3; } c.restore();
 }
@@ -3713,10 +3726,10 @@ function renderModes() {
 
 // ----- "how to play" card: shown the first time you play a mode, and any time from the blue i button -----
 function showExplain(id, then) {
-  const m = MODE_BY[id], E = $('mxp');
+  const m = MODE_BY[id] || RUNS[id], E = $('mxp');
   E.style.setProperty('--c', m.col);
   E.innerHTML = `<div class="xp"><small>${then ? 'BEFORE YOU START' : 'HOW IT WORKS'}</small><h2>${m.name}</h2><p class="what">${m.what}</p><h4>THE RULES</h4><ol>${m.how.map(x => `<li>${x}</li>`).join('')}</ol>
-    <p class="pay">${m.daily ? 'Pays cash for every job you finish.' : 'No pay in this mode. Only your record.'}</p><b class="tap">TAP TO ${then ? 'START' : 'CLOSE'}</b></div>`;
+    <p class="pay">${m.pay || (m.daily ? 'Pays cash for every job you finish.' : 'No pay in this mode. Only your record.')}</p><b class="tap">TAP TO ${then ? 'START' : 'CLOSE'}</b></div>`;
   E.classList.add('on'); E.classList.remove('ready');
   const t0 = performance.now();
   setTimeout(() => E.classList.add('ready'), 900);
@@ -3778,14 +3791,20 @@ function modeSetup() {
     G.total = 1;
   }
   if (M.id === 'duel') {
-    G.policeIn = true; S.hunch = 6;
-    const c = mkCop('police', G.door.x, G.door.y); c.gum = true; c.trait = 'normal'; c.look = Object.assign({}, GUM_LOOK); c.enterDelay = 1.2;
-    c.say = { txt: pick(LINES.duel), t: 3 };
-    G.cops.push(c); newRoute(c);
+    S.hunch = 6; gumEnter();
   }
 }
+function gumEnter() { // the detective is there from the first second (this mode, and two of the nightmares)
+  G.policeIn = true; const c = mkCop('police', G.door.x, G.door.y); c.gum = true; c.trait = 'normal'; c.look = Object.assign({}, GUM_LOOK); c.enterDelay = 1.2;
+  c.say = { txt: pick(LINES.duel), t: 3 };
+  G.cops.push(c); newRoute(c);
+}
+function gumHunch(gum, lo, hi, dt) { // every so often he goes and looks near where you really are
+  const S = G.ms, p = G.p; if (!gum || gum.enterDelay > 0 || gum.state === 'chase' || gum.stun > 0) return;
+  S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(lo, hi); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(LINES.duelHunt), t: 2.4 }; }
+}
 function modeDarkness() {
-  if (!G || !G.mode) return 0; const M = G.mode;
+  if (!G) return 0; if (G.run) return (nightRule() || {}).dark ? .94 : 0; if (!G.mode) return 0; const M = G.mode;
   if (M.id === 'lights' || M.mut.dark) return .94;
   if (M.id === 'rush' && M.round >= 2) return Math.min(.82, .3 + (M.round - 2) * .1);
   return 0;
@@ -3829,6 +3848,7 @@ function modeDark() {
     hole(cop.x, cop.y, R, .85, cop.dkC.poly);
   }
   if (G.dog && !(G.dog.wait > 0)) hole(G.dog.x, G.dog.y - 8, 36, .8);
+  for (const m of G.cams || []) if (!(m.off > 0) && !(G.blackT > 0)) hole(m.x, m.y, 60, .8);
   if (G.vanT >= 0 && G.vanArr > 0) hole(G.van.x, G.van.y, 110, .9);
   if (G.exit2 && G.vanT >= 0) hole(G.exit2.x, G.exit2.y, 70, .9);
   for (const v of G.vents) for (const e of [v.a, v.b]) if (dist(p.x, p.y, e[0], e[1]) < 220) hole(e[0], e[1], 28, .6);
@@ -3853,7 +3873,7 @@ function duelUpdate(dt) {
     if (m[k] === 3) popTxt({ x: p.x, y: p.y - 86, txt: 'HE KNOWS THIS SPOT NOW', col: TAG_RED, life: 1.8, big: 1 }); }
   if (!p.hidden) S.lastHide = null;
   if (!gum || gum.enterDelay > 0) return;
-  if (gum.state !== 'chase' && gum.stun <= 0) { S.hunch -= dt; if (S.hunch <= 0) { S.hunch = rnd(9, 14); investigate(gum, p.x + rnd(-150, 150), p.y + rnd(-150, 150)); gum.say = { txt: pick(LINES.duelHunt), t: 2.4 }; } }
+  gumHunch(gum, 9, 14, dt);
   if (p.hidden && gum.stun <= 0 && dist(gum.x, gum.y, p.x, p.y) < 42 && duelKnows(p.hidden.h)) { gum.say = { txt: LINES.duelSpot[0], t: 2.6 }; busted('The detective knew your hiding spot.'); }
 }
 function modeTick(el) {
@@ -3932,6 +3952,105 @@ function modeScene(kind, title, look) {
     vignette(c, W, H); const T = fitTitle(title, S.wide ? W * .62 : W, 58), y = Math.max(H * .065 + T * .8, H * .11); fadeTop(c, W, y + T * 2, t * 2.4 - .6); filmTitle(c, title, cx, y, T, t - .35); letterbox(c, W, H, S.wide ? 1 : .6); cutBlack(c, W, H, 1 - t * 3);
   };
 }
+// ===== SECOND VISITS: remix maps and nightmare mode (both on the board in FREE HEIST, both pay) =====
+// Remix: a place you have cleared, set up differently. Nightmare: the second run through all 12, like replaying Adventure in Plants vs. Zombies.
+// RUN_ON is the kind of job being picked or played, G.run the one this level was built with. Normal jobs, story, modes and the tutorial: null.
+let RUN_ON = null; // null | 'remix' | 'night'
+const RUN_PAY = { remix: 1.25, night: 1.5 }, REMIX_LOCK = .4;
+const RUNS = {
+  remix: { name: 'REMIX', col: '#c9a15a', pay: 'Pays 25% more than the normal job, every time.',
+    what: 'You cleared this place, and they noticed. It has been set up again from scratch.',
+    how: ['Kids stand in corners and along the walls, where they never stood before.', 'The cameras hang in new places. Even the first four locations have one.', 'Some hiding spots are locked. A chain and a padlock show which.', 'Every cleared location has a remix on Easy, Medium and Hard.'] },
+  night: { name: 'NIGHTMARE', col: '#b3141f', pay: 'Pays 50% more than Hard, and a bonus the first time you survive each night.',
+    what: 'You have beaten all twelve. Now do it again, in order, with everybody awake.',
+    how: ['There is only one difficulty, and it is above Hard.', 'More police, sharper eyes, and the alarm climbs faster.', 'Every night has its own rule. The briefing tells you which one.', 'Survive a night to open the next. The twelfth has no mercy at all.'] },
+};
+// One rule per place. n and s are shown on the card and when the job starts, `note` is the briefing.
+// dog/gum: they come here too, tattle: every kid talks, in: police inside from the start, lock: share of hiding spots locked, cams: extra cameras,
+// vents: welded shut, noise: how fast cover gives you away, cops: extra officers, van: seconds it waits, alarm: level it starts at, dark: torch only
+const NIGHTS = [
+  { n: 'OFF THE LEASH', s: 'a police dog comes with the first car', dog: 1, note: 'Same playground. This time they bring a dog. Cover will not fool it, so use the vents or change your clothes.' },
+  { n: 'ROLL CALL', s: 'every kid tattles, every time', tattle: 1, note: 'The whole class has been told what to do. Take one, and all the others go for the police.' },
+  { n: 'TIPPED OFF', s: 'the police are inside, and they know your face', in: 2, note: 'Somebody talked. The police are at the pool before you are, and they will not wait for the first snatch.' },
+  { n: 'LOCKDOWN', s: 'most hiding spots are locked', lock: .6, note: 'The mall has chained up its cupboards. Find out early which ones still open.' },
+  { n: 'WELDED SHUT', s: 'the vents are closed for good', vents: 1, note: 'They found the vents. All of them. You walk in and you walk out.' },
+  { n: 'NOT A SOUND', s: 'cover gives you away twice as fast', noise: .5, note: 'Hush Hall at its quietest. A hiding spot buys you a moment, no more.' },
+  { n: 'FULL PATROL', s: 'two more officers answer the call', cops: 2, note: 'The Council pays for the whole shift now. Expect a crowd on floor 88.' },
+  { n: 'POWER CUT', s: 'no light but your torch', dark: 1, note: 'Somebody pulled the fuses. You will see their torches before you see them.' },
+  { n: 'LAST TRAIN', s: 'the van waits only 10 seconds', van: 10, note: 'The driver will not sit outside a station for long. Know your way out before the last pocket.' },
+  { n: 'NEW SECURITY', s: 'more cameras, and the alarm is already up', cams: 2, alarm: 1, note: 'After last time they bought cameras. A lot of cameras. The alarm is half awake before you touch anything.' },
+  { n: 'THE DETECTIVE', s: 'Gumdrop is already inside, looking for you', gum: 1, note: 'Gumdrop asked for this one himself. He is walking the fair right now, and he plays his hunches.' },
+  { n: 'NO MERCY', s: 'no light, Gumdrop inside, a van in a hurry', dark: 1, gum: 1, van: 14, note: 'The last one. The power is out, the detective is waiting and the driver is nervous. Finish it.' },
+];
+const nightRule = () => (G && G.run === 'night' && NIGHTS[G.mi]) || null;
+
+// ---------- progress: SAVE.remix and SAVE.night each hold their own { clears, stars } (the night uses only the HARD place in the list) ----------
+const runBook = run => run ? SAVE[run] || (SAVE[run] = { clears: {}, stars: {} }) : SAVE;
+const runClears = (run, id) => (runBook(run).clears || {})[id] || [false, false, false];
+const cleared = i => clearsOf(MAPS[i].id).every(Boolean), clearedN = () => MAPS.filter((m, i) => cleared(i)).length, nightOpen = () => clearedN() === MAPS.length;
+const nightsN = () => MAPS.filter(m => runClears('night', m.id)[2]).length;
+const runUnlocked = (run, i) => run === 'remix' ? cleared(i) : run === 'night' ? nightOpen() && (i === 0 || runClears('night', MAPS[i - 1].id)[2]) : mapUnlocked(i);
+const threat = () => G.run === 'night' ? 'NIGHTMARE' : (G.run === 'remix' ? 'REMIX, ' : '') + DIFFS[G.diff];
+function runOpened(mi, was) { // new things a normal job has just opened. was: this place had been cleared before
+  return was || !cleared(mi) ? [] : [`REMIX OPEN: ${MAPS[mi].name.toUpperCase()}`, nightOpen() ? 'NIGHTMARE MODE OPEN' : ''];
+}
+
+// ---------- setting up the level ----------
+const camsHere = mi => mi >= CAM_FROM || RUN_ON === 'remix' || !!(RUN_ON === 'night' && NIGHTS[mi].cams);
+const dogHere = () => G.mi >= DOG_FROM || !!(nightRule() || {}).dog;
+const newKidSpot = n => G.run === 'remix' ? n >= 3 && n < 6 : n >= 6; // n: open tiles around it. A remix uses only the corners and walls that a normal job never uses
+function lockHides(share, salt) { // always the same ones, so you can learn them. A spot whose cooldown never ends is closed for everybody
+  const L = G.hides.slice().sort((a, b) => hsh(a.tx, a.ty, salt) - hsh(b.tx, b.ty, salt)), n = Math.min(Math.ceil(L.length * share), L.length - 2); for (const h of L.slice(0, Math.max(0, n))) { h.lock = true; h.cd = Infinity; }
+}
+function runSetup() { // after the people have their places, before cameras, loot and pranks
+  const K = G.cop, N = nightRule(); if (G.run === 'remix') return lockHides(REMIX_LOCK, 77); if (!N) return;
+  K.maxPolice += 1 + (N.cops || 0); if (N.cops) K.first += 1;
+  if (N.lock) lockHides(N.lock, 78); if (N.noise) G.mods.hide *= N.noise; if (N.vents) for (const v of G.vents) { v.sealed = v.told = true; v.sealT = 1; }
+  if (N.in) { G.policeIn = true; const far = G.wps.filter(w => dist(w.x, w.y, G.p.x, G.p.y) > 330); for (let i = 0; i < N.in; i++) { const w = far.length ? far.splice(Math.floor(Math.random() * far.length), 1)[0] : G.door, c = mkCop('police', w.x, w.y); G.cops.push(c); newRoute(c); } }
+  if (N.gum) { gumEnter(); G.ms.hunch = 9; }
+}
+function runAlarm() { const N = nightRule(); if (N && N.alarm && G.alarm) { G.alarm.lv = N.alarm; G.cop.patrol *= 1.18; } }
+function runUpdate(dt) {
+  const N = nightRule(); if (N && N.gum) gumHunch(G.cops.find(c => c.gum), 11, 17, dt);
+  if (!G.runTold && HUD.bT <= 0) { G.runTold = true; if (!G.hot) { const n = G.hides.filter(h => h.lock).length; HUD.banner(N ? `${N.n}|${N.s}` : `REMIX|${G.mi < CAM_FROM ? 'a camera is watching' : 'cameras moved'}, ${n} hiding spots locked`, 3.6, true); } }
+}
+function lockTap(h) { SFX.clunk(); if (!hunted()) popTxt({ x: h.x, y: h.y - 34, txt: 'LOCKED', col: TAG_AMBER, life: 1, big: 1 }); }
+function lockPic(c) { // a steel chain pulled tight across the front, and a brass padlock
+  const link = (x0, y0, x1, y1) => { const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 3.1), a = Math.atan2(y1 - y0, x1 - x0); for (const [o, col, w] of [[1, 'rgba(0,0,0,.55)', 2.2], [0, '#8d959e', 1.3]]) for (let i = 0; i <= n; i++) { c.save(); c.translate(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n + o + Math.sin(i / n * 3.14) * 1.6); c.rotate(a); c.strokeStyle = col; c.lineWidth = i % 2 ? w * .7 : w; ell(c, 0, 0, 2.3, i % 2 ? .5 : 1.4); c.stroke(); c.restore(); } };
+  link(-15, -9, 15, 9); link(-15, 9, 15, -9);
+  oval(c, 'rgba(0,0,0,.4)', .8, 5, 7.4, 6); c.strokeStyle = '#23262b'; c.lineWidth = 3.2; c.beginPath(); c.arc(0, -2, 3.8, Math.PI, 0); c.stroke(); c.strokeStyle = '#c6ccd3'; c.lineWidth = 1.9; c.beginPath(); c.moveTo(-3.8, 1); c.lineTo(-3.8, -2); c.arc(0, -2, 3.8, Math.PI, 0); c.lineTo(3.8, 1); c.stroke();
+  bit(c, '#2a200c', -6.7, -.7, 13.4, 11.4); c.fillStyle = lg(c, -6, 0, 6, 10, '#d8b25c', '#a57d30', '#6d5019'); c.fillRect(-6, 0, 12, 10); bit(c, 'rgba(255,240,200,.5)', -6, 0, 12, .8); oval(c, '#1a1408', 0, 4, 1.5); bit(c, '#1a1408', -.7, 4, 1.4, 3.6);
+}
+function drawLock(h) { if (!onScreen(h.x, h.y, 30)) return; ctx.save(); ctx.translate(h.x, h.y); stamp(ctx, 'hidelock', 40, 34, lockPic); ctx.restore(); }
+function runPlan(c, a, u) { // on the blueprint before the job: locked cover is crossed out, cameras are marked
+  if (!G.run) return; c.globalAlpha = a; c.lineWidth = 2.6 * u; c.strokeStyle = '#98a3b3'; for (const h of G.hides) if (h.lock) { const r = 9; c.beginPath(); c.moveTo(h.x - r, h.y - r); c.lineTo(h.x + r, h.y + r); c.moveTo(h.x + r, h.y - r); c.lineTo(h.x - r, h.y + r); c.stroke(); }
+  c.strokeStyle = c.fillStyle = CAM_INK; for (const m of G.cams) { c.lineWidth = 2 * u; c.beginPath(); c.moveTo(m.x, m.y); c.arc(m.x, m.y, 40, Math.PI / 2 - .6, Math.PI / 2 + .6); c.closePath(); c.stroke(); circ(c, m.x, m.y, 5 * u); c.fill(); }
+}
+const CAM_INK = '#67cfe6', runPlanKey = () => !G.run ? [] : [G.cams.length ? [CAM_INK, `${G.cams.length} camera${G.cams.length > 1 ? 's' : ''}`] : 0, G.hides.some(h => h.lock) ? ['#98a3b3', `${G.hides.filter(h => h.lock).length} spots locked`] : 0].filter(Boolean);
+
+// ---------- the board ----------
+const BOARDS = [['job', 'JOBS'], ['remix', 'REMIX'], ['night', 'NIGHTMARE']];
+function boardTabs() { // above the photos: three boards. The other two are always there, so you know what is coming
+  const on = UI.board || 'job', N = clearedN(), box = $('boards'); $('sel').className = $('sel').className.replace(/ ?b-\w+/g, '') + ' b-' + on;
+  box.innerHTML = `<div class="btabs" role="tablist">${BOARDS.map(([k, l]) => `<button class="btab ${k === on ? 'on' : ''}" role="tab" aria-selected="${k === on}" data-b="${k}">${l}</button>`).join('')}</div>` + (on === 'job' ? '' : `<div class="binfo"><button class="mdi" data-info="${on}" aria-label="How it works">i</button><p>${on === 'remix'
+    ? N ? `<b>${N} of 12 open.</b> Places you have cleared, set up again: new spots, moved cameras, locked cover. Pays 25% more.` : '<b>Nothing open yet.</b> Clear a location on Easy, Medium and Hard and its remix opens here.'
+    : nightOpen() ? `<b>${nightsN()} of 12 survived.</b> The same twelve places above Hard, each with its own rule. Pays 50% more than Hard.` : `<b>Locked. ${N} of 12 cleared.</b> Clear every location on Easy, Medium and Hard. Then all twelve come back, much worse.`}</p></div>`);
+  for (const b of box.querySelectorAll('[data-b]')) b.onclick = () => { if (UI.board === b.dataset.b) return; UI.board = b.dataset.b; SFX.click(); UI.renderMaps(); document.querySelector('#sel .sbody').scrollTop = 0; };
+  const i = box.querySelector('[data-info]'); if (i) i.onclick = () => { SFX.click(); showExplain(i.dataset.info); };
+}
+function runCards(run, rot) {
+  const night = run === 'night', next = night && nightOpen() ? MAPS.findIndex(m => !runClears(run, m.id)[2]) : -1;
+  return MAPS.map((m, i) => { const un = runUnlocked(run, i), cl = runClears(run, m.id), all = night ? cl[2] : cl.every(Boolean), st = (runBook(run).stars[m.id] || [0, 0, 0])[2], known = mapUnlocked(i);
+    return `<button class="mcard ${un ? '' : 'lock'} ${i === next ? 'cur' : ''}" data-i="${i}" style="--r:${-rot(i)}deg"><i class="pin"></i>
+      <div class="ph"><img src="${modeThumb(m)}" alt=""><span class="mnum">${night ? 'NIGHT ' + (i + 1) : String(i + 1).padStart(2, '0') + ' R'}</span>${un ? '' : '<b class="tape">LOCKED</b>'}${all ? `<b class="stamp ok">${night ? 'SURVIVED' : 'CLEARED'}</b>` : ''}</div>
+      <h3>${known ? m.name : '<span class="redact"></span>'}</h3><small>${night ? un ? NIGHTS[i].n : 'Rule unknown' : m.sub}</small>
+      ${night ? `<div class="nst">${cl[2] ? '★'.repeat(st) + `<i>${'★'.repeat(3 - st)}</i>` : un ? money(rewardFor(i, 2, run).win) : ''}</div>` : `<div class="stars"><em>THREAT</em>${DIFFS.map((d, j) => `<b class="${cl[j] ? 'ok' : un ? 'go' : ''}" title="${d}">${d[0]}</b>`).join('')}</div>`}
+      ${i === next ? '<b class="note">NEXT NIGHT</b>' : ''}${un ? '' : `<span class="why">${night ? nightOpen() ? `Survive night ${i} first` : 'Clear all 12 locations first' : 'Clear it on all 3 first'}</span>`}</button>`; }).join('');
+}
+function pickRun(run, i) { // tapped a photo on the remix or nightmare board. The first time you read how it works
+  firstExplain(run, () => { if (run === 'night') { RUN_ON = run; callingCard(i, 2); } else UI.openDiff(i); });
+}
+const runNote = i => RUN_ON === 'night' ? `${NIGHTS[i].n}: ${NIGHTS[i].note}` : RUN_ON === 'remix' ? 'You have been here before. They moved the cameras, chained up some of the hiding spots and told the kids to stand somewhere else. Look twice.' : '';
 // ===== SNEAKING EXTRAS: hiding in the shadows + the police dog =====
 
 // ---------- shadows ----------
@@ -3966,7 +4085,7 @@ function drawShadeEye() { // closed eye over your head = hard to see; hidden whi
 // It never catches you itself. Hiding spots and shadows don't fool it; vents, swimming and a swapped outfit do.
 const DOG_FROM = 7, SCENT_LIFE = 24, SCENT_STEP = 20;
 function dogArrive() {
-  if (G.dog || G.tut || G.mi < DOG_FROM) return;
+  if (G.dog || G.tut || !dogHere()) return;
   const pol = G.cops.filter(c => c.type === 'police'), h = pol.find(c => !isFat(c)) || pol[0]; if (!h) return;
   G.dog = { x: h.x, y: h.y, face: 0, side: 1, h, state: 'heel', wait: (h.enterDelay || 0) + .3, cd: 4, floor: -1, sniff: 0, bark: 0, stun: 0, stunK: '', path: null, rp: 0, moving: false, ph: Math.random() * 9, spd: 98 + G.diff * 8 };
   G.dogTip = 2.4;
@@ -3991,7 +4110,7 @@ function dogStep(D, tx, ty, spd, dt) {
 }
 function dogUpdate(dt) {
   if (G.dogTip > 0) { G.dogTip -= dt; if (G.dogTip <= 0) HUD.banner('POLICE DOG|vents and new clothes break your scent', 3); }
-  if (G.tut || G.mi < DOG_FROM) return;
+  if (G.tut || !dogHere()) return;
   const p = G.p, D = G.dog; scentUpdate(); if (!D) return;
   if (p.disg && p.disg !== D.disg) { G.scent.length = 0; if (D.state === 'track') { dogLose(D, 'LOST THE SCENT'); D.cd = 8; } } D.disg = p.disg;
   D.moving = false; if (D.wait > 0) { D.wait -= dt; D.x = D.h.x; D.y = D.h.y; return; }
@@ -4693,15 +4812,17 @@ const CAM_FROM = 4, CAM = { range: 165, half: .3, swing: .95, see: .75, rest: 6 
 const ALARM_T = mi => mi <= 1 ? 75 : 50, ALARM_SAY = ['guards walk faster', 'one more guard is coming', 'cops see further'];
 function securitySetup() {
   G.cams = []; G.alarm = null; if (G.tut || G.mode) return; G.alarm = { v: 0, lv: 0 };
-  if (G.mi < CAM_FROM) return;
-  const want = (G.mi >= 8 ? 2 : 1) + (G.diff === 2 ? 1 : 0), spots = [], p = G.p, V = G.vault && G.vault.safe, ok = (x, y) => '.,'.includes(G.grid[y][x]);
+  runAlarm();
+  const usual = G.mi < CAM_FROM ? 0 : (G.mi >= 8 ? 2 : 1) + (G.diff === 2 ? 1 : 0), remix = G.run === 'remix', want = remix ? Math.max(1, usual) : usual + ((nightRule() || {}).cams || 0); if (!want) return;
+  const spots = [], p = G.p, V = G.vault && G.vault.safe, ok = (x, y) => '.,'.includes(G.grid[y][x]);
   for (let y = 0; y < MH - 3; y++) for (let x = 2; x < MW - 2; x++) {
-    if (G.grid[y][x] !== '#' || !ok(x, y + 1) || G.grid[y][x - 1] !== '#' || G.grid[y][x + 1] !== '#') continue;
+    const desk = remix && G.grid[y + 1][x] === 'T' && ok(x, y + 2); if (G.grid[y][x] !== '#' || !(ok(x, y + 1) || desk) || G.grid[y][x - 1] !== '#' || G.grid[y][x + 1] !== '#') continue;
     const X = x * TILE + 16, Y = (y + 1) * TILE + 3; if (dist(X, Y, p.x, p.y) < 230 || dist(X, Y, G.van.x, G.van.y) < 130 || (V && dist(X, Y, V.x, V.y) < 80)) continue;
-    let see = 0; for (let i = -6; i <= 6; i++) see += castRay(X, Y, Math.PI / 2 + i / 6 * (CAM.swing + CAM.half), CAM.range); spots.push({ x: X, y: Y, k: see * (.8 + hsh(x, y, 61) * .4) });
+    let see = 0; for (let i = -6; i <= 6; i++) see += castRay(X, Y, Math.PI / 2 + i / 6 * (CAM.swing + CAM.half), CAM.range); spots.push({ x: X, y: Y, desk, k: see * (.8 + hsh(x, y, 61) * .4) });
   }
   spots.sort((a, b) => b.k - a.k); // same places every time, so you can learn them
-  for (const gap of [220, 130]) for (const s of spots) { if (G.cams.length >= want) break; if (G.cams.every(c => dist(c.x, c.y, s.x, s.y) > gap)) G.cams.push({ x: s.x, y: s.y, a: Math.PI / 2, ph: G.cams.length * 2.1, t: 0, sus: 0, cd: 0 }); }
+  const choose = (n, not) => { const L = []; for (const desk of not.length ? [false, true] : [false]) for (const shy of not.length ? [90, 60, 30] : [0]) for (const gap of [220, 130]) for (const s of spots) { if (L.length >= n) break; if (!!s.desk !== desk) continue; if (L.every(c => dist(c.x, c.y, s.x, s.y) > gap) && not.every(c => dist(c.x, c.y, s.x, s.y) > shy)) L.push(s); } return L; }; // few free walls: closer to the old places, but never onto them, and then above a desk
+  G.cams = choose(want, remix && usual ? choose(3, []) : []).map((s, i) => ({ x: s.x, y: s.y, a: Math.PI / 2, ph: i * 2.1, t: 0, sus: 0, cd: 0 })); // a remix never uses the places of the normal job, on any difficulty
 }
 function camSees(c) {
   const p = G.p; if (c.off > 0 || p.hidden || p.crawl || p.invis > 0 || (p.disg && !G.exposed)) return false;
@@ -4722,7 +4843,7 @@ function securityUpdate(dt) {
     if (c.sus >= 1) camAlarm(c);
     if (!SAVE.camTip && G.alertT <= 0 && HUD.bT <= 0 && dist(c.x, c.y, p.x, p.y) < 210) { SAVE.camTip = true; persist(); HUD.banner('SECURITY CAMERA|slip past while it looks away', 3, true); }
   }
-  if (G.vanT < 0 && A.lv < 3) { A.v += dt / ALARM_T(G.mi); if (A.v >= 1) alarmUp(); }
+  if (G.vanT < 0 && A.lv < 3) { A.v += dt / ALARM_T(G.mi) * (G.run === 'night' ? 1.4 : 1); if (A.v >= 1) alarmUp(); }
 }
 function greedyGrab() { // called for every candy taken: keep grabbing while SPOTTED is up and the alarm climbs, faster each time
   const A = G.alarm; if (!A) return; if (!(G.alertT > 0)) { A.greed = 0; return; } // first one: this is what gets you spotted
@@ -5257,7 +5378,7 @@ function altSetup() {
   G.alt = null; const a = G.tut || G.mode ? null : ALT_GATE[G.map.id]; if (!a) return; const [tx, ty] = a, dx = tx === 0 ? -1 : tx === MW - 1 ? 1 : 0, dy = dx ? 0 : 1, x = tx * TILE + 16, y = ty * TILE + 16;
   G.alt = { tx, ty, x, y, dx, dy, px: x + dx * 56, py: y + dy * 50, ang: dx ? 0 : Math.PI / 2, st: 'shut', t: 0, use: G.story == null && !(G.mi === 0 && G.diff === 0) && Math.random() < ALT_ODDS };
 }
-const vanWait = () => VAN_WAIT + (G.help === 'driver' ? 8 : 0);
+const vanWait = () => ((nightRule() || {}).van || VAN_WAIT) + (G.help === 'driver' ? 8 : 0);
 function vanCall() { // the last pocket is empty
   G.vanT = vanWait(); G.vanArr = 0; if (G.alt && G.alt.use) { G.alt.st = 'wait'; G.alt.t = 0; }
 }
@@ -5279,7 +5400,7 @@ function drawAlt() { // drawn over the painted map: the shutter, or the gate beh
 const HELP = [
   { id: 'drill', n: 'GOOD DRILL', s: 'the safe drill does not jam', k: .2, ok: () => true },
   { id: 'driver', n: 'CALM DRIVER', s: 'the van waits 8 seconds more', k: .12, ok: () => true },
-  { id: 'camera', n: 'CAMERA GUY', s: 'one camera off for 60 seconds', k: .12, ok: mi => mi >= CAM_FROM },
+  { id: 'camera', n: 'CAMERA GUY', s: 'one camera off for 60 seconds', k: .12, ok: mi => camsHere(mi) },
 ];
 const helpCost = (h, mi, d) => Math.max(4, Math.round(rewardFor(mi, d).win * h.k));
 const helpFor = mi => STORY_ON == null ? HELP.filter(h => h.ok(mi)) : [];
@@ -5297,13 +5418,13 @@ function helpCard(mi, d) { // the row on the briefing card. Nothing is picked un
 function heistSetup() { maskSetup(); G.help = null; G.rad = G.tut || G.mode ? null : { left: ASK_MAX, ask: -1, reply: 0 }; }
 function heistUpdate(dt) { maskUpdate(dt); askUpdate(dt); altUpdate(dt); }
 // ===== STORMY NIGHTS: now and then it rains on the outdoor places, and thunder drowns out a snatch =====
-// Decided per job in stormSetup (STORM_ODDS, normal heists on OUTDOOR maps only: never in modes, Story Mode or the tutorial). Lightning always comes
+// Decided per job in stormSetup (STORM_ODDS, normal heists and remixes on OUTDOOR maps only: never in nightmare mode, modes, Story Mode or the tutorial). Lightning always comes
 // first, the thunder THUNDER_LAG seconds later. For COVER_T seconds from the first clap nobody hears a candy being taken: no SPOTTED, no police call.
 // It only hides the sound: an officer, a kid or a bystander who sees it reacts as always. All times are on the clock of the level (G.t).
 const STORM_ODDS = .4, THUNDER_LAG = 1.2, COVER_T = 2, BOLT_GAP = [12, 18];
 let STORM_FORCE = null; // tests: true or false instead of rolling the dice
 function stormSetup() {
-  G.storm = null; const roll = STORM_FORCE ?? Math.random() < STORM_ODDS; if (!roll || !OUTDOOR[G.map.theme] || G.tut || G.mode || G.story != null) return;
+  G.storm = null; const roll = STORM_FORCE ?? Math.random() < STORM_ODDS; if (!roll || !OUTDOOR[G.map.theme] || G.tut || G.mode || G.run === 'night' || G.story != null) return;
   G.storm = { at: null, clap: false }; wetGround(); // at: when the current (or next) lightning strikes
 }
 function stormUpdate() { // only runs once the job has started
@@ -6270,7 +6391,7 @@ const HUD = {
   paused: false, bT: 0, hintGone: false,
   start() {
     show(null); $('hud').classList.add('on'); this.paused = false; running = true; this.bT = 0; this.wasSp = false; $('banner').className = ''; this.spot();
-    $('hMap').textContent = G.map.name; $('hDiff').textContent = G.tut ? 'Training run' : G.mode ? MODE_BY[G.mode.id].name + ' · ' + DIFFS[G.diff] : DIFFS[G.diff] + ' · ' + G.map.sub;
+    $('hMap').textContent = G.map.name; $('hDiff').textContent = G.tut ? 'Training run' : G.mode ? MODE_BY[G.mode.id].name + ' · ' + DIFFS[G.diff] : G.run === 'night' ? 'NIGHTMARE · ' + NIGHTS[G.mi].n : threat() + ' · ' + G.map.sub;
     $('coach').classList.toggle('on', !!G.tut); $('hint').style.display = G.tut ? 'none' : ''; if (G.tut) this.coach();
     $('abName').textContent = G.ch.abil.name; drawAbIcon($('abIcon'), G.ch.abil.id); drawAbIcon($('abNoteI'), G.ch.abil.id); applyAbBtn(); applyMini(false); this.abWas = 0;
     this.hintGone = false; $('hint').style.opacity = 1; setTimeout(() => this.hideHint(), 6000);
@@ -6354,7 +6475,7 @@ const UI = {
     this.cur = id; show(id); $('hud').classList.remove('on');
     if (id === 'saves') this.renderSaves();
     if (id === 'settings') this.renderSettings();
-    if (id === 'sel' || id === 'menu' || id === 'modes') { STORY_ON = null; MODE_ON = null; }
+    if (id === 'sel' || id === 'menu' || id === 'modes' || id === 'story') { STORY_ON = null; MODE_ON = null; RUN_ON = null; }
     if (id === 'modes') renderModes();
     if (id === 'story') renderStory();
     if (id === 'sel') this.renderMaps(); if (id === 'shop') this.renderShop(); this.wallet();
@@ -6421,8 +6542,9 @@ const UI = {
   renderMaps() {
     const rot = i => [-1.6, 1.2, -.7, 1.7, -1.3, .8, -1.5, 1.1, -.6, 1.6, -1, .7][i % 12];
     const nextI = MAPS.findIndex((m, i) => mapUnlocked(i) && !clearsOf(m.id).every(Boolean));
-    let h = `<button class="mcard tutc" id="tutCard" style="--r:-1.4deg"><i class="pin"></i><div class="ph"><img src="${modeThumb(TUT_MAP)}" alt=""><span class="mnum">00</span>${SAVE.tutDone ? '<b class="stamp ok">DONE</b>' : ''}</div><h3>${TUT_MAP.name}</h3><small>Training run${SAVE.tutDone ? '' : `, pays ${money(100)}`}</small>${SAVE.tutDone ? '' : '<b class="note">START HERE</b>'}</button>`;
-    h += MAPS.map((m, i) => {
+    boardTabs(); const run = UI.board === 'job' ? null : UI.board || null;
+    let h = run ? runCards(run, rot) : `<button class="mcard tutc" id="tutCard" style="--r:-1.4deg"><i class="pin"></i><div class="ph"><img src="${modeThumb(TUT_MAP)}" alt=""><span class="mnum">00</span>${SAVE.tutDone ? '<b class="stamp ok">DONE</b>' : ''}</div><h3>${TUT_MAP.name}</h3><small>Training run${SAVE.tutDone ? '' : `, pays ${money(100)}`}</small>${SAVE.tutDone ? '' : '<b class="note">START HERE</b>'}</button>`;
+    if (!run) h += MAPS.map((m, i) => {
       const un = mapUnlocked(i), cl = clearsOf(m.id), all = cl.every(Boolean), cur = i === nextI, go = un ? cl.indexOf(false) : -1;
       return `<button class="mcard ${un ? '' : 'lock'} ${cur ? 'cur' : ''}" data-i="${i}" style="--r:${rot(i)}deg"><i class="pin"></i>
         <div class="ph"><img src="${modeThumb(m)}" alt=""><span class="mnum">${String(i + 1).padStart(2, '0')}</span>${un ? '' : '<b class="tape">NO INTEL</b>'}${all ? '<b class="stamp ok">CLEARED</b>' : ''}</div>
@@ -6431,26 +6553,26 @@ const UI = {
         ${(SAVE.vault || {})[m.id] ? `<img class="mgold" src="${goldIcon()}" alt="Vault emptied" title="Vault emptied">` : ''}${cur && !all ? '<b class="note">NEXT JOB</b>' : ''}${un ? '' : `<span class="why">Clear ${String(i).padStart(2, '0')} on all 3 first</span>`}</button>`;
     }).join('');
     $('mapRow').innerHTML = h + '<svg id="yarnB"></svg><svg id="yarn" aria-hidden="true"></svg>';
-    $('tutCard').onclick = () => startTutorial();
-    for (const b of $('mapRow').querySelectorAll('.mcard[data-i]')) b.onclick = () => { const i = +b.dataset.i; if (!mapUnlocked(i)) { toast('No intel yet. Clear the location before it on Easy, Medium and Hard.'); b.animate([{ transform: 'rotate(var(--r)) translateX(-4px)' }, { transform: 'rotate(var(--r)) translateX(3px)' }, { transform: 'rotate(var(--r))' }], 180); return; } this.openDiff(i); };
+    if (!run) $('tutCard').onclick = () => startTutorial();
+    for (const b of $('mapRow').querySelectorAll('.mcard[data-i]')) b.onclick = () => { const i = +b.dataset.i; if (!runUnlocked(run, i)) { toast(run ? b.querySelector('.why').textContent + '.' : 'No intel yet. Clear the location before it on Easy, Medium and Hard.'); b.animate([{ transform: 'rotate(var(--r)) translateX(-4px)' }, { transform: 'rotate(var(--r)) translateX(3px)' }, { transform: 'rotate(var(--r))' }], 180); return; } run ? pickRun(run, i) : this.openDiff(i); };
     requestAnimationFrame(() => this.drawYarn());
     const cur = $('mapRow').querySelector('.mcard.cur'); if (cur) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: 'smooth' }), 450);
   },
   drawYarn() { // red string pinned from photo to photo, sagging between pins
     const row = $('mapRow'), svg = $('yarn'); if (!svg) return;
     const R = row.getBoundingClientRect(); for (const v of [svg, $('yarnB')]) { v.setAttribute('width', R.width); v.setAttribute('height', row.scrollHeight); v.style.height = row.scrollHeight + 'px'; }
-    const pts = [...row.querySelectorAll('.pin')].map(p => { const b = p.getBoundingClientRect(); return [b.left - R.left + b.width / 2, b.top - R.top + b.height / 2]; });
+    const cards = [...row.querySelectorAll('.mcard')], pts = [...row.querySelectorAll('.pin')].map(p => { const b = p.getBoundingClientRect(); return [b.left - R.left + b.width / 2, b.top - R.top + b.height / 2]; });
     let d = '', dl = '', back = ''; // from one row to the next it runs behind the photos, so it never crosses a name
-    for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c, e] = pts[i], sag = 12 + Math.abs(c - a) * .05; const seg = `M${a},${b} Q${(a + c) / 2},${Math.max(b, e) + sag} ${c},${e} `; if (i <= 1 || mapUnlocked(i - 1)) { if (Math.abs(e - b) > 60) back += seg; else d += seg; } else dl += seg; }
+    for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c, e] = pts[i], sag = 12 + Math.abs(c - a) * .05; const seg = `M${a},${b} Q${(a + c) / 2},${Math.max(b, e) + sag} ${c},${e} `; if (!cards[i].classList.contains('lock')) { if (Math.abs(e - b) > 60) back += seg; else d += seg; } else dl += seg; }
     svg.innerHTML = `<path d="${d}" class="y0"/><path d="${d}" class="y1"/>`; $('yarnB').innerHTML = `<path d="${back}" class="y0"/><path d="${dl}" class="y2"/><path d="${back}" class="y1"/>`;
   },
   openDiff(i) {
-    SFX.click(); const m = MAPS[i], cl = clearsOf(m.id);
-    $('dImg').src = modeThumb(m); $('dNum').textContent = `CASE FILE ${String(i + 1).padStart(3, '0')}`;
+    SFX.click(); const run = UI.board === 'remix' ? 'remix' : null, m = MAPS[i], cl = runClears(run, m.id);
+    $('dImg').src = modeThumb(m); $('dNum').textContent = `CASE FILE ${String(i + 1).padStart(3, '0')}${run ? ', REMIX' : ''}`;
     $('dName').textContent = m.name; $('dSub').innerHTML = `${m.sub}<br>Security: ${THEMES[m.theme].guard.name.toLowerCase()}s`;
-    $('dOpts').innerHTML = DIFFS.map((d, j) => { const r = rewardFor(i, j), un = diffUnlocked(i, j), st = ((SAVE.stars || {})[m.id] || [0, 0, 0])[j];
-      return `<button class="dopt ${cl[j] ? 'done' : ''}" data-d="${j}" ${un ? '' : 'disabled'}><i class="bars">${[0, 1, 2].map(k => `<i class="${k <= j ? 'on' : ''}"></i>`).join('')}</i><span>${d}<u>${['Low threat', 'High threat', 'Severe threat'][j]}</u></span>${cl[j] ? `<em class="dst">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></em>` : '<em></em>'}<small>${un ? `${money(r.win)}${cl[j] ? '' : `<u>first time +${money(r.first)}</u>`}` : `Clear ${DIFFS[j - 1].toLowerCase()} first`}</small></button>`; }).join('');
-    for (const b of $('dOpts').querySelectorAll('.dopt')) b.onclick = () => { if (b.disabled) return; $('diffBox').classList.remove('on'); callingCard(i, +b.dataset.d); };
+    $('dOpts').innerHTML = DIFFS.map((d, j) => { const r = rewardFor(i, j, run), un = diffUnlocked(i, j), st = ((runBook(run).stars || {})[m.id] || [0, 0, 0])[j];
+      return `<button class="dopt ${cl[j] ? 'done' : ''}" data-d="${j}" ${un ? '' : 'disabled'}><i class="bars">${[0, 1, 2].map(k => `<i class="${k <= j ? 'on' : ''}"></i>`).join('')}</i><span>${d}<u>${['Low threat', 'High threat', 'Severe threat'][j]}</u></span>${cl[j] ? `<em class="dst">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></em>` : '<em></em>'}<small>${un ? `${money(r.win)}${cl[j] || !r.first ? '' : `<u>first time +${money(r.first)}</u>`}` : `Clear ${DIFFS[j - 1].toLowerCase()} first`}</small></button>`; }).join('');
+    for (const b of $('dOpts').querySelectorAll('.dopt')) b.onclick = () => { if (b.disabled) return; $('diffBox').classList.remove('on'); RUN_ON = run; callingCard(i, +b.dataset.d); };
     $('diffBox').classList.add('on');
   },
   renderShop() {
@@ -6631,14 +6753,14 @@ function startTutorial() { SFX.init(); wipe(() => { startLevel(-1, 0); UI.cur = 
 function callingCard(i, d) {
   const m = MAPS[i], th = THEMES[m.theme], me = CHARS.find(c => c.id === SAVE.eq.char) || CHARS[0];
   $('ccImg').src = modeThumb(m); $('ccPl').textContent = m.name;
-  $('ccD').textContent = `Job ${String(i + 1).padStart(2, '0')} · ${m.sub} · ${DIFFS[d]}`;
+  $('ccD').textContent = `${RUN_ON === 'night' ? 'Night' : RUN_ON ? 'Remix' : 'Job'} ${String(i + 1).padStart(2, '0')} · ${m.sub} · ${RUN_ON === 'night' ? 'NIGHTMARE' : DIFFS[d]}`;
   $('ccP').textContent = `To the staff of ${m.name}. Count it now, while it is still there. We will not be long.`;
-  $('ccG').textContent = `Security: ${th.guard.name.toLowerCase()}s, on patrol from the start. Police answer the first snatch.${i >= 2 ? ' Here they predict, flank and search cover.' : ''}`;
-  $('ccBossT').textContent = STORY_ON != null ? 'Objective: ' + OBJ[CHAPTERS[STORY_ON].obj].txt : (STORY[i] || '');
+  $('ccG').textContent = `Security: ${th.guard.name.toLowerCase()}s, on patrol from the start. ${RUN_ON === 'night' && (NIGHTS[i].in || NIGHTS[i].gum) ? 'Police are already inside.' : 'Police answer the first snatch.'}${i >= 2 || RUN_ON === 'night' ? ' Here they predict, flank and search cover.' : ''}`;
+  $('ccBossT').textContent = STORY_ON != null ? 'Objective: ' + OBJ[CHAPTERS[STORY_ON].obj].txt : runNote(i) || STORY[i] || '';
   { const bc = $('ccBossC').getContext('2d'), s = 7.6; bc.clearRect(0, 0, 174, 174); drawPerson(bc, Object.assign({}, BOSS, { noShadow: true }), 87, 98 + 50 * s, 0, Math.PI / 2 - .35, s, false); }
   { const q = $('ccSeal').getContext('2d'), r = 84; q.clearRect(0, 0, 168, 168); q.save(); circ(q, r, r, r); q.clip(); q.fillStyle = '#12161e'; q.fillRect(0, 0, 168, 168); drawGear(q, me.id, ...GEAR_MASK, 0, 0, 168, 168); q.restore(); } // signed with the mask you wear
-  let entry = SAVE.entry || 'front'; if (!m.vents && entry === 'vent') entry = 'front';
-  const opts = [['front', 'FRONT GATE', 'beside the van'], ['back', 'BACK ALLEY', 'by the manhole'], ['vent', 'VENT', 'already inside']];
+  const vents = m.vents && !(RUN_ON === 'night' && NIGHTS[i].vents); let entry = SAVE.entry || 'front'; if (!vents && entry === 'vent') entry = 'front';
+  const opts = [['front', 'FRONT GATE', 'beside the van'], ['back', 'BACK ALLEY', 'by the manhole'], ['vent', 'VENT', 'already inside']].filter(([k]) => k !== 'vent' || vents);
   const drawE = () => { $('ccEntry').innerHTML = opts.map(([k, n, s]) => `<button data-e="${k}" class="${k === entry ? 'on' : ''}">${n}<small>${s}</small></button>`).join(''); $('ccEntry').querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation(); entry = SAVE.entry = b.dataset.e; persist(); SFX.click && SFX.click(); drawE(); }); };
   drawE(); const help = helpCard(i, d);
   wipe(() => { UI.cur = 'card'; show('card'); }); SFX.horn();
@@ -6823,16 +6945,17 @@ const Scenes = {
   },
   van() {
     if (G.tut) return this.tutDone();
-    const mi = G.mi, d = G.diff, m = MAPS[mi], cl = clearsOf(m.id).slice(), first = !cl[d], r = rewardFor(mi, d);
+    const mi = G.mi, d = G.diff, m = MAPS[mi], run = G.run, book = runBook(run), wasDone = cleared(mi), cl = runClears(run, m.id).slice(), first = !cl[d], r = rewardFor(mi, d);
     const per = G.total * 5, base = r.win + per + (first ? r.first : 0), bonus = Math.round(base * (G.mods.reward - 1)), gold = G.vault && G.vault.gold ? VAULT_PAY(mi) : 0, cash = lootPay(), total = base + bonus + gold + cash;
     const wasNextLocked = mi + 1 < MAPS.length && !mapUnlocked(mi + 1);
     // star rating: escaped / never chased / no tattles
     const stars = [true, G.stat.chased === 0, G.stat.tattled === 0], nStars = stars.filter(Boolean).length;
-    SAVE.stars = SAVE.stars || {}; const best = (SAVE.stars[m.id] || [0, 0, 0]).slice(), newBest = nStars > best[d]; best[d] = Math.max(best[d], nStars); SAVE.stars[m.id] = best;
+    book.stars = book.stars || {}; const best = (book.stars[m.id] || [0, 0, 0]).slice(), newBest = nStars > best[d]; best[d] = Math.max(best[d], nStars); book.stars[m.id] = best;
     const stash0 = SAVE.haul || 0; SAVE.haul = stash0 + G.total;
     if (gold) SAVE.vault = Object.assign({}, SAVE.vault, { [m.id]: true });
-    cl[d] = true; SAVE.clears[m.id] = cl; SAVE.candy += total; persist();
-    const unlocked = wasNextLocked && mapUnlocked(mi + 1) ? `NEW TARGET: ${MAPS[mi + 1].name.toUpperCase()}` : (d < 2 && first ? `${DIFFS[d + 1]} UNLOCKED` : '');
+    cl[d] = true; book.clears[m.id] = cl; SAVE.candy += total; persist();
+    const opened = run ? [run === 'night' && first ? nightsN() === MAPS.length ? 'ALL 12 NIGHTS SURVIVED' : `NIGHT ${mi + 2} IS OPEN` : ''] : runOpened(mi, wasDone);
+    const unlocked = run ? '' : wasNextLocked && mapUnlocked(mi + 1) ? `NEW TARGET: ${MAPS[mi + 1].name.toUpperCase()}` : (d < 2 && first ? `${DIFFS[d + 1]} UNLOCKED` : '');
     const ch = G.ch, n = G.total, viaExit = !!G.viaExit, lootPaid = G.lootPaid || 0, num = fileNo(), clock = `02:${String(Math.floor(G.t / 60) % 60).padStart(2, '0')}:${String(Math.floor(G.t % 60)).padStart(2, '0')}`;
     const me = Object.assign({}, ch.look, { sack: ch.look.sack ? .9 : false, fast: true }), light = Object.assign({}, ch.look, { sack: false });
     const praise = pick(LINES.bossGood);
@@ -6876,11 +6999,11 @@ const Scenes = {
         for (let i = 0; i < 3; i++) { const ts = T_END + .25 + i * .2; if (t < ts) continue; const on = stars[i]; once('star' + i, () => on ? SFX.tone(660 + i * 110, .07, 'triangle', .06) : SFX.tone(150, .1, 'sine', .08)); const w = c.measureText(labs[i]).width + f * 1.9, x = V.cx + (i - 1) * sw - w / 2, y = ty + TS * .72 + f * 2; c.globalAlpha = clamp((t - ts) / .2, 0, 1); c.fillStyle = 'rgba(5,7,11,.6)'; c.fillRect(x - 7, y - f, w + 14, f * 2); plainStar(c, x + f * .7, y, f * .78, on ? '#e0ab3f' : '#4b505a'); c.fillStyle = on ? '#eceae4' : '#7f858f'; c.fillText(labs[i], x + f * 1.9, y + 1); } c.restore(); }
       if (done && V.wide) typeLine(c, `STASH TO DATE: ${(stash0 + n).toLocaleString('en-US')} PIECES`, V.cx - 58 * K, H - Math.max(24, H * .075) - 16, clamp(W / 84, 11, 15), t - T_END - .6, { col: '#8f8b80' });
       letterbox(c, W, H, V.wide ? 1 : .6); cutBlack(c, W, H, 1 - (t - T_CUT) * 4);
-    }, report('HEIST REPORT', `NO. ${num}`, [['Job pay', '+' + money(r.win)], [`Candy × ${G.total}`, '+' + money(per)], lootPaid ? ['Cash and safes', '+' + money(lootPaid), 'cash'] : 0, viaExit ? ['Exit', 'Manhole'] : 0, first ? ['First clear', '+' + money(r.first)] : 0, bonus ? ['Crew bonus', '+' + money(bonus)] : 0, gold ? [`<img src="${goldIcon()}" alt="">Golden candy`, '+' + money(gold), 'gold'] : 0, ['Rating', `<span class="stars">${'★'.repeat(nStars)}<i>${'★'.repeat(3 - nStars)}</i></span>`], newBest && best[d] > 1 ? [`Best rating here: ${best[d]} of 3`, null, 'new'] : 0], `<div class="tot"><span data-n="${total}">+${money(total)}</span></div>${unlocked ? `<div class="new">${unlocked}</div>` : ''}`) + `
-      <div class="btns">${d < 2 ? `<button class="btn yel" id="sNext">${ICO.play}PLAY ${DIFFS[d + 1]}</button>` : (mi + 1 < MAPS.length && mapUnlocked(mi + 1) ? `<button class="btn yel" id="sNext">${ICO.play}NEXT PLACE</button>` : '')}<button class="btn" id="sMaps">${ICO.map}MAPS</button><button class="btn red" id="sShop">${ICO.shop}SPEND CASH</button></div>`, T_END + .6);
-    const nx = $('sNext'); if (nx) nx.onclick = () => { if (d < 2) callingCard(mi, d + 1); else callingCard(mi + 1, 0); };
+    }, report('HEIST REPORT', `NO. ${num}`, [[run === 'night' ? 'Nightmare pay' : run ? 'Remix pay' : 'Job pay', '+' + money(r.win)], [`Candy × ${G.total}`, '+' + money(per)], lootPaid ? ['Cash and safes', '+' + money(lootPaid), 'cash'] : 0, viaExit ? ['Exit', 'Manhole'] : 0, first && r.first ? ['First clear', '+' + money(r.first)] : 0, bonus ? ['Crew bonus', '+' + money(bonus)] : 0, gold ? [`<img src="${goldIcon()}" alt="">Golden candy`, '+' + money(gold), 'gold'] : 0, ['Rating', `<span class="stars">${'★'.repeat(nStars)}<i>${'★'.repeat(3 - nStars)}</i></span>`], newBest && best[d] > 1 ? [`Best rating here: ${best[d]} of 3`, null, 'new'] : 0], `<div class="tot"><span data-n="${total}">+${money(total)}</span></div>${[unlocked, ...opened].filter(Boolean).map(x => `<div class="new">${x}</div>`).join('')}`) + `
+      <div class="btns">${run === 'night' ? (mi + 1 < MAPS.length ? `<button class="btn yel" id="sNext">${ICO.play}NEXT NIGHT</button>` : '') : d < 2 ? `<button class="btn yel" id="sNext">${ICO.play}PLAY ${DIFFS[d + 1]}</button>` : (!run && mi + 1 < MAPS.length && mapUnlocked(mi + 1) ? `<button class="btn yel" id="sNext">${ICO.play}NEXT PLACE</button>` : '')}<button class="btn" id="sMaps">${ICO.map}MAPS</button><button class="btn red" id="sShop">${ICO.shop}SPEND CASH</button></div>`, T_END + .6);
+    const nx = $('sNext'); if (nx) nx.onclick = () => { if (run === 'night') callingCard(mi + 1, 2); else if (d < 2) callingCard(mi, d + 1); else callingCard(mi + 1, 0); };
     if (G.story != null) { storyWin(); return; }
-    if (mi === MAPS.length - 1 && !SAVE.ending) { SAVE.ending = true; persist(); const h = $('res'); setTimeout(() => { if (UI.cur === 'scene' && document.contains(h)) Scenes.ending(); }, (T_END + 6) * 1000); } // time to read the report first
+    if (!run && mi === MAPS.length - 1 && !SAVE.ending) { SAVE.ending = true; persist(); const h = $('res'); setTimeout(() => { if (UI.cur === 'scene' && document.contains(h)) Scenes.ending(); }, (T_END + 6) * 1000); } // time to read the report first
     $('sMaps').onclick = () => { G = null; UI.go('sel'); };
     $('sShop').onclick = () => { G = null; UI.go('thieves'); };
   },
@@ -6896,8 +7019,8 @@ function boot(hot) {
   Promise.all(['Anton', 'Oswald', "'Special Elite'"].map(f => document.fonts?.load(`20px ${f}`))).then(() => { MS.w = 0; }, () => { }); // paint the menu again once its lettering is here
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { answer: () => answerRadio(), helpBuy: id => helpBuy(id), altSetup: () => altSetup(), GEAR, vs: C => ventSpot(C), PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e, storm = false) => { STORM_FORCE = storm; startLevel(i, d, e); STORM_FORCE = null; }, // the weather only changes when a test asks for it
-  thunder: () => thunderLeft(), bolt: () => boltLight(), RAIN, swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
+window.KT = { answer: () => answerRadio(), helpBuy: id => helpBuy(id), altSetup: () => altSetup(), GEAR, vs: C => ventSpot(C), PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e, storm = false) => { RUN_ON = null; STORM_FORCE = storm; startLevel(i, d, e); STORM_FORCE = null; }, // the weather only changes when a test asks for it
+  run: (r, i, d = 2, e, storm = false) => { RUN_ON = r; STORM_FORCE = storm; startLevel(i, r === 'night' ? 2 : d, e); STORM_FORCE = null; }, thunder: () => thunderLeft(), bolt: () => boltLight(), RAIN, NIGHTS, MAPS, nearHide: () => nearHide(), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====
 function abEditor() {
