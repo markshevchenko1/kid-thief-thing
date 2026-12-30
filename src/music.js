@@ -51,6 +51,7 @@ const SOUNDS = (() => {
     thud: [.32, sr => { const o = sine(sr), f = flt(sr); return t => tanh(o(46 + 90 * exp(-t * 30)) * 2 * exp(-t * 13) + f.run(nz(), 520, .7) * 1.6 * exp(-t * 26)); }],
     tap: [.06, sr => { const o = sine(sr), f = flt(sr); return t => o(150 + 130 * exp(-t * 90)) * exp(-t * 95) + f.run(nz(), 1700, .8) * .7 * exp(-t * 230); }],
     bark: [.24, sr => { const a = sawOsc(sr), f = flt(sr), g = flt(sr); return t => { const x = a(170 + 230 * exp(-abs(t - .03) * 22)) + nz() * .8; return tanh(((f.run(x, 720, 2.4), f.bp) + (g.run(x, 1550, 2.6), g.bp) * .7) * 2.4) * Math.min(1, t * 90) * exp(-Math.max(0, t - .06) * 21); }; }],
+    thunder: [3.8, sr => { const f = flt(sr), g = flt(sr), roll = [[0, 1], [.17, .7], [.52, .85], [.98, .55], [1.55, .42], [2.2, .25]]; return t => { let e = 0; for (const [a, v] of roll) if (t > a) e += v * Math.min(1, (t - a) * 45) * exp(-(t - a) * 4.2); return tanh(f.run(nz(), 170 + 1100 * exp(-t * 1.7), .7) * 4.5 * e + (g.run(nz(), 1500, .6), g.hp) * .55 * exp(-t * 15)) * Math.min(1, (3.8 - t) * 1.6); }; }],
     noise: [1.6, () => () => nz()],
   };
 })();

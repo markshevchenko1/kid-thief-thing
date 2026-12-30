@@ -84,7 +84,7 @@ const FX = {
     const q = lightQ(), [cx, cy, Z] = G.camInfo, m = this.m, w = VW / Z / 2 + m, h = VH / Z / 2 + m, W = Math.ceil(w * 2 * q.k), H = Math.ceil(h * 2 * q.k), plan = !!(G.intro && G.intro.mode === 'plan'); if (plan && Z < ZOOM * .98 && w * 2 * q.k > 900) return;
     const size = this.L.width !== W || this.L.height !== H; if (size) { this.L.width = W; this.L.height = H; }
     if (size || this.g !== G || (this.n = (this.n + 1) % q.every) === 0 || Math.abs(cx - this.x - w) > m * .8 || Math.abs(cy - this.y - h) > m * .8) { this.g = G; this.x = Math.round(cx - w); this.y = Math.round(cy - h); this.w = W / q.k; this.h = H / q.k; this.paint(q, W, H); }
-    const c = ctx; c.save(); c.imageSmoothingEnabled = true; c.drawImage(this.L, this.x, this.y, this.w, this.h);
+    const c = ctx; c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = 1 - .6 * boltLight(); c.drawImage(this.L, this.x, this.y, this.w, this.h);
     if (q.bloom) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .28; c.drawImage(G.tints, 0, 0, MW * TILE, MH * TILE); }
     c.restore();
   },
