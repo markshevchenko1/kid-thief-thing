@@ -366,7 +366,7 @@ function goHide(h) { // walk straight into a spot from whichever side is quickes
   if (best) p.path = [...best, [h.x, h.y]];
 }
 function enterHide(h) {
-  const p = G.p; if (!h || p.hidden || G.over) return; G.stat.hid++;
+  const p = G.p; if (!h || p.hidden || G.over) return; G.stat.hid++; const close = closeCop(p.x, p.y);
   p.hidden = { h, t: 0, rustled: false, in: 0, dx: p.x - h.x, dy: p.y - h.y }; p.x = h.x; p.y = h.y; p.svx = p.svy = 0; p.path = []; p.pendHide = null; p.steer = null; p.freezeT = .3; p.hideLock = true;
   let searcher = null, bd = 1e9;
   for (const c of G.cops) {
@@ -376,7 +376,7 @@ function enterHide(h) {
     if (c.state === 'chase' || saw) { c.lost = 99; c.sus = 0; shout(c, '?'); if (!saw && Math.random() < .7) copSay(c); }
   }
   if (searcher) { searcher.state = 'bsearch'; searcher.bush = h; searcher.bT = -1; searcher.path = null; }
-  SFX.rustle(); burst(h.x, h.y, '#6ccf6c', 10);
+  SFX.rustle(); burst(h.x, h.y, '#6ccf6c', 10); if (close) closeCall();
 }
 function leaveHide() { const p = G.p; if (!p.hidden) return; const h = p.hidden.h; h.cd = G.mods.hideCd; p.hidden = null; burst(h.x, h.y, '#6ccf6c', 6); }
 function exitHide(dir) { // walk out to a neighbouring tile
@@ -458,6 +458,7 @@ function escaped() { if (G.over) return; maskBack(); G.over = 'win'; G.overT = 0
 // ---------- update ----------
 function update(dt) {
   if (G.mode && G.mode.mut.turbo && !G.over) dt *= 1.5;
+  if (G.close) dt = closeSlow(dt);
   const p = G.p, cop = G.cop; G.t += dt;
   if (G.over) { G.overT += dt; if (G.over === 'win') vanUpdate(dt); G.slow = G.over === 'win' ? Math.max(.4, G.slow - dt) : Math.max(.15, G.slow - dt * 2); dt *= G.slow; if (G.overT > 1.3) { const o = G.over; G.over = 'done'; HUD.stop(); if (G.mode) { modeEnd(o); return; } if (o === 'caught') Scenes.jail(); else if (!G.tut && SAVE.replay !== false && G.rec && G.rec.length > 8) Scenes.replay(); else Scenes.van(); return; } updateFx(dt); return; }
   G.slow = 1;
@@ -819,7 +820,7 @@ function render() {
     ZB = zf + (ZOOM - zf) * k; cx = MW * TILE / 2 + (cx - MW * TILE / 2) * k; cy = MH * TILE / 2 - 20 / zf * (1 - k) + (cy - MH * TILE / 2) * k;
   }
   if (G.over === 'caught') { const k = easeOut(clamp(G.overT / .9, 0, 1)); ZB *= 1 + .22 * k; cx += (p.x - cx) * k; cy += (p.y - 30 - cy) * k; }
-  G.camInfo = [cx, cy, ZB * (1 + .045 * (G.punch || 0))];
+  G.camInfo = [cx, cy, ZB * (1 + .045 * (G.punch || 0) + .07 * closeK())];
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = G.th.out; ctx.fillRect(0, 0, VW, VH);
   const sh = G.shake > 0 ? G.shake * 14 : 0, kick = HEAT.kick();
@@ -906,7 +907,8 @@ function render() {
   }
   if (G.intro && G.intro.mode === 'plan') drawPlan(G.intro.t);
   for (const f of G.floats) { const age = (f.l0 || f.life) - f.life, k = 1 + Math.max(0, .08 - age) * 3; ctx.save(); ctx.globalAlpha = clamp(f.life * 4, 0, 1); ctx.translate(f.x, f.y); ctx.scale(k, k); drawTag(ctx, 0, -4, f.txt, f.col, f.big ? 14 : 11); ctx.restore(); }
-  ctx.restore();
+  closeDraw();
+  ctx.restore(); closeEdge();
   // screen overlays: weight at the edges while they are after you, blackout, alert
   HEAT.draw();
   if (G.vanT > 0 && G.vanArr >= 1) for (const [ex, ey, lbl] of [[G.van.x, G.van.y, 'VAN'], ...(G.exit2 ? [[G.exit2.x, G.exit2.y, 'EXIT']] : [])]) { // arrows to the exits when off screen
