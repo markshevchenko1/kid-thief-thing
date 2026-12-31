@@ -7,7 +7,8 @@ const { chromium } = require('playwright'); const shots = process.argv[2];
     await p.goto('file://' + require('path').resolve(__dirname, '../index.html')); await p.waitForTimeout(400); await p.addStyleTag({ content: '#spot{animation:none!important}' }); // frames are stepped by hand, so CSS time stands still
     const r = await p.evaluate(async () => {
       const out = [], spot = document.getElementById('spot'), ban = document.getElementById('banner'), vis = () => { const q = spot.getBoundingClientRect(); return q.width > 100 && q.left >= -8 && q.right <= innerWidth + 8 && q.top >= 0 && getComputedStyle(spot).display !== 'none'; };
-      KT.SAVE.introStyle = 'plan'; KT.SAVE.vaultTip = true;
+      KT.SAVE.introStyle = 'plan'; KT.SAVE.vaultTip = true; KT.SAVE.shader = 'off'; // thousands of frames in one go: too much for a computer without a graphics chip
+     
       for (const fx of [false, true]) for (const mi of [0, 1, 11]) {
         KT.SAVE.fx = fx; KT.start(mi, 2); KT.UI.cur = 'game'; KT.HUD.paused = true; const G = KT.G; G.intro = null; G.cops = []; KT.step(1 / 60); KT.draw(); if (vis()) out.push('sign up before anyone spotted you');
         const k = G.kids[0]; G.p.ventCd = 9; G.p.x = k.x; G.p.y = k.y; KT.step(1 / 60); let up = 0, n = 0, many = 0;

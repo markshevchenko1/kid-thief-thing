@@ -6,7 +6,7 @@ const STORM_ODDS = .4, THUNDER_LAG = 1.2, COVER_T = 2, BOLT_GAP = [12, 18];
 let STORM_FORCE = null; // tests: true or false instead of rolling the dice
 function stormSetup() {
   G.storm = null; const roll = STORM_FORCE ?? Math.random() < STORM_ODDS; if (!roll || !OUTDOOR[G.map.theme] || G.tut || G.mode || G.run === 'night' || G.story != null) return;
-  G.storm = { at: null, clap: false }; wetGround(); // at: when the current (or next) lightning strikes
+  G.storm = { at: null, clap: false, pools: [] }; wetGround(); // at: when the current (or next) lightning strikes
 }
 function stormUpdate() { // only runs once the job has started
   const S = G.storm; if (!S) return; if (S.at === null) S.at = G.t + rnd(5, 8);
@@ -24,14 +24,14 @@ function wetGround() { // painted into the level once: a few puddles, and every 
   const pr = G.pr, c = pr.cv.getContext('2d'), g = G.grid, open = (x, y) => '.,'.includes((g[y] || '')[x] || '#'), spots = []; c.save(); c.setTransform(pr.scale, 0, 0, pr.scale, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale);
   for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 2; x++) if ([0, 1].every(i => open(x + i, y) && open(x + i, y + 1))) spots.push([x * TILE + 32, y * TILE + 32, hsh(x, y, 71)]);
   const P = []; for (const s of spots.sort((a, b) => a[2] - b[2])) { if (P.length >= 9) break; if (P.every(o => dist(o[0], o[1], s[0], s[1]) > 120)) P.push(s); }
-  for (const [x, y, h] of P) { const w = 17 + h * 60 % 9, blob = () => { c.beginPath(); ell2(c, x, y, w, w * .42); ell2(c, x + w * .6, y + 4, w * .62, w * .27); ell2(c, x - w * .55, y - 3, w * .5, w * .22); };
+  for (const [x, y, h] of P) { const w = 17 + h * 60 % 9; G.storm.pools.push([x, y, w]); const blob = () => { c.beginPath(); ell2(c, x, y, w, w * .42); ell2(c, x + w * .6, y + 4, w * .62, w * .27); ell2(c, x - w * .55, y - 3, w * .5, w * .22); };
     c.fillStyle = 'rgba(150,176,214,.2)'; c.save(); c.translate(0, .9); blob(); c.fill(); c.restore(); c.fillStyle = 'rgba(17,27,44,.62)'; blob(); c.fill(); c.save(); blob(); c.clip(); c.fillStyle = 'rgba(150,180,222,.16)'; c.beginPath(); c.ellipse(x - w * .2, y - w * .2, w * .75, w * .13, -.08, 0, 7); c.fill(); c.restore(); }
   for (const l of G.lamps) if (l.kind && !l.dead) { const d = reach(l.x, l.y, Math.PI / 2, 74, 0); if (d > 14) { c.globalAlpha = .5; c.drawImage(glowTex(...l.col), l.x - 8, l.y - d * .18, 16, d * 1.1); } }
   c.restore();
 }
 const ell2 = (c, x, y, a, b) => { c.moveTo(x + a, y); c.ellipse(x, y, a, b, 0, 0, Math.PI * 2); }; // adds to a path instead of starting one
 function drawRain(t) { // over the night. Places come straight from the clock and stay put in the level while the camera moves
-  if (!G.storm) return; const c = ctx, [cx, cy, Z] = G.camInfo, W = VW / Z + 80, H = VH / Z + 80, x0 = cx - W / 2, y0 = cy - H / 2, hot = hunted(), wrap = (v, o, n) => o + (((v - o) % n) + n) % n, k = lightQ() === LQ.low || hot ? .5 : 1; c.save(); c.globalAlpha = 1;
+  if (!G.storm) return; const c = ctx, [cx, cy, Z] = G.camInfo, W = VW / Z + 80, H = VH / Z + 80, x0 = cx - W / 2, y0 = cy - H / 2, hot = hunted(), wrap = (v, o, n) => o + (((v - o) % n) + n) % n, k = ['low', 'off'].includes(SHADE.level()) || hot ? .5 : 1; c.save(); c.globalAlpha = 1;
   for (let j = 0; j < 2; j++) { // far and near drops
     const n = Math.round(Math.min(130, W * H / 5500) * k), sp = j ? 900 : 640, len = j ? 21 : 13; c.strokeStyle = j ? 'rgba(198,214,240,.3)' : 'rgba(168,190,224,.2)'; c.lineWidth = j ? 1 : .8; c.beginPath();
     for (let i = 0; i < n; i++) { const v = sp * (.85 + hsh(i, j, 81) * .3), x = wrap(hsh(i, j, 82) * W - t * v * .16, x0, W), y = wrap(hsh(i, j, 83) * H + t * v, y0, H); c.moveTo(x, y); c.lineTo(x + len * .16, y - len); } c.stroke();
