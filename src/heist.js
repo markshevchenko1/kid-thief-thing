@@ -79,5 +79,23 @@ function helpCard(mi, d) { // the row on the briefing card. Nothing is picked un
   draw(); return () => on;
 }
 
+// ---------- close call ----------
+// You are gone (into cover, or down into a vent) while an officer who is after you is one step away: half a second of slow motion, one heartbeat,
+// and a small CLOSE. Everything slows down together, so it changes nothing about the difficulty. Rare on purpose.
+const CLOSE_R = 58, CLOSE_T = .55, CLOSE_GAP = 40, CLOSE_MAX = 3;
+const closeCop = (x, y) => G.cops.some(c => c.state === 'chase' && !c.decoy && !(c.stun > 0) && !(c.enterDelay > 0) && c.lost < .8 && dist(c.x, c.y, x, y) < CLOSE_R && los(c.x, c.y, x, y));
+function closeCall() { // the caller has checked closeCop before the officers were told that you are gone
+  if (G.tut || G.over || G.t - (G.closeAt ?? -99) < CLOSE_GAP || (G.stat.close || 0) >= CLOSE_MAX) return; G.closeAt = G.t; G.stat.close = (G.stat.close || 0) + 1; G.close = { t: 0 };
+  SFX.sound('heart', .95, .86); if (SFX.ac) { SFX.beat = SFX.ac.currentTime + 1.3; MUSIC.duck(SFX.ac.currentTime, .5); } // one beat, and the other heartbeat (dread) waits
+}
+function closeSlow(dt) { // real time in, game time out
+  const C = G.close; if (!C) return dt; C.t += dt; if (C.t > 1.7) G.close = null; const k = C.t < CLOSE_T ? 1 : clamp(1 - (C.t - CLOSE_T) / .18, 0, 1); return dt * (1 - .74 * k);
+}
+const closeK = () => { const C = G.close; return !C || G.over ? 0 : easeInOut(clamp(C.t / .09, 0, 1)) * (1 - easeInOut(clamp((C.t - CLOSE_T) / .3, 0, 1))); }; // how far the camera leans in
+function closeDraw() { // the word, over your head, when time runs again
+  const C = G.close; if (!C || G.over || C.t < CLOSE_T - .1) return; const p = G.p, [x, y] = p.crawl && p.crawl.phase === 'tunnel' ? ventSpot(p.crawl) : [p.x, p.y]; ctx.save(); ctx.globalAlpha = clamp((C.t - CLOSE_T + .1) * 8, 0, 1) * clamp((1.7 - C.t) * 4, 0, 1); drawTag(ctx, x, y - 62, 'CLOSE', '#ebe5d8', 11); ctx.restore();
+}
+function closeEdge() { const k = closeK(); if (k <= 0) return; ctx.save(); ctx.globalAlpha = .55 * k; ctx.drawImage(HEAT.pic(), 0, 0, VW, VH); ctx.restore(); }
+
 function heistSetup() { maskSetup(); G.help = null; G.rad = G.tut || G.mode ? null : { left: ASK_MAX, ask: -1, reply: 0 }; }
 function heistUpdate(dt) { maskUpdate(dt); askUpdate(dt); altUpdate(dt); }
