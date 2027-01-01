@@ -14,6 +14,9 @@ const { chromium } = require('playwright'), shots = process.argv[2];
       ok(KT.solid(Q.x, Q.y) && !KT.solid(Q.x, Q.y + 32) && KT.astar(G.p.x, G.p.y, Q.x, Q.y + 32), n + 'safe out of reach'); ok(G.kids.every(o => KT.astar(G.p.x, G.p.y, o.x, o.y)) && KT.astar(G.p.x, G.p.y, G.van.x, G.van.y), n + 'the safe blocks the way');
       const a = sum(G) / win, s = Q.v / win; ok(a > .33 && a < .47, n + 'cash share ' + a); ok(s > .33 && s < .47, n + 'safe share ' + s); ok(G.glints.length === C.length + 1, n + 'glints');
     }
+    // ----- Central Station is so crowded that the safe was missing about once in 50 jobs: now people stand aside for it -----
+    for (let i = 0; i < 300; i++) { const G = go(8, i % 3, ['front', 'back', 'vent'][i % 3]), Q = G.loot.safe; if (!Q) { out.push('station without a safe'); break; } for (const o of [...G.kids, ...G.folk, ...G.cops]) { ok(D(o, Q) > 26, 'somebody stands in the safe'); ok(G.kids.includes(o) ? KT.astar(G.p.x, G.p.y, o.x, o.y) : true, 'kid out of reach'); } }
+    { const G = go(8), m = S.candy; S.candy = 9999; G.loot.safe = null; KT.helpBuy('drill'); ok(S.candy === 9999 && !G.help, 'paid for a drill without a safe'); go(8); KT.helpBuy('drill'); ok(S.candy < 9999 && KT.G.loot.safe.jammed, 'the good drill does not work'); S.candy = m; }
     S.up.reward = 5; { const G = go(5, 1); ok(Math.abs(sum(G) / KT.rewardFor(5, 1).win - .6) < .06, 'upgrades do not raise the loot'); } S.up.reward = 0;
     // ----- bagging -----
     let G = go(1), L = G.loot, Q = L.safe; const calm = () => { G.cops = []; for (const k of G.kids) k.noCandy = true; }; calm();

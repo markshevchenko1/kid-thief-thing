@@ -4649,9 +4649,10 @@ function lootSetup() { // comes last: lamps, notes, pranks and people already ha
     sites.push({ x: X, y: Y, tx: x, ty: y, k: hsh(x, y, 88) * .6 + (up === '#' ? .5 : 0) + (free(x - 1, y) && free(x + 1, y) ? 0 : .2) + (free(x, y + 2) ? .25 : 0) + Math.min(.4, dist(X, Y, G.van.x, G.van.y) / 1200) });
   }
   sites.sort((a, b) => b.k - a.k);
-  for (const f of [1, .8, .62]) s = s || sites.find(q => far(q.x, q.y, 120 * f, doors) && far(q.x, q.y, 62 * f + 10 * (1 - f), tight) && far(q.x, q.y - 22, 38 * f, lamps) && far(q.x, q.y - 20, 44 * f, G.cams) && far(q.x, q.y, 74 * f, G.kids) && far(q.x, q.y, 46 * f, G.folk) && far(q.x, q.y, 46 * f, G.cops) && far(q.x, q.y, 28, way) && astar(p.x, p.y, q.x, q.y + TILE)); // crowded place: squeeze it in
+  // the last round is for when people stand all along the walls with room: take the place anyway, they move aside below
+  for (const [f, kid, folk] of [[1, 74, 46], [.8, 59, 37], [.62, 46, 28.5], [.62, 0, 0]]) s = s || sites.find(q => far(q.x, q.y, 120 * f, doors) && far(q.x, q.y, 62 * f + 10 * (1 - f), tight) && far(q.x, q.y - 22, 38 * f, lamps) && far(q.x, q.y - 20, 44 * f, G.cams) && far(q.x, q.y, kid, G.kids) && far(q.x, q.y, folk, G.folk) && far(q.x, q.y, folk, G.cops) && far(q.x, q.y, 28, way) && astar(p.x, p.y, q.x, q.y + TILE)); // crowded place: squeeze it in
   if (s) {
-    G.grid[s.ty][s.tx] = 't'; for (const w of G.wps) if (Math.floor(w.x / TILE) === s.tx && Math.floor(w.y / TILE) === s.ty) w.y += TILE; // solid from here on, so patrols stop in front of it
+    G.grid[s.ty][s.tx] = 't'; makeRoom(s, doors, tight, at); for (const w of G.wps) if (Math.floor(w.x / TILE) === s.tx && Math.floor(w.y / TILE) === s.ty) w.y += TILE; // solid from here on, so patrols stop in front of it
     L.safe = { x: s.x, y: s.y, st: 'shut', w: 0, t: 0, jamAt: DRILL_T * rnd(.25, .75), jammed: false, heard: false, ear: 0, buzz: 0, open: 0, v: Math.max(1, Math.round(win * rnd(CASH_CUT - .02, CASH_CUT + .02))), gl: glint(s.x, s.y - 2, 46, .4) }; tight.push(s);
   }
   // ----- cash: on desks and counters, or on the floor against a wall or furniture -----
@@ -4674,6 +4675,18 @@ function lootSetup() { // comes last: lamps, notes, pranks and people already ha
   for (const q of C) if (q !== bag) left -= q.v = Math.max(1, Math.round(sum * CASH[q.k].w / W)); if (bag) bag.v = Math.max(1, left);
   for (const q of C) { q.t = 0; q.got = false; q.ph = rnd(0, 9); q.gl = glint(q.x, q.y - 6, CASH[q.k].r, .42); }
   L.all = C.reduce((a, q) => a + q.v, 0) + (L.safe ? L.safe.v : 0); for (const k in LOOT_ART) lootPic(k); // paint the pictures now, not in the middle of the heist
+}
+// Whoever stands where the safe goes starts on the nearest free tile instead
+function makeRoom(s, doors, tight, at) {
+  const all = [...G.kids, ...G.folk, ...G.cops], open = (x, y) => '.,'.includes(at(x, y));
+  for (const o of all) {
+    const gap = G.kids.includes(o) ? 45 : 28; if (dist(o.x, o.y, s.x, s.y) > gap) continue; let b = null;
+    for (let y = s.ty - 3; y <= s.ty + 3; y++) for (let x = s.tx - 3; x <= s.tx + 3; x++) {
+      const X = x * TILE + 16, Y = y * TILE + 16, d = dist(X, Y, o.x, o.y); if (!open(x, y) || (b && b.d <= d) || dist(X, Y, s.x, s.y) < 60 || dist(X, Y, G.p.x, G.p.y) < 90 || [...doors, ...tight].some(q => dist(q.x, q.y, X, Y) < 40) || all.some(q => q !== o && dist(q.x, q.y, X, Y) < 30)) continue;
+      if (astar(G.p.x, G.p.y, X, Y)) b = { x: X, y: Y, d };
+    }
+    if (b) { o.x = b.x; o.y = b.y; if ('hx' in o) { o.hx = o.tx = b.x; o.hy = o.ty = b.y; } if (o.path) o.path = []; }
+  }
 }
 // What the candy taken so far is worth: exactly its share of what Scenes.van pays out for the job (without the first-time bonus).
 const candyCash = (n = G.stolen) => Math.round((rewardFor(G.mi, G.diff).win + G.total * 5) * G.mods.reward * n / Math.max(1, G.total));
@@ -5410,9 +5423,9 @@ const HELP = [
 ];
 const helpCost = (h, mi, d) => Math.max(4, Math.round(rewardFor(mi, d).win * h.k));
 const helpFor = mi => STORY_ON == null ? HELP.filter(h => h.ok(mi)) : [];
-function helpBuy(id) { // right after the level is built
-  G.help = null; const h = helpFor(G.mi).find(q => q.id === id); if (!h) return; const c = helpCost(h, G.mi, G.diff); if (SAVE.candy < c) return; SAVE.candy -= c; persist(); G.help = id;
-  if (id === 'drill' && G.loot && G.loot.safe) G.loot.safe.jammed = true; // as if it had already jammed once
+function helpBuy(id) { // right after the level is built. No safe in this job: the drill costs nothing
+  G.help = null; const h = helpFor(G.mi).find(q => q.id === id); if (!h || (id === 'drill' && !(G.loot && G.loot.safe))) return; const c = helpCost(h, G.mi, G.diff); if (SAVE.candy < c) return; SAVE.candy -= c; persist(); G.help = id;
+  if (id === 'drill') G.loot.safe.jammed = true; // as if it had already jammed once
   if (id === 'camera' && G.cams[0]) G.cams[0].off = 60;
 }
 function helpCard(mi, d) { // the row on the briefing card. Nothing is picked until you tap it, so money is never spent by accident
