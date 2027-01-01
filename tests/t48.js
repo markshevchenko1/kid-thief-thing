@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   for (const [name, w, h] of [['ipad', 1180, 820], ['upright', 820, 1180], ['phone', 390, 780]]) {
     const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', e => errs.push(e.message)); await p.route('**/fonts.g*/**', r => r.abort());
     await p.goto('file://' + require('path').resolve(__dirname, '../index.html')); await p.waitForTimeout(300); await p.addStyleTag({ content: '#hud *{animation:none!important}' });
-    const r = await p.evaluate(() => {
+    const r = await p.evaluate(() => { KT.SAVE.shader = 'off'; // on a machine without a graphics chip the pages still open would starve the next one
       const $ = id => document.getElementById(id), up = id => { const q = $(id).getBoundingClientRect(); return q.width > 0 && getComputedStyle($(id)).display !== 'none'; }, box = id => $(id).getBoundingClientRect(), hit = (a, c) => !(a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top);
       KT.SAVE.tutDone = true; KT.start(2, 1); KT.UI.cur = 'game'; KT.HUD.paused = true; const G = KT.G, P = G.p, out = {}; G.intro = null; const run = n => { for (let i = 0; i < n; i++) { G.over = null; KT.step(1 / 60); KT.draw(); KT.HUD.tick(1 / 60); } };
       const cops = G.cops; G.cops = []; run(5); out.before = ['hInfo', 'hVault', 'hCandy'].map(up); G.policeIn = true; G.alertT = 4; run(3); out.chase = ['hInfo', 'hVault', 'hAlarm', 'hint', 'bSwap'].filter(up); out.keep = ['spot', 'hCandy', 'hPause', 'mini', 'bAbil'].filter(i => !up(i));
