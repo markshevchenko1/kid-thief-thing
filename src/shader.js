@@ -26,14 +26,14 @@ void main(){float a=h(-1.,-1.),b=h(0.,-1.),c=h(1.,-1.),d=h(-1.,0.),e=h(1.,0.),f=
   // one soft round light without shadows: what you, the kids and the loot need to be seen
   glow: ['box', `uniform vec4 l;uniform vec3 col;void main(){float q=clamp(1.-distance(v,l.xy)/l.w,0.,1.);gl_FragColor=vec4(col*q*q*(1.6-.6*q)*.5,0.);}`],
   // a light with real shadows: from the light towards each point, always jumping as far as nothing can be in the way
-  beam: ['box', `uniform vec4 l,cone,mat;uniform vec3 col;uniform sampler2D geo,nrm;
+  beam: ['box', `uniform vec4 l,cone,mat,bar;uniform vec3 col;uniform sampler2D geo,nrm;
 #if FOLK>0
 uniform vec4 who[FOLK];
 #endif
 ${GL_UV}
-float shade(vec2 d,float D){float t=4.,s=1.,E=D-10.-14.*max(0.,-d.y);for(int i=0;i<STEPS;i++){if(t>=E)break;float h=texture2D(geo,uv(l.xy+d*t)).r*64.;if(t>13.)s=min(s,h*mat.w/(D-t+4.)+1.-smoothstep(0.,16.,E-t));t+=max(h,3.);}return smoothstep(.05,1.,s);}
+float shade(vec2 d,float D){float t=4.,s=1.,E=D-10.-14.*max(0.,-d.y);for(int i=0;i<STEPS;i++){if(t>=E)break;vec2 o=l.xy+d*t;float h=texture2D(geo,uv(o)).r*64.;if(bar.z>0.){vec2 e=max(abs(o-bar.xy)-bar.zw,0.);h=min(h,length(e));}if(t>13.)s=min(s,h*mat.w/(D-t+4.)+1.-smoothstep(0.,16.,E-t));t+=max(h,3.);}return smoothstep(.05,1.,s);}
 void main(){vec2 r=v-l.xy;float D=length(r);if(D>l.w)discard;vec2 d=r/max(D,.01);float x=D/l.w,a,c=1.;
-if(cone.z>-1.){float q=dot(d,cone.xy);c=smoothstep(cone.z-.012,cone.z+cone.w,q);if(c<=0.)discard;float hot=smoothstep(cone.z,1.,q);a=smoothstep(1.,.72,x)*mix(.3,1.,smoothstep(0.,.16,x))*(1.2-.55*x)*(.62+.6*hot*hot);}else{float q=1.-x;a=q*q*(1.7-.7*q);}
+if(cone.z>-1.){float q=dot(d,cone.xy);c=smoothstep(cone.z-.012,cone.z+cone.w,q);if(c<=0.)discard;float hot=smoothstep(cone.z,1.,q);a=smoothstep(1.,.72,x)*mix(.16,1.,smoothstep(.02,.34,x))*(1.2-.55*x)*(.62+.6*hot*hot);}else{float q=1.-x;a=q*q*(1.7-.7*q);}
 if(cone.z<=-1.&&cone.w>0.){float q=dot(d,cone.xy);a*=.28+1.5*pow(max(0.,q*.5+.5),6.);}
 float s=shade(d,D);
 #if FOLK>0
@@ -158,6 +158,7 @@ const SHADE = {
   glow(cam, x, y, r, col) { const gl = this.gl, u = this.use('glow', ''); gl.uniform4fv(u.cam, cam); gl.uniform4f(u.box, x - r, y - r, r * 2, r * 2); gl.uniform4f(u.l, x, y, 0, r); gl.uniform3fv(u.col, col); this.quad(); },
   beam(q, cam, x, y, z, r, col, cone, vol = 0, hard = 16, who) { // cone: [direction x, y, cosine of half its width, softness]
     const gl = this.gl, u = this.use('beam', q); gl.uniform4fv(u.cam, cam); gl.uniform4f(u.box, x - r, y - r, r * 2, r * 2); gl.uniform4f(u.l, x, y, z, r); gl.uniform3fv(u.col, col); gl.uniform4fv(u.cone, cone || [1, 0, -1, 0]); gl.uniform4f(u.mat, this.bump, 0, vol, hard);
+    { const T = G.train, S = T && trainSpan(T), a = S && Math.max(-GP, S[0]), b = S && Math.min(GW - GP, S[1]); if (S && b > a) gl.uniform4f(u.bar, (a + b) / 2, T.my, (b - a) / 2, TILE); else gl.uniform4f(u.bar, 0, 0, 0, 0); } // the night train blocks light like a wall (middle, half size)
     this.bind(u, { geo: this.tx.geo, nrm: this.nrm.t }); if (u.who) { const a = new Float32Array(16); (who || []).slice(0, 4).forEach((e, i) => a.set([e.x, e.y, 9, 0], i * 4)); gl.uniform4fv(u.who, a); } this.quad();
   },
   frame() { // called with the camera set. Everything drawn after this goes on the top picture

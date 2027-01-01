@@ -107,7 +107,7 @@ const SHIRTS = ['#8d3a55', '#2f6285', '#3f6b48', '#94743a', '#5f3f74', '#96502f'
 function solidAt(tx, ty) { if (!(tx >= 0 && ty >= 0 && tx < MW && ty < MH)) return true; const c = G.grid[ty][tx]; return c === '#' || c === 'T' || c === 't' || (c === 'W' && !G.waterOK) || c === 'H'; }
 const POOL = () => G.th.W === 'pool';
 function waterAt(x, y) { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE); return POOL() && tx >= 0 && ty >= 0 && tx < MW && ty < MH && G.grid[ty][tx] === 'W'; }
-function opaqueAt(tx, ty) { if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return true; const c = G.grid[ty][tx]; return c === '#' || c === 'T' || c === 'H'; }
+function opaqueAt(tx, ty) { if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return true; const c = G.grid[ty][tx]; return c === '#' || c === 'T' || c === 'H' || (!!G.train && trainBlocks(tx, ty)); }
 const solidPx = (x, y) => solidAt(Math.floor(x / TILE), Math.floor(y / TILE));
 
 function castRay(x, y, a, maxR) { // DDA against opaque tiles
@@ -235,7 +235,7 @@ function startLevel(mi, diff, entry = 'front') {
     for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) {
       if (solidAt(x, y)) continue; let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!solidAt(x + dx, y + dy)) n++;
       const px = x * TILE + 16, py = y * TILE + 16;
-      if (newKidSpot(n) && dist(px, py, p.x, p.y) > 190 && dist(px, py, G.van.x, G.van.y) > 90 && dist(px, py, G.door.x, G.door.y) > 110 && !G.hides.some(h => dist(h.x, h.y, px, py) < 40) && astar(p.x, p.y, px, py)) open.push([px, py]);
+      if (newKidSpot(n) && !onCross(px, py, 20) && dist(px, py, p.x, p.y) > 190 && dist(px, py, G.van.x, G.van.y) > 90 && dist(px, py, G.door.x, G.door.y) > 110 && !G.hides.some(h => dist(h.x, h.y, px, py) < 40) && astar(p.x, p.y, px, py)) open.push([px, py]);
     }
     const spots = []; let minD = 150;
     while (spots.length < G.kids.length && minD > 40) {
@@ -247,11 +247,11 @@ function startLevel(mi, diff, entry = 'front') {
   G.prints = []; G.trkCop = null; G.total = G.kids.length; G.hideMap = {}; for (const h of G.hides) G.hideMap[h.ty * MW + h.tx] = h;
   // waypoints: farthest-point sampling over open tiles
   const cand = [];
-  for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) { if (solidAt(x, y)) continue; let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!solidAt(x + dx, y + dy)) n++; if (n >= 6) cand.push([x * TILE + 16, y * TILE + 16]); }
+  for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) { if (solidAt(x, y)) continue; let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!solidAt(x + dx, y + dy)) n++; if (n >= 6 && !onCross(x * TILE + 16, y * TILE + 16)) cand.push([x * TILE + 16, y * TILE + 16]); }
   const wps = [cand[Math.floor(Math.random() * cand.length)]];
   while (wps.length < 18 && wps.length < cand.length) { let best = null, bd = -1; for (const c of cand) { let md = 1e9; for (const w of wps) md = Math.min(md, dist(c[0], c[1], w[0], w[1])); if (md > bd) { bd = md; best = c; } } if (bd < 70) break; wps.push(best); }
   for (const k of G.kids) { const [x, y] = randomFloorNear(k.x, k.y, 60); wps.push([x, y]); }
-  G.wps = wps.map(([x, y]) => ({ x, y, last: -rnd(0, 20) }));
+  G.wps = wps.filter(([x, y]) => !onCross(x, y)).map(([x, y]) => ({ x, y, last: -rnd(0, 20) }));
   for (const c of G.cops) newRoute(c);
   // ability state
   G.abCd = 0;
@@ -274,7 +274,7 @@ function startLevel(mi, diff, entry = 'front') {
   altSetup(); folkSetup();
   if (G.mode) modeSetup(); else if (G.run) runSetup();
   vaultSetup(); securitySetup(); prankSetup(); warmPlants(); warmPeople();
-  HUD.start(); FX.level(); stormSetup(); lootSetup(); heistSetup(); SHADE.load(); FX.show(true);
+  HUD.start(); FX.level(); stormSetup(); trainSetup(); lootSetup(); heistSetup(); SHADE.load(); FX.show(true);
 }
 const plainClothes = (me, k) => ({ skin: me.skin, hair: me.hair, hs: me.hs === 'bald' ? 'short' : me.hs, shirt: k.shirt, pants: '#2b303c', hat: 'cap', hatC: k.hatC || '#3a3f4a', backpack: '#3a3f4a', calm: true }); // your disguise: mask off, borrowed hoodie and cap
 function mkKid(x, y) {
@@ -470,7 +470,7 @@ function update(dt) {
   if (G.backupT >= 0) { G.backupT -= dt; if (G.backupT < 0) { spawnPolice(G.cop.backupN); HUD.banner('BACKUP ARRIVED|more cops on the scene', 1.8); G.backupT = -1; } }
   G.hot = (G.alertT > 0 && !p.hidden && p.invis <= 0) || G.cops.some(c => c.state === 'chase' && !c.decoy && c.stun <= 0 && !(c.enterDelay > 0) && c.lost < .6);
   folkUpdate(G.intro ? 0 : dt); callUpdate(dt);
-  if (G.vanT >= 0 && !vanHeld()) { G.vanArr = Math.min(1, G.vanArr + dt / VAN_IN); if (!G.hot) G.vanT -= dt; if (G.tut) G.vanT = Math.max(G.vanT, 9); if (G.vanT <= 0) { G.vanT = 0; busted('The van left without you.'); } }
+  if (G.vanT >= 0 && !vanHeld()) { G.vanArr = Math.min(1, G.vanArr + dt / VAN_IN); if (!G.hot && !trainHolds()) G.vanT -= dt; if (G.tut) G.vanT = Math.max(G.vanT, 9); if (G.vanT <= 0) { G.vanT = 0; busted('The van left without you.'); } }
   vanUpdate(dt);
   if (G.intro && G.intro.mode === 'plan') { // blueprint fly-over
     const I = G.intro; I.t += dt; if (I.t >= 3.3) { G.intro = null; HUD.banner('GO', .8, true); SFX.go(); }
@@ -600,6 +600,7 @@ function update(dt) {
   let chased = false;
   for (const c of G.cops) { updateCop(c, dt); if (c.state === 'chase' && !c.decoy) chased = true; }
   G.chasedT = chased ? Math.min(1, G.chasedT + dt * 2) : Math.max(0, G.chasedT - dt);
+  trainUpdate(dt);
   for (const car of G.cars) car.t += dt;
   // later maps: extra chasers spread out to block your escape routes instead of bunching up
   G.blockT = (G.blockT || 0) - dt;
@@ -745,6 +746,7 @@ function updateCopBrain(c, dt) {
     if (dist(c.x, c.y, tx, ty) < 12) { w.last = G.t; c.ri++; c.wait = rnd(.5, 1.8) * (1 - Math.min(.5, S * .08)); if (c.trait === 'fatty') { c.wait = rnd(2.5, 4.5); if (Math.random() < .6) c.eatT = rnd(1.5, 3); } c.path = null; if (c.ri >= c.route.length) newRoute(c); return; }
   }
   if (tx === null) return;
+  { const w = trainWait(c, ty); if (w) [tx, ty] = w; } // the barriers are down: wait there
   // unstick: if an officer stops making progress toward a target, give it up and move on
   if (!c.prog || dist(c.x, c.y, c.prog[0], c.prog[1]) > 10) c.prog = [c.x, c.y, G.t];
   else if (G.t - c.prog[2] > 1.6) {
@@ -803,7 +805,7 @@ const ptrUp = e => { if (!PT.down || e.pointerId !== PT.id) return; PT.down = fa
     const h = G.hides.find(h => (h.tx === tx && h.ty === ty) || dist(h.x, h.y, wx, wy) < 20);
     if (h && h.cd <= 0 && (!p.hidden || p.hidden.h !== h)) { goHide(h); G.tapFx = { x: h.x, y: h.y, t: .5 }; return; }
     if (h && h.lock) lockTap(h);
-    p.pendHide = null; G.waterOK = POOL(); p.path = !solidPx(wx, wy) && clearPath(p.x, p.y, wx, wy, 9) ? [[wx, wy]] : astar(p.x, p.y, wx, wy) || []; G.waterOK = false; G.tapFx = { x: wx, y: wy, t: .5 };
+    p.pendHide = null; G.waterOK = POOL(); p.path = !solidPx(wx, wy) && clearPath(p.x, p.y, wx, wy, 9) ? [[wx, wy]] : astar(p.x, p.y, wx, wy) || trainTap(wx, wy); G.waterOK = false; G.tapFx = { x: wx, y: wy, t: .5 };
   } };
 cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', ptrUp);
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); KEYS[k] = true; if (!G || G.over) return; if (G.p.hidden && 'wasd'.includes(k) && k.length === 1) {} if (k === ' ') { useAbility(); e.preventDefault(); } if (k === 'e') { if (G.p.hidden) exitHide(); else goHide(nearHide()); } if (k === 'f') startSwap(); if (k === 'escape' || k === 'p') HUD.pause(); if (k.startsWith('arrow')) e.preventDefault(); });
@@ -881,8 +883,9 @@ function render() {
   if (G.swap) { ents.push({ y: p.y, f: () => drawTugThief(p, t) }, { y: Math.max(p.y, G.swap.k.y) + .5, f: () => drawTugCloth(p, t) }); }
   else if (!p.hidden && !p.crawl && G.over !== 'win' && !(EI && EI.hideP)) ents.push({ y: p.y, f: () => { ctx.save(); if (p.invis > 0) ctx.globalAlpha = .28 + .1 * Math.sin(t * 20); const up = G.over === 'caught' && G.overT > .12, lk = p.disg || G.ch.look, big = G.ms && G.ms.carry && !up, sz = p.disg ? 1.08 : 1.12, [gt, gm] = strideOf(p, lk, sz), B = !up && !big && !p.swim ? busy(p, lk, t, sz) : null, walk = B && G.work && G.work.step; swimDraw(p, () => { if (big) modeLoad(true); drawPerson(ctx, up ? posed(lk, 'cheer') : big ? posed(lk, 'holding') : B ? B.look : lk, p.x, p.y - hop(p), up ? 0 : p.moving ? gt : t, up ? Math.PI / 2 : p.face, sz, !up && (walk || gm), B ? B.extra : undefined); if (big) modeLoad(false); }); ctx.restore(); } });
   { const B = !G.over && !p.hidden && workBag(t); if (B) ents.push({ y: Math.max(B.y, p.y + .5), f: () => drawBag(B, t) }); }
+  trainEnts(ents);
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
-  FX.frame(); drawRain(t); // night falls over the world, under speech bubbles / UI text
+  FX.frame(); trainOver(); drawRain(t); // night falls over the world, under speech bubbles / UI text
   for (const c of G.cops) if (!(c.enterDelay > 0) && onScreen(c.x, c.y, 90)) copSign(c); dogSign();
   if (!hunted()) drawFloaters(t); vaultOver(t); lootOver(t); workOver(t);
   if (G.mode || G.run) modeDark();
@@ -1021,6 +1024,7 @@ function drawMini() {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); const pr = G.mini; c.drawImage(pr.cv, pr.pad * TILE * pr.scale, pr.pad * TILE * pr.scale, MW * TILE * pr.scale, MH * TILE * pr.scale, 0, 0, W, H);
   c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 0, W, H); const all = !hunted() || m.classList.contains('big');
   for (const v of G.vents) for (const e of [v.a, v.b]) { c.fillStyle = v.sealed ? '#ff5050' : v.sealer ? '#ff9800' : '#9fd0ff'; c.fillRect(e[0] * sx - 3 * u, e[1] * sy - 3 * u, 6 * u, 6 * u); }
+  trainMini(c, sx, sy);
   if (G.exit2) { c.fillStyle = G.vanT >= 0 ? '#7dff8a' : '#5a6'; c.fillRect(G.exit2.x * sx - 6 * u, G.exit2.y * sy - 6 * u, 12 * u, 12 * u); }
   for (const k of G.kids) { if (k.stolen || !(all || k.tattle)) continue; c.fillStyle = k.tattle ? '#ff7a2a' : '#e8b85a'; circ(c, k.x * sx, k.y * sy, 4.4 * u); c.fill(); c.strokeStyle = '#07090f'; c.lineWidth = 1.5 * u; c.stroke(); }
   for (const co of G.cops) { if (co.enterDelay > 0) continue; c.fillStyle = co.state === 'chase' ? '#ff2a2a' : (co.type === 'police' ? '#4d8bff' : '#ffb84d'); circ(c, co.x * sx, co.y * sy, 4.5 * u); c.fill(); }
