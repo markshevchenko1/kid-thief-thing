@@ -9,7 +9,7 @@ function vaultSetup() {
   for (let y = 0; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) {
     const X = x * TILE + 16, Y = (y + 1) * TILE + 16;
     if (G.grid[y][x] === '#' && open(x, y + 1) && clear(X, Y, 44) && G.grid[y][x - 1] === '#' && G.grid[y][x + 1] === '#') walls.push({ x: X, y: Y, wx: X, wy: y * TILE + 13, k: hsh(x, y, G.mi + 3) - (dist(X, Y, G.van.x, G.van.y) < 200 ? 1 : 0) });
-    if (open(x, y)) { const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => solidAt(x + a, y + b)).length, nx = X, ny = y * TILE + 16; if (n && clear(nx, ny, 40) && dist(nx, ny, p.x, p.y) > 130) nooks.push({ x: nx, y: ny, k: Math.random() + (n > 1 ? .6 : 0) }); }
+    if (open(x, y)) { const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => solidAt(x + a, y + b)).length, nx = X, ny = y * TILE + 16; if (n && !onCross(nx, ny) && clear(nx, ny, 40) && dist(nx, ny, p.x, p.y) > 130) nooks.push({ x: nx, y: ny, k: Math.random() + (n > 1 ? .6 : 0) }); }
   }
   walls.sort((a, b) => b.k - a.k); nooks.sort((a, b) => b.k - a.k); // the safe is always in the same place on a map, the notes move
   const safe = walls.find(w => astar(p.x, p.y, w.x, w.y)); if (!safe) return;
