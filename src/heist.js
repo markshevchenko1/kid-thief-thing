@@ -68,9 +68,9 @@ const HELP = [
 ];
 const helpCost = (h, mi, d) => Math.max(4, Math.round(rewardFor(mi, d).win * h.k));
 const helpFor = mi => STORY_ON == null ? HELP.filter(h => h.ok(mi)) : [];
-function helpBuy(id) { // right after the level is built
-  G.help = null; const h = helpFor(G.mi).find(q => q.id === id); if (!h) return; const c = helpCost(h, G.mi, G.diff); if (SAVE.candy < c) return; SAVE.candy -= c; persist(); G.help = id;
-  if (id === 'drill' && G.loot && G.loot.safe) G.loot.safe.jammed = true; // as if it had already jammed once
+function helpBuy(id) { // right after the level is built. No safe in this job: the drill costs nothing
+  G.help = null; const h = helpFor(G.mi).find(q => q.id === id); if (!h || (id === 'drill' && !(G.loot && G.loot.safe))) return; const c = helpCost(h, G.mi, G.diff); if (SAVE.candy < c) return; SAVE.candy -= c; persist(); G.help = id;
+  if (id === 'drill') G.loot.safe.jammed = true; // as if it had already jammed once
   if (id === 'camera' && G.cams[0]) G.cams[0].off = 60;
 }
 function helpCard(mi, d) { // the row on the briefing card. Nothing is picked until you tap it, so money is never spent by accident
