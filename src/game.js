@@ -82,7 +82,7 @@ const HIDE_NAMES = { bush: 'bush', locker: 'locker', trash: 'dumpster', box: 'pa
 const rewardFor = (mi, d, run = RUN_ON) => ({ win: Math.round((40 + 12 * mi) * DM[d] * (RUN_PAY[run] || 1)), first: run === 'remix' ? 0 : Math.round((120 + 40 * mi) * DM[d]) }); // run: remix and nightmare jobs, see rerun.js
 
 // ===== ENGINE =====
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const cv = document.getElementById('cv'), base2d = cv.getContext('2d'); let ctx = base2d; // with shaders on, what is drawn after FX.frame goes on a picture above them (shader.js)
 let G = null, VW = 0, VH = 0, DPR = 1, ZOOM = 1, FXON = false;
 const KEYS = {};
 const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
@@ -95,7 +95,7 @@ let PCAP = 9; // PERF lowers this on slow devices
 function resize() {
   if (!(innerWidth > 2 && innerHeight > 2)) return; // page hidden / zero size: keep the last good size
   DPR = Math.min(window.devicePixelRatio || 1, FXON ? FX.res : 2.5, PCAP); VW = innerWidth; VH = innerHeight;
-  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); if (FXON) SHADE.size();
   ZOOM = clamp(Math.min(VW / (12.5 * TILE), VH / (12 * TILE)), .8, 2.2);
 }
 addEventListener('resize', resize); resize();
@@ -274,7 +274,7 @@ function startLevel(mi, diff, entry = 'front') {
   altSetup(); folkSetup();
   if (G.mode) modeSetup(); else if (G.run) runSetup();
   vaultSetup(); securitySetup(); prankSetup(); warmPlants(); warmPeople();
-  HUD.start(); FX.level(); stormSetup(); trainSetup(); lootSetup(); heistSetup(); FX.show(true);
+  HUD.start(); FX.level(); stormSetup(); trainSetup(); lootSetup(); heistSetup(); SHADE.load(); FX.show(true);
 }
 const plainClothes = (me, k) => ({ skin: me.skin, hair: me.hair, hs: me.hs === 'bald' ? 'short' : me.hs, shirt: k.shirt, pants: '#2b303c', hat: 'cap', hatC: k.hatC || '#3a3f4a', backpack: '#3a3f4a', calm: true }); // your disguise: mask off, borrowed hoodie and cap
 function mkKid(x, y) {
@@ -815,7 +815,7 @@ addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; });
 // ---------- render ----------
 const CONE_COL = { bsearch: [255, 190, 70], patrol: [255, 236, 120], invest: [255, 190, 70], sus: [255, 160, 40], chase: [255, 50, 60] };
 function render() {
-  POSE.left = POSE.max * (PERF.top < 40 ? 2 : 1); const p = G.p; let [cx, cy] = cam(); let ZB = ZOOM;
+  ctx = base2d; POSE.left = POSE.max * (PERF.top < 40 ? 2 : 1); const p = G.p; let [cx, cy] = cam(); let ZB = ZOOM;
   if (G.intro && G.intro.mode === 'plan') {
     const zf = Math.min(VW / (MW * TILE + 60), (VH - 170) / (MH * TILE + 20)), k = easeInOut(clamp((G.intro.t - 2.1) / 1.1, 0, 1));
     ZB = zf + (ZOOM - zf) * k; cx = MW * TILE / 2 + (cx - MW * TILE / 2) * k; cy = MH * TILE / 2 - 20 / zf * (1 - k) + (cy - MH * TILE / 2) * k;
@@ -825,7 +825,7 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = G.th.out; ctx.fillRect(0, 0, VW, VH);
   const sh = G.shake > 0 ? G.shake * 14 : 0, kick = HEAT.kick();
-  ctx.save(); ctx.translate(VW / 2 + rnd(-sh, sh) - HEAT.x * kick, VH / 2 + rnd(-sh, sh) - HEAT.y * kick); const Z = G.camInfo[2]; ctx.scale(Z, Z); ctx.translate(-cx, -cy);
+  const O = G.camOff = [rnd(-sh, sh) - HEAT.x * kick, rnd(-sh, sh) - HEAT.y * kick]; ctx.save(); ctx.translate(VW / 2 + O[0], VH / 2 + O[1]); const Z = G.camInfo[2]; ctx.scale(Z, Z); ctx.translate(-cx, -cy);
   const pr = G.pr; ctx.drawImage(pr.cv, -pr.pad * TILE, -pr.pad * TILE, pr.cv.width / pr.scale, pr.cv.height / pr.scale);
   const t = G.t;
   // animated water shimmer
@@ -936,7 +936,7 @@ function drawCaught(cx, cy) { // the shot closes on you while police light turns
 }
 function drawCone(c) { // the edge of a torch beam. The light itself is cut out of the dark in fx.js
   if (c.stun > 0 || c.blind > 0 || !onScreen(c.x, c.y, G.cop.viewR)) return;
-  const b = torchBeam(c, 26), col = CONE_COL[c.decoy ? 'chase' : c.state] || CONE_COL.patrol, al = c.state === 'chase' ? .07 : (G.policeIn || G.exposed) ? .2 : .13;
+  const b = torchBeam(c, 26), col = CONE_COL[c.decoy ? 'chase' : c.state] || CONE_COL.patrol, al = c.state === 'chase' ? .07 : ((G.policeIn || G.exposed) ? .2 : .13) * (SHADE.on() ? .3 : 1);
   ctx.save(); tracePts(ctx, b.pts); ctx.fillStyle = `rgba(${col},${al})`; ctx.fill(); if (c.state !== 'chase') { ctx.strokeStyle = `rgba(${col},${hunted() ? .3 : .6})`; ctx.lineWidth = 1.1; ctx.stroke(); } if (c.sus > 0 && c.state !== 'chase') { ctx.fillStyle = `rgba(255,80,40,${c.sus * .35})`; ctx.fill(); } ctx.restore();
 }
 function drawCopEnt(c) {
@@ -1045,7 +1045,7 @@ function loop(now) {
   const ms = now - last, dt = Math.min(.05, ms / 1000); last = now; FDT = dt || 1 / 60;
   if ((frameNo = (frameNo + 1) % 24) === 0 && (innerWidth !== VW || innerHeight !== VH)) resize(); // asking for the page size is slow, and the resize event covers most cases
   if (!(G && running)) PERF.idle(ms);
-  try { if (G && running && !HUD.paused) { update(dt); if (G && running) { render(); PERF.watch(dt); FX.watch(dt); PERF.meter(ms); } } }
+  try { if (G && running && !HUD.paused) { update(dt); if (G && running) { render(); PERF.watch(dt); SHADE.watch(ms / 1000); PERF.meter(ms); } } }
   catch (e) { console.error(e); }
 }
 requestAnimationFrame(loop);
