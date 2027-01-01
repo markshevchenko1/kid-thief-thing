@@ -322,7 +322,7 @@ const UI = {
       if (k === 'cry' && !SAVE.cry.includes(id)) cost = CRY.find(x => x.id === id).cost;
       if (k === 'skin' && !SAVE.skins.includes(id)) cost = COPSKINS.find(x => x.id === id).cost;
       if (k === 'up' && SAVE.up[id] < 5) cost = UP_COST[SAVE.up[id]];
-      if (cost !== null && SAVE.candy < cost) { b.classList.add('cant'); b.closest('.item').classList.add('cant'); b.title = `${money(cost - SAVE.candy)} short`; }
+      if (cost !== null && SAVE.candy < cost) { b.classList.add('cant'); b.closest('.item').classList.add('cant'); b.classList.add('need'); b.textContent = `${money(cost - SAVE.candy)} MORE`; }
     }
   },
   buy(kind, id) {
@@ -560,7 +560,7 @@ const Scenes = {
     }, `<div id="res" class="letter"><h3>MR. SPRINKLES<small>NO RETURN ADDRESS</small></h3><p>${ENDING}</p></div><div class="btns"><button class="btn yel" id="sMenu">${ICO.home}MENU</button></div>`, T_END);
     $('sMenu').onclick = () => { G = null; UI.go('menu'); };
   },
-  run(drawFn, ui, uiDelay) {
+  run(drawFn, ui, uiDelay, stop = 0) { // stop: a moment on the way where a tap halts first (the newspaper)
     FX.show(false);
     cancelAnimationFrame(this.raf); show('scene'); UI.cur = 'scene'; const cv = $('scv'), u = $('sceneUI'); u.className = ''; u.innerHTML = ui;
     let t0 = performance.now(), shown = false, skip = false; this.quiet = false;
@@ -569,7 +569,7 @@ const Scenes = {
     // the report is typed line by line, then the total counts up
     const typeIn = () => { const L = [...u.querySelectorAll('#res > *')], me = this.raf; L.forEach((e, i) => { e.style.animationDelay = i * .11 + 's'; if (i) setTimeout(() => { if (UI.cur === 'scene' && u.contains(e)) SFX.tone(380 + (i % 3) * 40, .025, 'square', .022); }, i * 110); }); void me; return L.length * 110; };
     const countUp = () => { for (const e of u.querySelectorAll('[data-n]')) { const N = +e.dataset.n, s0 = performance.now(); let lastTick = 0; const st = now => { const k = Math.min(1, (now - s0) / 900), v = Math.round(N * (1 - (1 - k) ** 3)); e.textContent = '+' + money(v); if (now - lastTick > 70 && k < 1) { lastTick = now; SFX.tone(500 + k * 300, .025, 'square', .02); } if (k < 1 && UI.cur === 'scene') requestAnimationFrame(st); else { e.textContent = '+' + money(N); e.parentNode.classList.add('done'); } }; requestAnimationFrame(st); } };
-    const fr = now => { if (UI.cur === 'scene') this.raf = requestAnimationFrame(fr); if (skip) { skip = false; t0 = Math.min(t0, now - uiDelay * 1000 - 1); this.quiet = true; } let t = (now - t0) / 1000; const W = innerWidth, H = innerHeight, D = Math.min(devicePixelRatio || 1, 2); if (!(W > 2 && H > 2)) return; try { if (cv.width !== Math.round(W * D) || cv.height !== Math.round(H * D)) { cv.width = Math.round(W * D); cv.height = Math.round(H * D); } const c = cv.getContext('2d'); c.setTransform(D, 0, 0, D, 0, 0); drawFn(c, W, H, t); this.quiet = false; if (!shown && t > uiDelay) { shown = true; u.classList.add('on'); for (const e of u.querySelectorAll('[data-n]')) e.textContent = '+' + money(0); setTimeout(countUp, typeIn()); } } catch (err) { console.error(err); } };
+    const fr = now => { if (UI.cur === 'scene') this.raf = requestAnimationFrame(fr); if (skip) { skip = false; const to = now - t0 < stop * 1000 ? stop : uiDelay; t0 = Math.min(t0, now - to * 1000 - 1); this.quiet = true; } let t = (now - t0) / 1000; const W = innerWidth, H = innerHeight, D = Math.min(devicePixelRatio || 1, 2); if (!(W > 2 && H > 2)) return; try { if (cv.width !== Math.round(W * D) || cv.height !== Math.round(H * D)) { cv.width = Math.round(W * D); cv.height = Math.round(H * D); } const c = cv.getContext('2d'); c.setTransform(D, 0, 0, D, 0, 0); drawFn(c, W, H, t); this.quiet = false; if (!shown && t > uiDelay) { shown = true; u.classList.add('on'); for (const e of u.querySelectorAll('[data-n]')) e.textContent = '+' + money(0); setTimeout(countUp, typeIn()); } } catch (err) { console.error(err); } };
     this.raf = requestAnimationFrame(fr);
   },
   jail() {
@@ -674,6 +674,7 @@ const Scenes = {
     book.stars = book.stars || {}; const best = (book.stars[m.id] || [0, 0, 0]).slice(), newBest = nStars > best[d]; best[d] = Math.max(best[d], nStars); book.stars[m.id] = best;
     const stash0 = SAVE.haul || 0; SAVE.haul = stash0 + G.total;
     if (gold) SAVE.vault = Object.assign({}, SAVE.vault, { [m.id]: true });
+    const news = paperNews(total), T_NEWS = news ? PAPER_T : 0; // before persist: it remembers the last story
     cl[d] = true; book.clears[m.id] = cl; SAVE.candy += total; persist();
     const opened = run ? [run === 'night' && first ? nightsN() === MAPS.length ? 'ALL 12 NIGHTS SURVIVED' : `NIGHT ${mi + 2} IS OPEN` : ''] : runOpened(mi, wasDone);
     const unlocked = run ? '' : wasNextLocked && mapUnlocked(mi + 1) ? `NEW TARGET: ${MAPS[mi + 1].name.toUpperCase()}` : (d < 2 && first ? `${DIFFS[d + 1]} UNLOCKED` : '');
@@ -703,6 +704,7 @@ const Scenes = {
         rain(c, W, H, t, 80, .17); vignette(c, W, H); const f = Math.min(24, W / 21), y = H - Math.max(24, H * .075) - f * 3.2; typeLine(c, m.name.toUpperCase(), W * .05, y, f, t - .1, { cps: 34 }); typeLine(c, `${clock}  CREW CLEAR`, W * .05, y + f * 1.7, f * .85, t - .7, { cps: 34, col: '#d0a24a' });
         letterbox(c, W, H); cutBlack(c, W, H, Math.max(1 - t * 4, (t - T_CUT + .22) * 5)); return;
       }
+      const wait = t > T_END; if (news && wait) { if (t < T_END + T_NEWS) return paperShot(c, W, H, t - T_END, news, once); if (PRESS.cv) paperGone(); t -= T_NEWS; }
       const V = stage(W, H), K = V.K, landed = clamp(Math.floor((t - T_COUNT) / step) + 1, 0, n), done = t > T_END; hideoutBG(c, V, t);
       if (landed > landedPrev) { if (!Scenes.quiet) { SFX.tone(150 + (landed % 2) * 30, .05, 'sine', .12, -50); SFX.noise(.03, .05); } landedPrev = landed; }
       act(c, V, 'boss', BOSS, 28, -2, t, Math.PI / 2 + (done ? .3 : .6), 1, false, LAMP_L); act(c, V, 'me', light, -28, -2, t, Math.PI / 2 - .55, 1, false, LAMP_R);
@@ -719,12 +721,12 @@ const Scenes = {
         const labs = ['GOT OUT', 'NEVER CHASED', 'NO WITNESSES'], f = clamp(W / 74, 10.5, 14), sw = Math.min(150, (V.wide ? W * .62 : W * .94) / 3); c.save(); c.font = `700 ${f}px Oswald`; c.textBaseline = 'middle'; c.textAlign = 'left';
         for (let i = 0; i < 3; i++) { const ts = T_END + .25 + i * .2; if (t < ts) continue; const on = stars[i]; once('star' + i, () => on ? SFX.tone(660 + i * 110, .07, 'triangle', .06) : SFX.tone(150, .1, 'sine', .08)); const w = c.measureText(labs[i]).width + f * 1.9, x = V.cx + (i - 1) * sw - w / 2, y = ty + TS * .72 + f * 2; c.globalAlpha = clamp((t - ts) / .2, 0, 1); c.fillStyle = 'rgba(5,7,11,.6)'; c.fillRect(x - 7, y - f, w + 14, f * 2); plainStar(c, x + f * .7, y, f * .78, on ? '#e0ab3f' : '#4b505a'); c.fillStyle = on ? '#eceae4' : '#7f858f'; c.fillText(labs[i], x + f * 1.9, y + 1); } c.restore(); }
       if (done && V.wide) typeLine(c, `STASH TO DATE: ${(stash0 + n).toLocaleString('en-US')} PIECES`, V.cx - 58 * K, H - Math.max(24, H * .075) - 16, clamp(W / 84, 11, 15), t - T_END - .6, { col: '#8f8b80' });
-      letterbox(c, W, H, V.wide ? 1 : .6); cutBlack(c, W, H, 1 - (t - T_CUT) * 4);
+      letterbox(c, W, H, V.wide ? 1 : .6); cutBlack(c, W, H, 1 - (t - (news && wait ? T_END : T_CUT)) * 4);
     }, report('HEIST REPORT', `NO. ${num}`, [[run === 'night' ? 'Nightmare pay' : run ? 'Remix pay' : 'Job pay', '+' + money(r.win)], [`Candy × ${G.total}`, '+' + money(per)], lootPaid ? ['Cash and safes', '+' + money(lootPaid), 'cash'] : 0, viaExit ? ['Exit', 'Manhole'] : 0, first && r.first ? ['First clear', '+' + money(r.first)] : 0, bonus ? ['Crew bonus', '+' + money(bonus)] : 0, gold ? [`<img src="${goldIcon()}" alt="">Golden candy`, '+' + money(gold), 'gold'] : 0, ['Rating', `<span class="stars">${'★'.repeat(nStars)}<i>${'★'.repeat(3 - nStars)}</i></span>`], newBest && best[d] > 1 ? [`Best rating here: ${best[d]} of 3`, null, 'new'] : 0], `<div class="tot"><span data-n="${total}">+${money(total)}</span></div>${[unlocked, ...opened].filter(Boolean).map(x => `<div class="new">${x}</div>`).join('')}`) + `
-      <div class="btns">${run === 'night' ? (mi + 1 < MAPS.length ? `<button class="btn yel" id="sNext">${ICO.play}NEXT NIGHT</button>` : '') : d < 2 ? `<button class="btn yel" id="sNext">${ICO.play}PLAY ${DIFFS[d + 1]}</button>` : (!run && mi + 1 < MAPS.length && mapUnlocked(mi + 1) ? `<button class="btn yel" id="sNext">${ICO.play}NEXT PLACE</button>` : '')}<button class="btn" id="sMaps">${ICO.map}MAPS</button><button class="btn red" id="sShop">${ICO.shop}SPEND CASH</button></div>`, T_END + .6);
+      <div class="btns">${run === 'night' ? (mi + 1 < MAPS.length ? `<button class="btn yel" id="sNext">${ICO.play}NEXT NIGHT</button>` : '') : d < 2 ? `<button class="btn yel" id="sNext">${ICO.play}PLAY ${DIFFS[d + 1]}</button>` : (!run && mi + 1 < MAPS.length && mapUnlocked(mi + 1) ? `<button class="btn yel" id="sNext">${ICO.play}NEXT PLACE</button>` : '')}<button class="btn" id="sMaps">${ICO.map}MAPS</button><button class="btn red" id="sShop">${ICO.shop}SPEND CASH</button></div>`, T_END + .6 + T_NEWS, news ? T_END + .01 : 0);
     const nx = $('sNext'); if (nx) nx.onclick = () => { if (run === 'night') callingCard(mi + 1, 2); else if (d < 2) callingCard(mi, d + 1); else callingCard(mi + 1, 0); };
     if (G.story != null) { storyWin(); return; }
-    if (!run && mi === MAPS.length - 1 && !SAVE.ending) { SAVE.ending = true; persist(); const h = $('res'); setTimeout(() => { if (UI.cur === 'scene' && document.contains(h)) Scenes.ending(); }, (T_END + 6) * 1000); } // time to read the report first
+    if (!run && mi === MAPS.length - 1 && !SAVE.ending) { SAVE.ending = true; persist(); const h = $('res'); setTimeout(() => { if (UI.cur === 'scene' && document.contains(h)) Scenes.ending(); }, (T_END + T_NEWS + 6) * 1000); } // time to read the report first
     $('sMaps').onclick = () => { G = null; UI.go('sel'); };
     $('sShop').onclick = () => { G = null; UI.go('thieves'); };
   },
@@ -740,7 +742,7 @@ function boot(hot) {
   Promise.all(['Anton', 'Oswald', "'Special Elite'"].map(f => document.fonts?.load(`20px ${f}`))).then(() => { MS.w = 0; }, () => { }); // paint the menu again once its lettering is here
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.KT = { SHADE, answer: () => answerRadio(), helpBuy: id => helpBuy(id), altSetup: () => altSetup(), GEAR, vs: C => ventSpot(C), PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e, storm = false) => { RUN_ON = null; STORM_FORCE = storm; startLevel(i, d, e); STORM_FORCE = null; }, // the weather only changes when a test asks for it
+window.KT = { closeCall: () => closeCall(), enterHide: h => enterHide(h), paperNews, NEWS, PRESS, SHADE, answer: () => answerRadio(), helpBuy: id => helpBuy(id), altSetup: () => altSetup(), GEAR, vs: C => ventSpot(C), PERF, rewardFor, lootTap, usePrank: () => usePrank(), camSees, alarmUp: () => alarmUp(), FOLK, person: drawPerson, item: folkItem, MUSIC, SFX, Scenes, goHide: h => goHide(h), FX, spawn: n => spawnPolice(n), solid: (x, y) => solidPx(x, y), CH: id => CHARS.find(c => c.id === id), SK: id => COPSKINS.find(s => s.id === id), get G() { return G; }, get SAVE() { return SAVE; }, start: (i, d, e, storm = false) => { RUN_ON = null; STORM_FORCE = storm; startLevel(i, d, e); STORM_FORCE = null; }, // the weather only changes when a test asks for it
   run: (r, i, d = 2, e, storm = false) => { RUN_ON = r; STORM_FORCE = storm; startLevel(i, r === 'night' ? 2 : d, e); STORM_FORCE = null; }, thunder: () => thunderLeft(), bolt: () => boltLight(), RAIN, NIGHTS, MAPS, nearHide: () => nearHide(), swap: () => startSwap(), swapKid: () => swapKid(), card: (i, d) => callingCard(i, d), HUD, UI, abEditor: () => abEditor(), mapCv: i => drawMapCanvas(MAPS[i], 1).cv, step: dt => update(dt), draw: () => render(), astar, los, RUMBLE, story: i => { STORY_ON = i; startLevel(CHAPTERS[i].map, CHAPTERS[i].diff); UI.cur = 'game'; }, chapter: i => playChapter(i), ending: () => Scenes.ending(), mode: (id, mi, mut) => { SAVE.modes = SAVE.modes || {}; modeSave().seen[id] = true; MODE_ON = { id, mi, diff: modeDiff(mi), mut: mut || {}, round: 0 }; startLevel(mi, modeDiff(mi), 'front'); UI.cur = 'game'; }, daily: i => startDaily(i), dailyToday: () => dailyToday(), MODES };
 
 // ===== ABILITY BUTTON EDITOR (drag to move, slider to resize) =====

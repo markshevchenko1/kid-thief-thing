@@ -77,7 +77,7 @@ function witRun(f, x, y, sp, dt) {
 // ---------- the 911 call ----------
 function callStart(f) {
   const D = witOf(f), p = G.p, [x, y] = f.wit.at, part = mapPart(x, y), who = f.n;
-  G.call = { f, t: 0, lag: 0, at: [x, y], n: -1, shown: '', done: false, L: [['911', CALL_SAY.hello], [who, pick(D.tell)], ['911', CALL_SAY.where], [who, `${G.map.name}. ${whereSay(part)}`], ['911', pick(CALL_SAY.bye)]] };
+  G.stat.call = true; G.call = { f, t: 0, lag: 0, at: [x, y], n: -1, shown: '', done: false, L: [['911', CALL_SAY.hello], [who, pick(D.tell)], ['911', CALL_SAY.where], [who, `${G.map.name}. ${whereSay(part)}`], ['911', pick(CALL_SAY.bye)]] };
   for (let i = 0; i < 3; i++) SFX.tone([941, 697, 697][i], .07, 'sine', .07, 0, i * .11); for (const d of [.45, .5]) SFX.tone(d === .45 ? 440 : 480, .34, 'sine', .035, 0, d); // dials, rings once
 }
 function callUpdate(dt) {
