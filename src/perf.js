@@ -39,7 +39,7 @@ const PERF = {
   top: 60, quiet: [],
   idle(ms) { if (document.hidden || ms > 200) return; const q = this.quiet; q.push(ms); if (q.length < 60) return; const m = q.sort((a, b) => a - b)[30]; q.length = 0; this.top = m > 28 && m < 39 ? 30 : 60; },
   watch(dt) {
-    if (this.done || G.intro || G.over) { this.n = this.acc = 0; return; } this.acc += dt; this.n++; if (this.acc < 1) return;
+    if (this.done || !SHADE.auto() || G.intro || G.over) { this.n = this.acc = 0; return; } this.acc += dt; this.n++; if (this.acc < 1) return;
     const fps = this.n / this.acc; this.n = this.acc = 0;
     if (this.wait > 0) { if (--this.wait === 0 && fps < this.base * 1.1) { this.i--; this.done = true; PCAP = this.caps[this.i]; resize(); } return; }
     this.slow = fps < this.top * .83 ? this.slow + 1 : 0;
